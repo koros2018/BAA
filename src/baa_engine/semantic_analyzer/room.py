@@ -2661,6 +2661,34 @@ def _suppress_implausible_rooms(
         _cx = _ob.get("x", 0) + _ob.get("width", 0) / 2
         _cy = _ob.get("y", 0) + _ob.get("height", 0) / 2
         opening_grid.insert_point(_op_idx, _cx, _cy)
+    # D/E 容器/空壳判定需要「中心点落在房间多边形内」的空间实体与房间名标注。
+    # 原实现对每个大空间遍历全部 spatial/texts 做射线法（heavy DWG 实测
+    # 3,100 万次 _point_in_polygon，占 analyze 总耗时约一半）。中心点落在
+    # 多边形内 ⟹ 必落在多边形 bbox 内，故按中心点建 5m 网格，只对房间 bbox
+    # 覆盖 cell 内的候选做精确判定。texts 只保留含房间名关键词的标注——不含
+    # 关键词的标注不可能进入 labels，原实现的射线法结果被丢弃，属纯冗余计算。
+    _CONTAIN_CELL_MM = 5000.0
+    _core_center_grid = _SpatialGrid(_CONTAIN_CELL_MM)
+    for _sp_idx, _sp in enumerate(spatial):
+        _spb = _sp.bbox or {}
+        _core_center_grid.insert_point(
+            _sp_idx,
+            _spb.get("x", 0) + _spb.get("width", 0) / 2,
+            _spb.get("y", 0) + _spb.get("height", 0) / 2,
+        )
+    _label_texts: List[Tuple[int, str]] = []
+    _label_center_grid = _SpatialGrid(_CONTAIN_CELL_MM)
+    for _tx_idx, _tx in enumerate(texts):
+        _txt = str((_tx.properties or {}).get("text") or "").strip()
+        if not _txt or not any(kw.lower() in _txt.lower() for kw in _ROOM_NAME_KEYWORDS):
+            continue
+        _txb = _tx.bbox or {}
+        _label_center_grid.insert_point(
+            len(_label_texts),
+            _txb.get("x", 0) + _txb.get("width", 0) / 2,
+            _txb.get("y", 0) + _txb.get("height", 0) / 2,
+        )
+        _label_texts.append((_tx_idx, _txt))
     frames: List[Dict[str, float]] = (
         _detect_frame_rects(primitives, []) if primitives else []
     )
@@ -2876,7 +2904,12 @@ def _suppress_implausible_rooms(
             continue
         core_inside = 0
         labels: Set[str] = set()
-        for o in spatial:
+        _pxs = [p[0] for p in poly]
+        _pys = [p[1] for p in poly]
+        _px0, _px1 = min(_pxs), max(_pxs)
+        _py0, _py1 = min(_pys), max(_pys)
+        for _sp_idx in _core_center_grid.query_bbox(_px0, _py0, _px1, _py1, 0.0):
+            o = spatial[_sp_idx]
             if o.id == ent.id:
                 continue
             ob = o.bbox or {}
@@ -2886,17 +2919,15 @@ def _suppress_implausible_rooms(
             )
             if _point_in_polygon(center, poly):
                 core_inside += 1
-        for t in texts:
-            tb = t.bbox or {}
+        for _li in _label_center_grid.query_bbox(_px0, _py0, _px1, _py1, 0.0):
+            _tx_idx, _text = _label_texts[_li]
+            tb = texts[_tx_idx].bbox or {}
             center = (
                 tb.get("x", 0) + tb.get("width", 0) / 2,
                 tb.get("y", 0) + tb.get("height", 0) / 2,
             )
-            if not _point_in_polygon(center, poly):
-                continue
-            text = str((t.properties or {}).get("text") or "").strip()
-            if text and any(kw.lower() in text.lower() for kw in _ROOM_NAME_KEYWORDS):
-                labels.add(text)
+            if _point_in_polygon(center, poly):
+                labels.add(_text)
         if core_inside >= 2 or len(labels) >= 2 or (core_inside >= 1 and len(labels) >= 1):
             _record(
                 ent,
@@ -2969,6 +3000,13 @@ def _extract_closed_polyline_rooms(
     """
     poly_rooms: List[SemanticEntity] = []
     seen_centers: Set[Tuple[int, int]] = set()
+    # P104: bbox 重叠去重（overlap > 0.8 视为重复）。原实现对已收房间做
+    # O(k²) 两两相交判断——heavy DWG 有 5,657 个合格闭合多段线，产生约
+    # 1,600 万次 max/min 组合（占 analyze 37%）。重叠比 >0.8 ⟹ 两 bbox
+    # 必相交 ⟹ 必落在同一个 5m cell，故按 bbox 覆盖的 cell 建索引，只对
+    # 同 cell 候选做精确重叠计算。判定公式与全量比较逐字一致，结果等价。
+    _poly_cell = 5000.0
+    _poly_grid: Dict[Tuple[int, int], List[int]] = {}
 
     for prim in wall_prims:
         if prim.dxf_type != "LWPOLYLINE":
@@ -3010,10 +3048,22 @@ def _extract_closed_polyline_rooms(
             continue
 
         bbox = {"x": min(xs), "y": min(ys), "width": bw, "height": bh}
-        # P104: bbox 重叠去重
+        # P104: bbox 重叠去重（候选仅取同 cell 内已有房间）
+        _gx0 = int(math.floor(bbox["x"] / _poly_cell))
+        _gx1 = int(math.floor((bbox["x"] + bbox["width"]) / _poly_cell))
+        _gy0 = int(math.floor(bbox["y"] / _poly_cell))
+        _gy1 = int(math.floor((bbox["y"] + bbox["height"]) / _poly_cell))
+        _cells: List[Tuple[int, int]] = []
+        _cand: Set[int] = set()
+        for _gx in range(_gx0, _gx1 + 1):
+            for _gy in range(_gy0, _gy1 + 1):
+                _k = (_gx, _gy)
+                _cells.append(_k)
+                for _idx in _poly_grid.get(_k, ()):
+                    _cand.add(_idx)
         is_dup = False
-        for existing in poly_rooms:
-            eb = existing.bbox
+        for _idx in _cand:
+            eb = poly_rooms[_idx].bbox
             ox = max(
                 0, min(bbox["x"] + bbox["width"], eb["x"] + eb["width"]) - max(bbox["x"], eb["x"])
             )
@@ -3047,6 +3097,13 @@ def _extract_closed_polyline_rooms(
                 bbox=bbox,
             )
         )
+        _new_idx = len(poly_rooms) - 1
+        for _k in _cells:
+            _lst = _poly_grid.get(_k)
+            if _lst is None:
+                _poly_grid[_k] = [_new_idx]
+            else:
+                _lst.append(_new_idx)
 
     # 外框面剔除（同扫线法逻辑）
     if len(poly_rooms) > 1:
