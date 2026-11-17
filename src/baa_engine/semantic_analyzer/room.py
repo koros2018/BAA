@@ -16,6 +16,7 @@ from collections import defaultdict
 from functools import lru_cache
 from bisect import bisect_left, bisect_right
 import math
+import re
 
 from .models import SemanticEntity
 from ..drawing_parser import RawPrimitive
@@ -2899,17 +2900,48 @@ def _suppress_implausible_rooms(
                     return True
         return False
 
+    # 场地/结构类注记关键词（2026-11-17 heavy 豁免口径）：材料/做法/场地/植被/
+    # 水体/牲畜等图例与总图注记。仅当房间的全部文字标注都属于此类（无房间功能名、
+    # 无标高/坐标/尺寸数字）时，判定该轮廓为场地注记而非设备基础/构筑物。
+    _SITE_ANNOTATION_KW: Tuple[str, ...] = (
+        "砖", "土", "混", "砼", "水泥", "砂", "石", "钢", "木", "草", "树",
+        "塘", "池", "破", "牲", "禽", "畜", "桉", "林", "田", "坡", "坎",
+        "铜", "铁", "铝", "塑", "玻", "岩", "棉", "毡", "油", "漆", "灰",
+        "泥", "渣", "废", "堆", "料", "涵", "渠", "沟", "窖", "圈", "栏",
+        "棚", "龙眼", "沙", "水",
+    )
+    _NUM_LABEL_RE = re.compile(r"^[-0-9.,=XYhx]+$")
+
+    def _is_site_annotation_only(labels: List[str]) -> bool:
+        """全部标注均为场地/结构类注记（材料/做法/植被/水体/牲畜等）。
+
+        用于 heavy 豁免：这类图纸的闭合轮廓是材料图例/总图注记，不是设备基础。
+        标高/坐标/尺寸数字（如 35.900、X=541330.554、hx=12.91）不算场地注记，
+        保证 dongguan 的 ROOM_7353（35.900 标高）不被误豁免。
+        """
+        if not labels:
+            return False
+        for lab in labels:
+            if _NUM_LABEL_RE.match(lab):
+                return False
+            if not any(kw in lab for kw in _SITE_ANNOTATION_KW):
+                return False
+        return True
+
     def _equipment_base_labels(
         ent: SemanticEntity, bb: Dict[str, float]
     ) -> List[str]:
         """I 判据：房间含文字标注且无 door/doorway 邻接时返回标注，否则空。
 
         subtype=shaft（J 标记的孤立矩形）保留几何实体，不参与本判据。
+        场地/结构类注记轮廓（材料/做法/植被/水体等）豁免——非设备基础/构筑物。
         """
         if ent.subtype == "shaft":
             return []
         labels = _labels_inside_bbox(bb)
         if labels and not _has_door_adjacency(bb):
+            if _is_site_annotation_only(labels):
+                return []
             return labels
         return []
 
