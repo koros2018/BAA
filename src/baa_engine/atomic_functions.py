@@ -1429,6 +1429,11 @@ class AtomicFunction:  # class definition
             entity_type = entity.get("type", "")  # function call
             entity_subtype = entity.get("subtype", "") or props.get("subtype", "")
 
+            # 小面积孤立矩形（管井/风道等构造符号）由语义层标 subtype=shaft：
+            # 几何实体保留，但不是可使用空间，面积类规则不适用（2026-11-17 口径）。
+            if entity_subtype == "shaft":
+                return None
+
             # ── 适用性质守：单位/前提不匹配 → 跳过 ────────
             # 1) 人口密度类（AREA-020 5.0人/m²）：需要 occupancy 数据
             if func_id == "AREA-020":
@@ -1598,10 +1603,11 @@ class AtomicFunction:  # class definition
             subtype = entity.get("subtype", "")
             props0 = entity.get("properties") or {}
             inferred_type = props0.get("inferred_type", "")
-            if subtype in ("equipment_room", "utility", "elevator") or inferred_type in (
+            if subtype in ("equipment_room", "utility", "elevator", "shaft") or inferred_type in (
                 "equipment_room",
                 "utility",
                 "elevator",
+                "shaft",
             ):
                 return None
         if func_id == "EVAC-001":  # 疏散路径是否存在

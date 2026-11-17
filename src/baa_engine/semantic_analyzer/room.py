@@ -1983,6 +1983,18 @@ _FRAME_BORDER_PAD_MM = 500.0  # 房间 bbox 贴图框边框容差
 _MIN_POLY_TO_BBOX_RATIO = 0.05  # 多边形面积/bbox 面积下限（低于此为坐标错乱）
 _DUP_BBOX_IOU = 0.90  # 重复实体判定：bbox IoU
 _DUP_AREA_TOL = 0.05  # 重复实体面积相对差
+# 小面积孤立矩形（管井/风道/构造符号）判定上限：与 room_type_infer 的
+# equipment_room 最小真实面积 2㎡ 对齐。仅用于 subtype 标记，不删除实体。
+_SMALL_SHAFT_RECT_MAX_AREA_M2 = 2.0
+# door/doorway 邻接判据：与 relations.py 的 room-door connects_to 同口径。
+#   Phase 3：房间 bbox 与门 bbox 轴向间隙 < 200mm（门直接贴在房间边界）；
+#   Phase 5：房间与「门所在墙」轴向间隙 < 500mm（门通过共享墙与房间连通）。
+# 只用 Phase 3 的 200mm 会误杀门开在共享墙上、距房间 bbox 较远的真实房间。
+_DOOR_ADJACENT_GAP_MM = 200.0
+_DOOR_HOST_WALL_GAP_MM = 500.0
+# 门与墙的宿主绑定容差（PDF→DXF 精度，同 relations.py Phase 2 dist_to_edge ≤50mm）。
+_DOOR_HOST_WALL_PAD_MM = 50.0
+_WALL_TYPES = {"wall", "shear_wall", "fire_wall", "exterior_wall"}
 _SPATIAL_CORE_TYPES = {
     "room",
     "corridor",
@@ -2747,6 +2759,160 @@ def _suppress_implausible_rooms(
         rec["reasons"].append(reason)
         rec["evidence"].update(evidence)
 
+    # ── I/J 判据共用证据（2026-11-17 口径确认）────────────────────
+    # I 设备基础/构筑物轮廓：房间 bbox 内含文字标注 + 无 door/doorway 邻接。
+    # J 小面积孤立矩形：4 点矩形、面积 < 2㎡ + 无 door/doorway 直接邻接。
+    # I 的邻接口径沿用 relations.py 的 room-door connects_to：Phase 3 直接相邻
+    # （门 bbox 间隙 <200mm）或 Phase 5 经共享墙连通（门所在墙间隙 <500mm）。
+    _DOOR_ADJ_TYPES = {"door", "fire_door", "exit_door", "doorway"}
+    _adj_cell = 1000.0
+    _adj_grid: Dict[Tuple[int, int], List[Tuple[float, float, float, float]]] = {}
+    _door_boxes: List[Tuple[float, float, float, float]] = []
+    for _d in door_entities:
+        _dtype = getattr(_d, "type", None) or (
+            _d.get("type") if isinstance(_d, dict) else None
+        )
+        if _dtype not in _DOOR_ADJ_TYPES:
+            continue
+        _db = _d.bbox if hasattr(_d, "bbox") else (_d if isinstance(_d, dict) else {}) or {}
+        _dx0, _dy0 = _db.get("x", 0), _db.get("y", 0)
+        _dx1, _dy1 = _dx0 + _db.get("width", 0), _dy0 + _db.get("height", 0)
+        _door_boxes.append((_dx0, _dy0, _dx1, _dy1))
+        for _gx in range(
+            int(math.floor(_dx0 / _adj_cell)), int(math.floor(_dx1 / _adj_cell)) + 1
+        ):
+            for _gy in range(
+                int(math.floor(_dy0 / _adj_cell)), int(math.floor(_dy1 / _adj_cell)) + 1
+            ):
+                _adj_grid.setdefault((_gx, _gy), []).append((_dx0, _dy0, _dx1, _dy1))
+
+    # 宿主墙索引：把「门落在其上」的墙体 bbox 收进 _host_walls，供 Phase 5 口径
+    # 判定房间是否经共享墙与门连通。绑定判据与 relations.py Phase 2 一致：
+    # 门中心到墙体某条边 ≤50mm（dist_to_edge）；墙体按边坐标入桶查询，
+    # 与 Phase 2 的 x_edge_grid/y_edge_grid 同构（不做墙长截断）。
+    _wall_ents = [
+        e for e in entities if getattr(e, "type", None) in _WALL_TYPES
+    ]
+    _wx_edges: Dict[int, List[int]] = {}
+    _wy_edges: Dict[int, List[int]] = {}
+    _wall_boxes: List[Tuple[float, float, float, float]] = []
+    for _wi, _w in enumerate(_wall_ents):
+        _wb = _w.bbox or {}
+        _wx0, _wy0 = _wb.get("x", 0), _wb.get("y", 0)
+        _wx1, _wy1 = _wx0 + _wb.get("width", 0), _wy0 + _wb.get("height", 0)
+        _wall_boxes.append((_wx0, _wy0, _wx1, _wy1))
+        for _ex in (_wx0, _wx1):
+            _wx_edges.setdefault(int(math.floor(_ex / _adj_cell)), []).append(_wi)
+        for _ey in (_wy0, _wy1):
+            _wy_edges.setdefault(int(math.floor(_ey / _adj_cell)), []).append(_wi)
+    _host_walls: List[Tuple[float, float, float, float]] = []
+    _host_seen: Set[int] = set()
+    _bind = _DOOR_HOST_WALL_PAD_MM
+    for _dx0, _dy0, _dx1, _dy1 in _door_boxes:
+        _dcx = (_dx0 + _dx1) / 2
+        _dcy = (_dy0 + _dy1) / 2
+        _ogx = int(math.floor(_dcx / _adj_cell))
+        _ogy = int(math.floor(_dcy / _adj_cell))
+        _cand: Set[int] = set()
+        for _dg in (-1, 0, 1):
+            _cand.update(_wx_edges.get(_ogx + _dg, ()))
+            _cand.update(_wy_edges.get(_ogy + _dg, ()))
+        for _wi in _cand:
+            if _wi in _host_seen:
+                continue
+            _wx0, _wy0, _wx1, _wy1 = _wall_boxes[_wi]
+            _d2e = min(
+                abs(_dcx - _wx0), abs(_dcx - _wx1),
+                abs(_dcy - _wy0), abs(_dcy - _wy1),
+            )
+            if _d2e > _bind:
+                continue
+            _host_seen.add(_wi)
+            _host_walls.append((_wx0, _wy0, _wx1, _wy1))
+
+    _text_center_grid = _SpatialGrid(2000.0)
+    for _tx_idx, _tx in enumerate(texts_list):
+        _tb = _tx.bbox or {}
+        _text_center_grid.insert_point(
+            _tx_idx,
+            _tb.get("x", 0) + _tb.get("width", 0) / 2,
+            _tb.get("y", 0) + _tb.get("height", 0) / 2,
+        )
+
+    def _labels_inside_bbox(bb: Dict[str, float]) -> List[str]:
+        """返回中心点落在房间 bbox 内的文字标注（I 判据的第一条）。"""
+        x0, y0 = bb.get("x", 0), bb.get("y", 0)
+        x1, y1 = x0 + bb.get("width", 0), y0 + bb.get("height", 0)
+        out: List[str] = []
+        for _ti in _text_center_grid.query_bbox(x0, y0, x1, y1, 0.0):
+            _tb = texts_list[_ti].bbox or {}
+            _cx = _tb.get("x", 0) + _tb.get("width", 0) / 2
+            _cy = _tb.get("y", 0) + _tb.get("height", 0) / 2
+            if x0 <= _cx <= x1 and y0 <= _cy <= y1:
+                _txt = str((texts_list[_ti].properties or {}).get("text") or "").strip()
+                if _txt:
+                    out.append(_txt)
+        return out
+
+    def _has_door_adjacency(bb: Dict[str, float], via_wall: bool = True) -> bool:
+        """房间 bbox 是否存在 door/doorway 邻接。
+
+        与 relations.py 的 room-door connects_to 同口径：
+          - 门直接贴着房间边界（Phase 3，间隙 <200mm）；
+          - 门开在与房间相邻的墙上（Phase 5，墙间隙 <500mm）。
+        ``via_wall=False`` 时只保留 Phase 3 直接相邻，用于 J 判据的「孤立矩形」。
+        """
+        x0, y0 = bb.get("x", 0), bb.get("y", 0)
+        x1, y1 = x0 + bb.get("width", 0), y0 + bb.get("height", 0)
+        _gap = _DOOR_ADJACENT_GAP_MM
+        for _gx in range(
+            int(math.floor((x0 - _gap) / _adj_cell)),
+            int(math.floor((x1 + _gap) / _adj_cell)) + 1,
+        ):
+            for _gy in range(
+                int(math.floor((y0 - _gap) / _adj_cell)),
+                int(math.floor((y1 + _gap) / _adj_cell)) + 1,
+            ):
+                for _dx0, _dy0, _dx1, _dy1 in _adj_grid.get((_gx, _gy), ()):
+                    gx = _dx0 - x1 if _dx0 - x1 > 0 else (x0 - _dx1 if x0 - _dx1 > 0 else 0.0)
+                    if gx >= _gap:
+                        continue
+                    gy = _dy0 - y1 if _dy0 - y1 > 0 else (y0 - _dy1 if y0 - _dy1 > 0 else 0.0)
+                    if gy >= _gap:
+                        continue
+                    if (gx * gx + gy * gy) ** 0.5 < _gap:
+                        return True
+        _wgap = _DOOR_HOST_WALL_GAP_MM
+        if via_wall:
+            for _wx0, _wy0, _wx1, _wy1 in _host_walls:
+                gx = _wx0 - x1 if _wx0 - x1 > 0 else (
+                    x0 - _wx1 if x0 - _wx1 > 0 else 0.0
+                )
+                if gx >= _wgap:
+                    continue
+                gy = _wy0 - y1 if _wy0 - y1 > 0 else (
+                    y0 - _wy1 if y0 - _wy1 > 0 else 0.0
+                )
+                if gy >= _wgap:
+                    continue
+                if (gx * gx + gy * gy) ** 0.5 < _wgap:
+                    return True
+        return False
+
+    def _equipment_base_labels(
+        ent: SemanticEntity, bb: Dict[str, float]
+    ) -> List[str]:
+        """I 判据：房间含文字标注且无 door/doorway 邻接时返回标注，否则空。
+
+        subtype=shaft（J 标记的孤立矩形）保留几何实体，不参与本判据。
+        """
+        if ent.subtype == "shaft":
+            return []
+        labels = _labels_inside_bbox(bb)
+        if labels and not _has_door_adjacency(bb):
+            return labels
+        return []
+
     # C 重复实体：按 bbox 空间网格索引（cell=1000mm），替代对全部 rooms 的
     # O(n²) 遍历。IoU > 0.90 ⟹ 两 bbox 必相交，必落在共同 cell，不漏检。
     _dup2_cell = 1000.0
@@ -2899,8 +3065,33 @@ def _suppress_implausible_rooms(
         if ent.id in suppressed:
             continue
 
-        # D/E 只作用于大空间
+        # J 小面积孤立矩形（1.16㎡ 方形 / 1.32㎡ 条带一类）：4 点矩形、
+        #   面积 < 2㎡、无 door/doorway 直接邻接 ⟹ 管井/风道等构造符号。
+        #   「孤立」取 Phase 3 直接相邻口径（门 bbox 间隙 <200mm）；经共享墙
+        #   间接连通的房间不算孤立（该墙可能只是与相邻空间共用）。
+        #   标 subtype=shaft 保留几何实体（不删除），由原子函数层从疏散/面积
+        #   判定中排除。
+        if (
+            ent.type == "room"
+            and point_count == 4
+            and poly_area_m2 < _SMALL_SHAFT_RECT_MAX_AREA_M2
+            and not _has_door_adjacency(b, via_wall=False)
+        ):
+            ent.subtype = "shaft"
+            props["_subtype_source"] = "small_isolated_rectangle"
+
+        # D/E 只作用于大空间；小空间仍须走 I（设备基础/构筑物轮廓多小于 50㎡）
         if bbox_area_m2 < _ROOM_CONTAINER_MIN_AREA_M2:
+            _i_labels = _equipment_base_labels(ent, b)
+            if _i_labels:
+                _record(
+                    ent,
+                    "equipment_base_outline",
+                    {
+                        "area_m2": round(poly_area_m2, 2),
+                        "labels_inside": _i_labels[:5],
+                    },
+                )
             continue
         core_inside = 0
         labels: Set[str] = set()
@@ -2975,6 +3166,21 @@ def _suppress_implausible_rooms(
                     "nearest_opening_mm": None
                     if nearest_opening is None
                     else round(nearest_opening, 1),
+                },
+            )
+            continue
+
+        # I 设备基础/构筑物轮廓（2026-11-17 口径确认）：房间 bbox 内含文字标注，
+        #   且无 door/doorway 邻接。两条证据同时成立才抑制，不做其他推测。
+        #   放在 D/E 之后：已被既有判据抑制的房间保留原证据，避免证据漂移。
+        _i_labels = _equipment_base_labels(ent, b)
+        if _i_labels:
+            _record(
+                ent,
+                "equipment_base_outline",
+                {
+                    "area_m2": round(poly_area_m2, 2),
+                    "labels_inside": _i_labels[:5],
                 },
             )
 
