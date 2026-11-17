@@ -63,6 +63,7 @@ MODULE_FUNCS = [  # module-level atomic function registry
         1.0,
         "有",
         target_entities=["handrail"],
+        prerequisite_types=["ramp", "step"],
     ),
     AtomicFunction(
         "ACCESS-006",

@@ -44,6 +44,13 @@ from src.baa_engine.semantic_analyzer import SemanticAnalyzer
 # 本质是「防火分区疏散总净宽」约束，实现见 src/baa_engine/evac_width.py。
 _AGGREGATE_WIDTH_FUNCS = {"DIM-006", "DIM-113"}
 
+# 建筑级存在性豁免（2026-11-17）：ACCESS-006（无障碍电梯）、ACCESS-008
+# （无障碍卫生间）语义是「二层及以上应设」，属建筑级存在性（全图有即可），
+# 不是「每个防火分区/网格作用域都应有」的分布性设施。作用域聚合会把它们
+# 误判为 partial（180 作用域中 2/4 检出）产出 low 提示。豁免走整图存在性
+# （execute_missing_batch），与「建筑级设施全图存在即满足」语义一致。
+_BUILDING_LEVEL_EXIST_FUNCS = {"ACCESS-006", "ACCESS-008"}
+
 
 REAL_DIR = PROJECT_ROOT / "data" / "drawings" / "real"
 FILES_DIR = PROJECT_ROOT / "data" / "files"
@@ -190,6 +197,18 @@ def run_review(dxf_path: Path) -> dict:
     findings: list[dict] = []
     evaluated_ids: set[str] = set()  # P0-2: 实际产出判定结果的函数 id
 
+    def _missing_result(func):
+        """构造缺失 FuncResult（actual=0.0，result=FAIL）。"""
+        from types import SimpleNamespace
+
+        return SimpleNamespace(
+            actual=0.0,
+            threshold=func.threshold,
+            operator=func.operator,
+            confidence=func.confidence,
+            params={},
+        )
+
     def _record(
         func,
         r,
@@ -288,7 +307,7 @@ def run_review(dxf_path: Path) -> dict:
             continue
         severity = "critical"
         scope_info = ""
-        if targets:
+        if targets and func.func_id not in _BUILDING_LEVEL_EXIST_FUNCS:
             agg = aggregate_exist_in_scopes(func.func_id, sorted(targets), entities, scopes)
             if agg["overall"] == "pass":
                 evaluated_ids.add(func.func_id)  # 规则被判定且通过，计入可达
@@ -319,6 +338,26 @@ def run_review(dxf_path: Path) -> dict:
                     )[:160],
                 })
                 continue
+        # 建筑级存在性豁免（2026-11-17）：ACCESS-006/008 语义是「二层及以上
+        # 应设」，属建筑级存在性（全图有即可），不走作用域聚合。整图存在性
+        # 用 entity_types_in_drawing 判断——target 类型在图中存在即满足，
+        # 不依赖 execute(None)（entity=None 时无法访问实体级 props）。
+        if func.func_id in _BUILDING_LEVEL_EXIST_FUNCS:
+            targets = set(func.target_entities or [])
+            if targets and targets.intersection(entity_types_in_drawing):
+                evaluated_ids.add(func.func_id)
+                continue  # 目标类型在图中存在 → 建筑级设施满足
+            evaluated_ids.add(func.func_id)
+            _record(
+                func,
+                _missing_result(func),
+                "missing",
+                "",
+                "critical",
+                scope_info,
+                "exist_scope",
+            )
+            continue
         r = registry.execute_with_timeout(func, None)
         if r is None:
             continue
