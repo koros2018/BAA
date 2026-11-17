@@ -1139,9 +1139,15 @@ def _is_rescue_window(ent: SemanticEntity) -> bool:
     return False
 
 
-def _inject_pair_distances(entities: List[SemanticEntity]) -> int:
+def _inject_pair_distances(
+    entities: List[SemanticEntity],
+    extra_entities: Optional[List[SemanticEntity]] = None,
+) -> int:
     """按 DIST 规则语义计算实体对距离并注入最近距离属性。
 
+    ``extra_entities``：采样缺口修复（2026-11-17）——从 full_primitives 重新
+    分类出的全量 DIST 目标实体。仅参与距离计算（作为配对候选），不并入
+    主实体集；主实体集仍按采样后的 entities 注入属性，保证实体构成不变。
     返回注入的实体数（供日志/审计）。
     复杂度：每组目标实体两两配对，O(n²)。真实图 window ≤16 个/图、
     exit ≤2 个/图，规模极小；即便 50 个同类实体也仅 1225 对，可接受。
@@ -1149,12 +1155,30 @@ def _inject_pair_distances(entities: List[SemanticEntity]) -> int:
     if not entities:
         return 0
     injected = 0
+    # 配对候选 = 主实体集 + 全量 DIST 目标（去重）。
+    # 去重按 bbox（同一物理实体）：主实体集与全量分类可能对同一实体产出
+    # 不同 id（EXIT_2903 vs EXIT_34516），按 id 去重会漏掉，导致自身配对
+    # 距离 0（DIST-005/008 假阳性）。
+    _pool = list(entities)
+    if extra_entities:
+        _seen_bbox = set()
+        for _e in entities:
+            _b = _e.bbox or {}
+            _seen_bbox.add((round(_b.get("x", 0), 1), round(_b.get("y", 0), 1),
+                            round(_b.get("width", 0), 1), round(_b.get("height", 0), 1)))
+        for _e in extra_entities:
+            _b = _e.bbox or {}
+            _key = (round(_b.get("x", 0), 1), round(_b.get("y", 0), 1),
+                    round(_b.get("width", 0), 1), round(_b.get("height", 0), 1))
+            if _key not in _seen_bbox:
+                _pool.append(_e)
+                _seen_bbox.add(_key)
 
     # 同类对：组内两两配对，注入最近距离
     for func_id, (types, attr_name) in _DIST_SAME_TYPE_GROUPS.items():
         # DIST-004 语义门禁：window 需 rescue 标注
         group = []
-        for ent in entities:
+        for ent in _pool:
             if ent.type not in types:
                 continue
             if func_id == "DIST-004" and ent.type == "window" and not _is_rescue_window(ent):
@@ -1183,8 +1207,8 @@ def _inject_pair_distances(entities: List[SemanticEntity]) -> int:
 
     # 异类对：DIST-006 排烟口-安全出口（仅 smoke_vent 源实体）
     for func_id, (src_types, dst_types, attr_name) in _DIST_CROSS_PAIRS.items():
-        srcs = [e for e in entities if e.type in src_types]
-        dsts = [e for e in entities if e.type in dst_types]
+        srcs = [e for e in _pool if e.type in src_types]
+        dsts = [e for e in _pool if e.type in dst_types]
         if not srcs or not dsts:
             continue
         for a in srcs:

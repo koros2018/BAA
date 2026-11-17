@@ -3,7 +3,7 @@
 import os
 import math
 from collections import deque
-from typing import List, Dict, Any, Optional, Tuple
+from typing import List, Dict, Any, Optional, Tuple, Set
 
 from ..drawing_parser import RawPrimitive
 import logging
@@ -49,6 +49,34 @@ def _layer_fire_rating(layer: str) -> Optional[Tuple[float, str]]:
         if grade in layer_text:
             return rating, grade
     return None
+
+
+# DIST-004~010 目标实体类型（与 relations.py 的 _DIST_SAME_TYPE_GROUPS /
+# _DIST_CROSS_PAIRS 目标并集一致）。仅这些类型参与实体对距离注入。
+_DIST_TARGET_TYPES: Set[str] = {
+    "rescue_window", "fire_window", "window",
+    "exit", "fire_door", "safety_exit",
+    "hydrant", "fire_hydrant",
+    "smoke_vent", "smoke_exhaust", "natural_vent",
+    "rescue_area", "road", "driveway",
+}
+
+
+def _classify_dist_targets(primitives: List[RawPrimitive]) -> List[SemanticEntity]:
+    """从全量图元分类出 DIST-004~010 目标实体（采样缺口修复）。
+
+    用独立临时实例分类，避免污染主 analyze 实例的分类统计状态。
+    仅返回 DIST 目标类型实体，供 _inject_pair_distances 作为配对候选；
+    不并入主实体集，主实体构成不变。
+    复杂度：与 _classify_entities 同阶（heavy 4.6 万图元 ≈2.8s），
+    仅在采样被触发（大图）时调用。
+    """
+    tmp = SemanticAnalyzer()
+    try:
+        ents = _classify_entities(tmp, primitives)
+    except Exception:
+        return []
+    return [e for e in ents if e.type in _DIST_TARGET_TYPES]
 
 
 # ARC 门实体：bbox 是整段圆弧的外接正方形（边长 = 直径 = 2r），
@@ -246,6 +274,9 @@ class SemanticAnalyzer:
                 primitives = _marked + random.sample(_unmarked, _budget)  # assign
             else:
                 primitives = _marked + _unmarked  # assign
+            _sampled = True  # 采样被触发（DIST 全量目标需从 full_primitives 提取）
+        else:
+            _sampled = False
 
         # E6-T1: 退化几何预过滤（治理未分类率中的"噪声 other"）
         # 空 layer + dxf_type=="unknown" + bbox 极小（<50mm）的图元为 CAD 解析噪声，
@@ -475,11 +506,22 @@ class SemanticAnalyzer:
         # DIST-004~010 需任意实体对距离（5m~120m），Phase 1 只算相邻实体对
         # （50mm）。此处对 DIST 目标类型计算实体对距离并注入最近距离属性，
         # 供 _extract_value 的 DIST handler 读取。
-        _dist_injected = _inject_pair_distances(entities)
+        # 采样缺口修复（2026-11-17）：主实体集来自采样后的 primitives，采样会
+        # 丢弃同排 DIST 目标标注（东莞通 RESCUE_WINDOW_7753 因同排救援窗被采样
+        # 丢弃而注入 40.4343m > 20m 假阳性 critical，全量正确 11.47m；heavy
+        # DIST-009 ROAD_020 67.2m 同理）。仅当采样被触发时，从 full_primitives
+        # 重新分类出全量 DIST 目标实体，仅用于距离注入，不并入主实体集——
+        # 主实体构成不变，只修正 nearest_*_mm 注入值。小图（未采样）主实体集
+        # 已是全量，无需额外分类。
+        if _sampled:
+            _dist_entities = _classify_dist_targets(full_primitives)
+        else:
+            _dist_entities = []
+        _dist_injected = _inject_pair_distances(entities, _dist_entities)
         if _dist_injected:
             logger.info(
                 f"[DIST-PAIR] 实体对距离注入: {_dist_injected} 个实体"
-                f"（DIST-004~010 判定前置）"
+                f"（DIST-004~010 判定前置，全量目标 {len(_dist_entities)}）"
             )
 
         # Step 2.1: P109 — 扫线法 room 属性推断（几何特征 + 文本关键词）
