@@ -1144,6 +1144,30 @@ def _is_rescue_window(ent: SemanticEntity) -> bool:
     return False
 
 
+def _dist_coord_span_reliable(group: List[SemanticEntity]) -> bool:
+    """坐标质量门禁：判断实体组坐标跨度是否可靠（<5km）。
+
+    2026-11-17：CGCS2000 大地坐标混局部坐标或跨度过大的图纸，实体对距离
+    不可信。e4a98405fd6c 的 FIRE_HYDRANT 因坐标基准分裂被注入 250万~5650万
+    mm 的失真距离，导致 18 条 DIST-007/010 critical 假阳性。跨度 > 5km
+    （5e6 mm）判定为不可靠，不注入距离。
+    """
+    if not group:
+        return True
+    xs = []
+    ys = []
+    for ent in group:
+        b = ent.bbox or {}
+        if isinstance(b.get("x"), (int, float)):
+            xs.append(b["x"])
+        if isinstance(b.get("y"), (int, float)):
+            ys.append(b["y"])
+    if not xs or not ys:
+        return True  # 无坐标数据，交由下游「数据缺失不判定」
+    span = max(max(xs) - min(xs), max(ys) - min(ys))
+    return span <= 5e6  # 5km 阈值
+
+
 def _inject_pair_distances(
     entities: List[SemanticEntity],
     extra_entities: Optional[List[SemanticEntity]] = None,
@@ -1190,6 +1214,13 @@ def _inject_pair_distances(
                 continue
             group.append(ent)
         if len(group) < 2:
+            continue
+        # 坐标质量门禁（2026-11-17）：坐标基准分裂/跨度异常的图纸（CGCS2000
+        # 大地坐标混局部坐标，或跨度过大），实体对距离不可信。e4a98405fd6c
+        # 的 FIRE_HYDRANT 因坐标基准分裂被注入 250万~5650万 mm 的失真距离，
+        # 导致 18 条 DIST-007/010 critical 假阳性。跨度 > 5km 判定为不可靠，
+        # 不注入距离（保持 None → 原子函数不判定，与「无配对实体不判定」一致）。
+        if not _dist_coord_span_reliable(group):
             continue
         for i in range(len(group)):
             a = group[i]
