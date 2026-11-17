@@ -1307,6 +1307,15 @@ class AtomicFunction:  # class definition
             # 被 AREA-002/DIM-018/DIM-019 三条同时判（16 条重复 finding）。
             if _lobby_entity_kind(entity) in ("stair", "shared"):
                 return None
+            # AREA-002 消防电梯前室证据门禁（2026-11-17）：泛化 elevator_lobby
+            # （普通电梯厅）无消防电梯证据时不得判「消防电梯前室」。A1 平面图
+            # polyline_room_7568（elevator_lobby，5.11㎡，邻接 STAIR）被
+            # AREA-002 major 误判。只有显式 fire_elevator_lobby 或文字含
+            # 「消防电梯」才是消防电梯前室。
+            if entity_type == "room" and (entity.get("subtype") or props.get("subtype")) == "elevator_lobby":
+                _fe_text = str(props.get("text") or "")
+                if "消防电梯" not in _fe_text and not props.get("is_fire_elevator_lobby"):
+                    return None  # 普通电梯厅，无消防电梯证据，跳过判定
             # YOLO 检测的实体 bbox 映射不精确，跳过面积判定
             if (
                 props.get("detection_source") == "yolo"
@@ -1514,6 +1523,16 @@ class AtomicFunction:  # class definition
             #    （window 来自 CIRCLE，bbox=2mm²；rescue_window 是规范文字）→ 跳过
             if func_id == "AREA-019" and entity_type == "fire_elevator":
                 return None  # 电梯 ≠ 消防电梯前室
+            # AREA-019 消防电梯前室证据门禁（2026-11-17）：泛化 elevator_lobby
+            # （普通电梯厅）无消防电梯证据时不得判「消防电梯前室」。A1 平面图
+            # polyline_room_7568（elevator_lobby，subtype_confidence=0.495，
+            # 5.11㎡，邻接 STAIR 非消防电梯）被 AREA-019 major 误判。只有显式
+            # fire_elevator_lobby 或文字含「消防电梯」才是消防电梯前室。
+            if func_id == "AREA-019" and entity_type == "room":
+                if (entity.get("subtype") or props.get("subtype")) == "elevator_lobby":
+                    _text = str(props.get("text") or "")
+                    if "消防电梯" not in _text and not props.get("is_fire_elevator_lobby"):
+                        return None  # 普通电梯厅，无消防电梯证据，跳过判定
             if func_id == "AREA-013" and entity_type in ("window", "rescue_window"):
                 return None  # CAD 符号/文字标注无物理面积
             # AREA-012 汽车库排烟量：需要 volumetric_flow（m³/h）属性
