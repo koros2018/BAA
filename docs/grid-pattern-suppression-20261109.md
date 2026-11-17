@@ -412,5 +412,29 @@ grid_pattern 抑制均为 0，未观察到误伤。但这些 CYPE 样本提取�
 **结论**：实体快照 8 图全部一致（entities/rooms/suppressions/relations），
 findings 仅 dongguan 的 DIST-004 假阳性被消除，无任何副作用。
 
+### 8.8 非闭合走廊净宽误判修复（2026-11-17）
+
+**缺陷**：DIM-004/DIM-012/ACCESS-004 判走廊净宽，但非闭合走廊（`closed != True`）
+是扫描线法在近直线测绘线段上产生的碎片（6 点近共线、横向偏移被误当宽度），
+宽度不可信。heavy `CORRIDOR_7049`（closed=False、w=0.595m、无墙邻接、
+`evacuation_evidence=model_gap`、唯一非闭合走廊）因此被三条 critical 误判：
+DIM-004 0.595<1.1m、DIM-012 0.595<1.0m、ACCESS-004 0.595<1.2m。
+
+**修复**（`atomic_functions.py` `_extract_value` 入口）：DIM-004/DIM-012/
+ACCESS-004 对 corridor 实体加闭合性门禁（`closed != True` → 不判净宽违规），
+与 `_evacuation_evidence_level` 的「closed is not True → model_gap」同口径。
+仅 corridor 生效；room 的闭合由 `_polygon_props` 保证 `closed=True`，不受影响。
+
+**前后对比**（HEAD `02f6ae0` 基线 worktree vs 工作区）：
+
+| 图 | entities | rooms | 抑制 | findings | 说明 |
+|---|---|---|---|---|---|
+| heavy | 8942→8942 | 3445→3445 | 3803→3803 | 5→**2** | 3 条 critical（DIM-004/DIM-012/ACCESS-004 CORRIDOR_7049）全部消失；剩 2 条 EXIST-001/064 low |
+| dongguan / d52 / stadion / plans / villa / mosque / hotel | 不变 | 不变 | 不变 | 20/0/3/0/6/0/0 | 完全一致 |
+
+**结论**：实体快照 8 图全部一致（门禁只在判定层），findings 仅 heavy 的
+3 条非闭合走廊 critical 假阳性被消除，无任何副作用。
+
+
 
 
