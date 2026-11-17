@@ -460,6 +460,32 @@ fire_door（防火门）。当图中只有 fire_door 无 exit 时，fire_door �
 **结论**：A1 作为首个含完整疏散构件的真实建筑平面图，成功暴露了 DIST-005/008
 对 fire_door 的误配对假阳性。其余 8 图 findings 不变，修复干净。
 
+### 8.10 扫描线噪声实体的闭合性门禁（ACCESS-014 / DIM-008，2026-11-17）
+
+**缺陷**：扫描线法在近直线测绘线段上产生大量碎片实体（stair/window 等），
+其 `pts=0`、`closed=None`，宽度/面积来自 `stair_bbox_long_edge`、
+`stair_bbox_span` 或 bbox 乘积，数值不可信。A1 有 41 个、A4 有 128 个
+valid_width 噪声 stair，均被 ACCESS-014（踏步宽 ≥0.28m）误判；A4 另有
+100mm×100mm 测量碎片 WINDOW_7812（area_m2=0.01）被 DIM-008（排烟窗净面积
+≥0.02㎡）critical 误判。
+
+**修复**（`atomic_functions.py`）：
+1. ACCESS-014 对 stair 加 `closed is not True` 门禁——非闭合 stair 不判踏步宽。
+   与 `_evacuation_evidence_level` 的「closed is not True → model_gap」同口径。
+2. DIM-008 纳入既有 DIM-010 的 window 语义门禁——纯 window 无显式
+   subtype/detection_source 时跳过，避免测量碎片被误判为排烟窗。
+
+**前后对比**（9+1 图，A1/A4 新引入）：
+
+| 图 | critical before→after | findings before→after | 说明 |
+|---|---|---|---|
+| A1（新） | 6→0 | 37→26 | DIST-005/008×6 消 + ACCESS-014×5 消 + DIM-008 消 |
+| A4（新） | 1→0 | 33→32 | WINDOW_7812 DIM-008 critical 消 |
+| heavy/dongguan/d52/stadion/plans/villa/mosque/hotel | 不变 | 不变 | 8 图无副作用 |
+
+**结论**：闭合性门禁是扫描线噪声实体的通用抑制口径，与既有
+model_gap 证据降级一致。A1/A4 两图 critical 归零，其余 8 图 findings 不变。
+
 
 
 
