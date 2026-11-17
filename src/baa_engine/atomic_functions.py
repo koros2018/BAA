@@ -607,6 +607,21 @@ class AtomicFunction:  # class definition
         entity_type = entity.get("type", "")  # function call
         func_id = self.func_id  # assignment
 
+        # 走廊净宽闭合性门禁（2026-11-17）：DIM-004/DIM-012/ACCESS-004 判走廊
+        # 净宽，但非闭合走廊（closed != True）是扫描线法在近直线测绘线段上产生
+        # 的碎片（6 点近共线、横向偏移被误当宽度），宽度不可信。heavy
+        # CORRIDOR_7049（closed=False、w=0.595m、无墙、model_gap）因此被
+        # DIM-004/DIM-012/ACCESS-004 三条 critical 误判。与
+        # _evacuation_evidence_level 的「closed is not True → model_gap」同口径：
+        # 非闭合空间不判净宽违规。仅对 corridor 实体生效（room 的闭合由
+        # _polygon_props 保证 closed=True，不受影响）。
+        if (
+            func_id in ("DIM-004", "DIM-012", "ACCESS-004")
+            and entity_type == "corridor"
+            and props.get("closed") is not True
+        ):
+            return None
+
         # 测试注入：_test_value 优先返回，跳过所有属性推断和单位转换
         # 生产环境 entity 不含此 key，无影响
         if "_test_value" in props:  # condition: test injection
