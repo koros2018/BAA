@@ -1107,8 +1107,13 @@ _DIST_SAME_TYPE_GROUPS = {
     # DIST-004 救援窗间距（window 需 rescue 语义门禁）
     "DIST-004": (("rescue_window", "fire_window", "window"), "nearest_rescue_window_mm"),
     # DIST-005/008 安全出口间距（同类 exit 对）
-    "DIST-005": (("exit", "fire_door", "safety_exit"), "nearest_exit_mm"),
-    "DIST-008": (("exit", "fire_door", "safety_exit"), "nearest_exit_mm"),
+    # 2026-11-17 修复：原组混入 fire_door（防火门），当图中只有 fire_door 无
+    # exit 时，把 fire_door 间距离误判为「安全出口间距」（A1 平面图 3 个
+    # fire_door 被 DIST-005/008 critical 误判，185.1/1078.6mm < 5m）。
+    # GB50016-5.5.2 语义是「两个安全出口间距」，fire_door 不是安全出口，
+    # 应排除。仅保留 exit/safety_exit（真正的安全出口）。
+    "DIST-005": (("exit", "safety_exit"), "nearest_exit_mm"),
+    "DIST-008": (("exit", "safety_exit"), "nearest_exit_mm"),
     # DIST-007/010 消火栓间距/保护半径（同类 hydrant 对）
     "DIST-007": (("hydrant", "fire_hydrant"), "nearest_hydrant_mm"),
     "DIST-010": (("hydrant", "fire_hydrant"), "nearest_hydrant_mm"),
