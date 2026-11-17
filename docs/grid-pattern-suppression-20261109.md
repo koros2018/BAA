@@ -516,6 +516,29 @@ acad46f/ad8cbb/b3c45a/be6f4a，同一套图）跨度 6.8e10 mm（68000km）、
 **结论**：坐标基准分裂/跨度异常的图纸，DIST 类判定不可靠，应作为数据质量
 门禁抑制而非强行平移（平移无法修复基准分裂）。正常图不受影响。
 
+### 8.12 消防电梯前室证据门禁（AREA-002/AREA-019，2026-11-17）
+
+**缺陷**：泛化 elevator_lobby（普通电梯厅）无消防电梯证据时被误判为
+「消防电梯前室」。A1 平面图 polyline_room_7568（elevator_lobby，
+subtype_confidence=0.495，5.11㎡，邻接 STAIR 非消防电梯）被 AREA-002
+（GB50016-7.3.5）与 AREA-019（GB50016-7.3.2）各判 1 条 major（<6㎡）。
+A1 无任何 fire_elevator 实体，该实体是普通电梯厅误分类。
+
+**修复**（`atomic_functions.py`）：AREA-002/AREA-019 对 room/elevator_lobby
+增加消防电梯证据门禁——只有显式 fire_elevator_lobby 或文字含「消防电梯」
+才判定，泛化 elevator_lobby 无证据时跳过（与 DIM-021/DIM-022 的
+「缺证据不判定」一致）。
+
+**前后对比**：
+
+| 图 | AREA-002/019 before→after | 说明 |
+|---|---|---|
+| A1（新） | 2 major→0 | polyline_room_7568 误判消除 |
+| 9 既有图 + A4 | 0→0 | 无副作用 |
+
+**结论**：泛化 elevator_lobby 无消防电梯证据时不得判「消防电梯前室」，
+与既有「缺证据不判定」口径一致。
+
 
 
 
