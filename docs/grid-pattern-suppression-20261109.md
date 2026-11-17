@@ -669,5 +669,55 @@ exit 假阳性全部消除（exit=0），无真实 exit 误伤。A4 EXIST-003 �
 exit_door 价值低（A4 无 fire_zone、无 DIST 配对），本轮不实现。
 
 
+### 8.17 引入新真实图纸 + _adj_grid OOM 修复（2026-11-17）
+
+**任务**：引入更多真实图纸扩大测试集。从源目录
+`D:\BaiduNetdiskDownload\测试图纸` 筛选建筑平面图（非结构/电气/暖通），
+`classify_drawing` 探针确认 reviewable 后复制到 `data/files`（保留原始
+中文文件名以维持文件名优先判定）。
+
+**引入 2 张**（均 `建筑`/`plan`/R3，reviewable）：
+
+| 图纸 | 图元 | 结果 |
+|---|---|---|
+| 1号厂房平面图（替换：回复预算意见）.dwg | 15080 | **OOM（>24GB）** → 修复后 142 findings（110 critical + 32 low） |
+| A23云计算中心平面图20170321x.dwg | 188723 | 19 low（全 EXIST-* 作用域聚合），无 critical |
+
+**1号厂房 OOM 根因**：`_suppress_implausible_rooms` 的 `_adj_grid` 构建
+（room.py L2770-2788）对每个 door 遍历其 bbox 覆盖的全部 cell（1000mm），
+无上限。1号厂房 `rf-门槛线`/`rf-门` 图层被误分类为 door，其中
+DOOR_1219 bbox 宽 **37.5km** → 遍历 1.35 亿 cell，总 29.9 亿 cell →
+`SemanticAnalyzer.analyze` 内存 >24GB OOM（cProfile 亦 OOM，无法定位）。
+
+**修复**（`room.py`，commit `f508ee8`）：门 bbox 覆盖 cell 数 >500
+（1000mm cell → 跨度 >500m）时跳过该门的 cell 遍历。与
+`_SpatialGrid._MAX_CELLS_PER_SEG=500` 同口径：跨度异常的门不参与
+Phase 3 直接相邻判定（其 bbox 不可能与真实房间 bbox 间隙 <200mm，
+除非房间同样异常）。
+
+**验证**：
+- 1号厂房 `_suppress_implausible_rooms` 从 OOM（>24GB）降到 0.0s（4 抑制）
+- 完整 `analyze` 从 OOM 降到 0.7s（9359 实体）
+- A23 无回归（19 low 不变）
+- `test_room_geometry_integrity` 21 passed（1 failed 为既有 I 判据
+  `equipment_base_outline` 与测试不同步，非本修复引入）
+
+**1号厂房坐标异常（图纸数据问题，非引擎缺陷）**：多图层坐标系不一致——
+`立-墙` x[916M,1033M]（916km~1033km）、`立-门窗` x[-37.5M,36.8M]、
+`建筑-防火分区` x[-92.6M,43M]、`建筑-首层轮廓线` x[-274M,-166M]。
+各图层坐标范围完全不同（多个外部参照/坐标系），主体建筑无法定位。
+`建筑-防火分区` 155 个 LWPOLYLINE 中 FIRE_ZONE_11821 为 32km×9km 矩形
+从原点延伸 → DIM-002/017 判定防火分区面积 >2500㎡ → 110 critical 假阳性。
+
+**结论**：
+- `_adj_grid` OOM 修复是确定性 bug 修复（任何含超大 door bbox 的图纸
+  都会触发），已提交。
+- 1号厂房坐标异常是图纸数据问题（多图层坐标系不一致），fire_zone
+  面积异常导致 110 critical 假阳性，**不适合作为标准测试图**。
+- A23 正常（19 low），可保留作为新测试图。
+- 后续：fire_zone 面积合理性门禁（异常 fire_zone 跳过判定）可考虑，
+  但属图纸数据质量问题，非引擎逻辑错误。
+
+
 
 
