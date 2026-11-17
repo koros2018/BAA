@@ -381,4 +381,36 @@ grid_pattern 抑制均为 0，未观察到误伤。但这些 CYPE 样本提取�
 **结论**：heavy 豁免 689 间，findings 8 图全部 SAME（无新增、无消失），
 其余 7 图 entities/rooms/suppressions/relations 字节级一致。
 
+### 8.7 DIST 实体对距离采样缺口修复（2026-11-17）
+
+**缺陷**：`_inject_pair_distances`（DIST-004~010 实体对距离注入）基于采样后的
+主实体集。采样（`max_entities=10000`）丢弃同排 DIST 目标标注，导致
+`nearest_*_mm` 注入错误距离：
+
+- 东莞通 `RESCUE_WINDOW_7753`：同排救援窗标注被采样丢弃 → 注入 40.4343m
+  > 20m → **DIST-004 critical 假阳性**；全量正确距离 11.47m。
+- heavy `ROAD_020`：DIST-009 67.2m 同理（全量 331 个 road，采样后 107 个）。
+
+**修复**（`main.py` + `relations.py`）：
+
+- 仅当采样被触发（大图，`len(primitives)>max_entities`）时，从
+  `full_primitives` 重新分类出全量 DIST 目标实体（`_classify_dist_targets`，
+  用独立临时实例避免污染主实例分类统计），作为 `_inject_pair_distances`
+  的配对候选；**不并入主实体集**——主实体构成不变，只修正 `nearest_*_mm`
+  注入值。小图（未采样）主实体集已是全量，无需额外分类。
+- 配对候选去重按 **bbox**（同一物理实体）而非 id：主实体集与全量分类对
+  同一实体产出不同 id（`EXIT_2903` vs `EXIT_34516`），按 id 去重会漏掉，
+  导致自身配对距离 0（DIST-005/008 假阳性）。
+
+**前后对比**（HEAD `84a82e1` 基线 worktree vs 工作区）：
+
+| 图 | entities | rooms | 抑制 | findings | 说明 |
+|---|---|---|---|---|---|
+| 东莞通 | 10134→10134 | 175→175 | 129→129 | 21→**20** | 唯一变化：DIST-004 `RESCUE_WINDOW_7753` critical 40.4343m 消失（假阳性消除）；其余 20 条 findings 不变 |
+| heavy / d52 / stadion / plans / villa / mosque / hotel | 不变 | 不变 | 不变 | 5/0/3/0/6/0/0 | 完全一致 |
+
+**结论**：实体快照 8 图全部一致（entities/rooms/suppressions/relations），
+findings 仅 dongguan 的 DIST-004 假阳性被消除，无任何副作用。
+
+
 
