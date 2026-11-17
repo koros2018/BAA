@@ -2767,6 +2767,11 @@ def _suppress_implausible_rooms(
     # （门 bbox 间隙 <200mm）或 Phase 5 经共享墙连通（门所在墙间隙 <500mm）。
     _DOOR_ADJ_TYPES = {"door", "fire_door", "exit_door", "doorway"}
     _adj_cell = 1000.0
+    # 门 bbox 覆盖 cell 数上限：防超大 bbox door（工艺设备/门槛线误分类产物，
+    # 实测 1号厂房 DOOR_1219 宽 37.5km → 1.35 亿 cell 遍历 OOM）拖垮 _adj_grid。
+    # 与 _SpatialGrid._MAX_CELLS_PER_SEG=500 同口径：跨度异常的门不参与 Phase 3
+    # 直接相邻判定（其 bbox 不可能与真实房间 bbox 间隙 <200mm，除非房间同样异常）。
+    _ADJ_MAX_CELLS_PER_DOOR = 500
     _adj_grid: Dict[Tuple[int, int], List[Tuple[float, float, float, float]]] = {}
     _door_boxes: List[Tuple[float, float, float, float]] = []
     for _d in door_entities:
@@ -2779,12 +2784,14 @@ def _suppress_implausible_rooms(
         _dx0, _dy0 = _db.get("x", 0), _db.get("y", 0)
         _dx1, _dy1 = _dx0 + _db.get("width", 0), _dy0 + _db.get("height", 0)
         _door_boxes.append((_dx0, _dy0, _dx1, _dy1))
-        for _gx in range(
-            int(math.floor(_dx0 / _adj_cell)), int(math.floor(_dx1 / _adj_cell)) + 1
-        ):
-            for _gy in range(
-                int(math.floor(_dy0 / _adj_cell)), int(math.floor(_dy1 / _adj_cell)) + 1
-            ):
+        _gx0 = int(math.floor(_dx0 / _adj_cell))
+        _gx1 = int(math.floor(_dx1 / _adj_cell))
+        _gy0 = int(math.floor(_dy0 / _adj_cell))
+        _gy1 = int(math.floor(_dy1 / _adj_cell))
+        if (_gx1 - _gx0 + 1) * (_gy1 - _gy0 + 1) > _ADJ_MAX_CELLS_PER_DOOR:
+            continue  # 超大 bbox 门：不参与直接相邻判定，避免 cell 遍历爆炸
+        for _gx in range(_gx0, _gx1 + 1):
+            for _gy in range(_gy0, _gy1 + 1):
                 _adj_grid.setdefault((_gx, _gy), []).append((_dx0, _dy0, _dx1, _dy1))
 
     # 宿主墙索引：把「门落在其上」的墙体 bbox 收进 _host_walls，供 Phase 5 口径
