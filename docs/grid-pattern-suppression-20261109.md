@@ -654,6 +654,20 @@ exit 假阳性全部消除（exit=0），无真实 exit 误伤。A4 EXIST-003 �
 **结论**：exit 识别需区分「门标注」（含"安全出口"且非说明）与「说明/
 设备文字」（含"出口"但含说明关键词）。前者识别为 exit，后者不识别。
 
+**exit 召回不足修复价值评估（2026-11-17）**：A4 核查确认：
+- A4 无 fire_zone/fire_compartment（2D 未建模），COUNT-019（防火分区
+  安全出口 ≥2）不判定
+- A4 exit/exit_door/safety_exit 全为 0（假阳性已消除），DIST-005/008
+  （安全出口间距）无配对不判定
+- A4 有 6 个真实 staircase（closed=True）邻接门（edge_dist=0），可识别
+  为 exit_door（疏散门），但无 fire_zone 容器 → COUNT-019 不判定，价值低
+- A4 无前室（staircase_lobby=0），楼梯间门是直接楼梯间出口，识别为
+  exit_door 语义安全，但无判定载体
+
+**结论**：exit 召回不足的修复需**图纸标注安全出口**（外部依赖）或
+**fire_zone 建模**（2D 未建模，较大改动）。staircase 邻接门识别为
+exit_door 价值低（A4 无 fire_zone、无 DIST 配对），本轮不实现。
+
 
 
 
