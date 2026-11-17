@@ -801,6 +801,22 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
         # 否则 EXIT_PASSAGEWAY/REFUGE_PASSAGE 被误标为 exit。
         if "EXIT_PASSAGEWAY" in text_upper or "REFUGE_PASSAGE" in text_upper or "避难走道" in text:
             return "refuge_passage"
+        # 说明文字排除（2026-11-17）：TEXT 含「疏散距离」「两个安全出口」
+        # 等说明关键词时是图例/说明文字，非门标注。A4 平面图
+        # EXIT_6729（"疏散距离：位于两个安全出口之间的≤40米"）被误标为
+        # exit（假阳性）。说明文字不识别为 exit。
+        if (
+            "疏散距离" in text
+            or "两个安全出口" in text
+            or "安全出口之间" in text
+            or "指示灯" in text
+            or "做法" in text
+            or "试验" in text
+            or "水簸箕" in text
+            or "安装" in text
+            or "参见" in text
+        ):
+            return "text"
         if "出口" in text or "EXIT" in text_upper:  # check: membership test
             return "exit"
         # 必须在 "楼梯" 之前检查更具体的关键词，否则 "楼梯间" 会被误标为 "stair"
