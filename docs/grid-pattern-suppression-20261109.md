@@ -435,6 +435,31 @@ ACCESS-004 对 corridor 实体加闭合性门禁（`closed != True` → 不判�
 **结论**：实体快照 8 图全部一致（门禁只在判定层），findings 仅 heavy 的
 3 条非闭合走廊 critical 假阳性被消除，无任何副作用。
 
+### 8.9 DIST-005/008 安全出口间距误含 fire_door（2026-11-17）
+
+**缺陷**：`_DIST_SAME_TYPE_GROUPS` 的 DIST-005/008（"安全出口间距 ≥5m"，
+GB50016-5.5.2）同类组为 `("exit","fire_door","safety_exit")`，混入了
+fire_door（防火门）。当图中只有 fire_door 无 exit 时，fire_door 间距离
+被注入为 `nearest_exit_mm`，DIST-005/008 误判为"安全出口间距不足"。
+
+**新图纸引入确认**：从 `D:\BaiduNetdiskDownload\测试图纸` 引入深汕云服务
+基地 A1 云计算中心建筑平面图（`A1云计算中心平面图0405_t3.dwg`，91509 图元、
+8281 实体、289 房间/17 走廊/1040 门），为当前 8 图缺失的完整建筑平面样本，
+能暴露此前未覆盖的新假阳性。
+
+**修复**（`relations.py` `_DIST_SAME_TYPE_GROUPS` L1109-1116）：DIST-005/008
+同类组改为 `("exit","safety_exit")`，排除 fire_door（真正安全出口不含防火门）。
+
+**前后对比**（HEAD `e020b11` 基线 worktree vs 工作区，9 图 8+1）：
+
+| 图 | entities | findings before→after | 变化说明 |
+|---|---|---|---|
+| **A1（新）** | 8281 | **37→31** | 6 条 DIST-005/008 critical 全消（FIRE_DOOR_3980/4884/5422 各 ×2）；剩 ACCESS-014×5 major + AREA-019×1 major + EXIST×21 low |
+| heavy / dongguan / d52 / stadion / plans / villa / mosque / hotel | 不变 | 2/20/0/3/0/6/0/0 → 同 | 8 图 findings 完全一致，无副作用 |
+
+**结论**：A1 作为首个含完整疏散构件的真实建筑平面图，成功暴露了 DIST-005/008
+对 fire_door 的误配对假阳性。其余 8 图 findings 不变，修复干净。
+
 
 
 
