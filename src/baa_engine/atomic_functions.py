@@ -615,9 +615,21 @@ class AtomicFunction:  # class definition
         # _evacuation_evidence_level 的「closed is not True → model_gap」同口径：
         # 非闭合空间不判净宽违规。仅对 corridor 实体生效（room 的闭合由
         # _polygon_props 保证 closed=True，不受影响）。
+        # ACCESS-014 楼梯踏步宽门禁（2026-11-17）：stair 实体的 width 来自
+        # stair_bbox_long_edge/stair_bbox_span，这些 stair 是扫描线法在近直
+        # 线踏步段上产生的碎片（pts=0、closed=None），宽度不可信。A1 有 41
+        # 个 valid_width noise stair，A4 有 128 个同类 noise stair——两类真实建
+        # 筑平面图均大量触发。非闭合 stair 不判踏步宽。仅 stair 生效（真实
+        # staircase 房间由扫线面遍历产生，closed=True，不受影响）。
         if (
             func_id in ("DIM-004", "DIM-012", "ACCESS-004")
             and entity_type == "corridor"
+            and props.get("closed") is not True
+        ):
+            return None
+        if (
+            func_id == "ACCESS-014"
+            and entity_type == "stair"
             and props.get("closed") is not True
         ):
             return None
@@ -850,8 +862,12 @@ class AtomicFunction:  # class definition
             return val  # return
 
         if func_id in ("DIM-008", "DIM-010"):  # 排烟窗面积 / 消防救援窗面积
-            # DIM-010 窗口面积：仅对显式窗类型判定（同 DIM-005 修复逻辑）
-            if func_id == "DIM-010" and entity_type == "window":
+            # DIM-008/DIM-010 窗口面积：仅对显式窗类型判定（同 DIM-005 修复逻辑）。
+            # 2026-11-17 修复：原 gate 只覆盖 DIM-010，DIM-008 对纯 window
+            # 实体也判面积，导致 A4 图 100mm×100mm 测量碎片 WINDOW_7812
+            # （area_m2=0.01 < 0.02）被 critical 误判。两条条款语义都是
+            # 「排烟窗/救援窗」，纯 window 无显式语义时同 DIM-010 一致跳过。
+            if func_id in ("DIM-008", "DIM-010") and entity_type == "window":
                 if not props.get("subtype") and not props.get("detection_source"):
                     return None  # 纯 window 无显式语义，跳过误分类实体
             val = props.get("area", props.get("width", 0) * props.get("height", 0))  # function call
@@ -971,7 +987,8 @@ class AtomicFunction:  # class definition
 
         # L3 新增函数
         if func_id in ("DIM-008", "DIM-010"):  # 排烟窗面积 / 消防救援窗面积
-            if func_id == "DIM-010" and entity_type == "window":
+            # 2026-11-17：DIM-008 同 DIM-010 一致，纯 window 无显式语义时跳过
+            if func_id in ("DIM-008", "DIM-010") and entity_type == "window":
                 if not props.get("subtype") and not props.get("detection_source"):
                     return None  # 纯 window 无显式语义，跳过误分类实体
             val = props.get("area", props.get("width", 0) * props.get("height", 0))  # function call
