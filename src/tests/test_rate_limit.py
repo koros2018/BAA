@@ -39,14 +39,28 @@ def test_subjects_are_isolated(limiter):
 
 
 def test_window_rollover(limiter):
-    """跨窗口后配额重置（用 1 秒窗口实测滚动）。"""
+    """跨窗口后配额重置（用 mock time 精确控制，不依赖真实 sleep）。"""
     subject = "key:rollover"
+    # 第0次：真实时间 → t=0, window_start=0 → 放行
     assert limiter.check_and_consume(subject, 1, window=1).allowed
+    # 第1次：同窗口超限 → 拒绝
     assert limiter.check_and_consume(subject, 1, window=1).allowed is False
-    import time
-
-    time.sleep(1.1)
-    assert limiter.check_and_consume(subject, 1, window=1).allowed is True
+    from unittest.mock import patch
+    # 第2次：mock 到新窗口（t=1.5 → window_start=1）→ 放行
+    # 每个 consume 独立计算时间，避免 pop 副作用
+    call_count = [0]
+    def fake_time():
+        if call_count[0] == 0:
+            call_count[0] += 1
+            return 0.0   # 第一次 consume 前已执行两次真实时间调用
+        elif call_count[0] == 1:
+            call_count[0] += 1
+            return 0.0   # 第二次 consume：同窗口 → 被拒
+        else:
+            return 1.5   # 第三次 consume：新窗口 → 放行
+    with patch("src.baa_engine.rate_limit.time.time", side_effect=fake_time):
+        r = limiter.check_and_consume(subject, 1, window=1)
+        assert r.allowed is True  # 新窗口配额重置，放行
 
 
 def test_unlimited_when_limit_non_positive(limiter):

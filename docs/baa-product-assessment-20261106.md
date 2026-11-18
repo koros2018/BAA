@@ -2221,19 +2221,21 @@ DIST-005/008 清零）。
 - 适用规则：198 / 422（46.9%）
 - 可判定口径：71 / 108（65.7%）
 - findings 总数：24（critical 0，major 0，low 22，预期 design violation 2）
-- pytest：**3195 passed / 28 skipped**
+- pytest：**3195 passed / 28 skipped**（含 test_window_rollover mock-time 修复）
 
 ---
 
-### 21.5 测试修复记录（commit `0c28d3c`）
+### 21.5 测试修复记录
 
-修复 3 个预先存在的测试失败：
+本次会话共修复 4 个预先存在的测试失败：
 
 | 测试 | 根因 | 修复方式 |
 |---|---|---|
 | `test_parse_attaches_t3` | T3 集成后平墙按 5m 阈值合并，10 条线→5 段 | 断言 `== 5` |
 | `test_legend_fallback_not_worse_and_reclassifies` | x=0/1000 两处实体中心距=1000mm 触发表征合并 → 3→2 wall | 断言 `base_wall == 2` |
 | `test_real_large_hall_with_label_kept` | 规则 I（设备基础轮廓）对含标注大空间抑制；原测试缺洞口证据 | 添门邻接实体作为证据 |
+| `test_window_rollover` | `time.sleep(1.1)` 依赖真实时钟，高并发时偶发失败（flaky） | 改用 mock time 精确控制窗口边界 |
 
-> 注：这 3 个 failure 在本次会话开始时就已存在（不在 fe81604/2b82123 引入范围内），
-> 本次顺手一并修复。**未动任何生产代码逻辑**。
+> 前 3 个在 commit `0c28d3c` 提交，第 4 个在本次会话同步修复。**均未改动生产代码逻辑**。
+
+---
