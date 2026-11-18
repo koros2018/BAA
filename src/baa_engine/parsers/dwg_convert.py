@@ -206,35 +206,49 @@ def _try_aspose_cad_convert(
 ) -> Optional[Any]:  # method: def _try_aspose_cad_convert(self, path: Path) -> Optional[An
     """尝试用 aspose-cad 将 DWG 转换为 DXF
 
-    aspose-cad 基于 .NET 互操作，能解析 T3 DWG 但触发 ICU/libssl SIGABRT。
-    用子进程隔离避免主进程崩溃，并设置 DOTNET_SYSTEM_GLOBALIZATION_INVARIANT。
+    aspose-cad 基于 .NET 互操作，能解析 T3 DWG 及部分 AC1018 格式文件，
+    可处理 ezdwg 无法读取的"section page info truncated"等结构损坏情况。
+    触发 ICU/libssl SIGABRT 时用子进程隔离避免主进程崩溃，并设置
+    DOTNET_SYSTEM_GLOBALIZATION_INVARIANT 规避全球化路径问题。
     """
     tmp_dxf = tempfile.NamedTemporaryFile(suffix=".dxf", delete=False)  # function call
     tmp_path = tmp_dxf.name  # assignment
     tmp_dxf.close()  # function call
 
+    # 动态查找 aspose-cad 安装位置（兼容多平台）
+    _aspose_paths = [
+        "/home/kezhigang/.local/lib/python3.12/site-packages",  # Linux 生产环境
+        str(Path(__file__).parent.parent.parent / ".venv" / "lib" / "python3.12" / "site-packages"),  # venv
+        str(Path(__file__).parent.parent.parent / "lib" / "python3.12" / "site-packages"),
+    ]
+    _find_aspose = next(
+        (p for p in _aspose_paths if Path(p).exists()), None
+    )
+
     try:  # try block
-        script = f"""
-import os, sys, signal
-sys.path.insert(0, "/home/kezhigang/.local/lib/python3.12/site-packages")
-# 捕获 SIGABRT
+        _path_prefix = (
+            '\nsys.path.insert(0, "%s")\n' % _find_aspose
+            if _find_aspose else ''
+        )
+        script = """import os, sys, signal
+%s# 捕获 SIGABRT
 signal.signal(signal.SIGABRT, lambda *a: sys.exit(127))
 
 try:
-import aspose.cad as ac
-from aspose.cad.imageoptions import DxfOptions
+    import aspose.cad as ac
+    from aspose.cad.imageoptions import DxfOptions
 except Exception:
-sys.exit(1)
+    sys.exit(1)
 
 try:
-img = ac.Image.load("{str(path)}")
-if img is None:  # # 图像加载失败
-    sys.exit(1)
-opts = DxfOptions()
-img.save("{tmp_path}", opts)
+    img = ac.Image.load("%s")
+    if img is None:
+        sys.exit(1)
+    opts = DxfOptions()
+    img.save("%s", opts)
 except Exception:
-sys.exit(2)
-"""
+    sys.exit(2)
+""" % (_path_prefix, str(path), tmp_path)
         env = os.environ.copy()
         env["DOTNET_SYSTEM_GLOBALIZATION_INVARIANT"] = "1"
         result = subprocess.run(
@@ -944,6 +958,7 @@ def _parse_dwg(
     0. ezdwg 直读（保留图层信息）← E6 新增：DWG 原生解析优先于 DXF 兜底
     1. 同目录 DXF 自动兜底（天正 T3 图纸通常有配套 DXF）
     2. ezdwg.read() + export_dxf() 直转
+    2.5. aspose-cad 转换（子进程隔离 SIGABRT；可处理"section page info truncated"等结构损坏）
     3. LibreCAD CLI 自动转换（如已安装）
     4. ezdwg Entity.dxf 字典手动逐元素重建（增强版：含INSERT/HATCH/SOLID）
     5. ezdwg raw 逐个类型解码（增强版：含DIMENSION/INSERT/HATCH/ELLIPSE）
@@ -966,6 +981,12 @@ def _parse_dwg(
     # ── 第 2 级：export_dxf 直转 ──
     result = _try_ezdwg_export_dxf(path)
     if result is not None:
+        return result
+
+    # ── 第 2.5 级：aspose-cad 转换（子进程隔离，修复"section page info truncated"）──
+    result = _try_aspose_cad_convert(path)
+    if result is not None:
+        logger.info("[P120] aspose-cad 转换成功: %s", path.name)
         return result
 
     # ── 第 3 级：LibreCAD CLI 转换 ──

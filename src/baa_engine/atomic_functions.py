@@ -765,16 +765,19 @@ class AtomicFunction:  # class definition
         if func_id == "DIM-002":  # 面积判定
             val = props.get("area", 0.0)  # function call
             if unit == "mm2":  # condition: unit == "mm2":
-                return val / 1000000.0  # return
-            if unit == "m2":  # condition: unit == "m2":
-                return val  # return
-            # 无unit启发式: >10000视为mm²
-            if val > 10000:  # check: numeric comparison
-                return val / 1000000.0  # return
-            # 面积合理性检查：>10000㎡明显异常（单位未转换或误算）
-            if val > 10000:  # check: numeric comparison
-                return None  # return: None
-            return val  # return
+                val = val / 1000000.0  # return
+            elif unit == "m2":  # condition: unit == "m2":
+                pass  # val 已是 m²，无需转换
+            else:
+                # 无unit启发式: >10000视为mm²，转换为m²
+                if val > 10000:  # check: numeric comparison
+                    val = val / 1000000.0  # mm² → m²
+            # fire_zone 面积合理性门禁：工业厂房单层防火分区上限约 5 万㎡；
+            # 实测 1号厂房 fire_zone 面积高达 25亿㎡（坐标系错误导致），
+            # 超过此阈值一律视为数据异常，跳过判定避免 critical 假阳性。
+            if entity_type == "fire_zone" and val > 500_000.0:  # check: numeric comparison
+                return None  # 面积超阈值（疑似坐标异常），跳过判定
+            return val
 
         if func_id == "DIST-001":  # 距离判定
             # P71 修复: 只认 travel_distance（真实疏散距离），不再 fallback 到 length（楼板尺寸）
@@ -816,6 +819,13 @@ class AtomicFunction:  # class definition
             val = props.get("exit_count")
             if val is None:
                 return None  # 无房间安全出口数属性，跳过判定
+            # P133-COUNT019：小面积辅助房间豁免（GB50016-5.5.2 条文说明）。
+            # 建筑面积 ≤50㎡ 且通常停留人数 < 50 的小房间（卫生间/储藏间/
+            # 管井/设备间等），按规范允许设 1 个安全出口。实测合成图这类房间
+            # 被误判为 critical；添加面积门禁消除假阳性。
+            area_m2 = props.get("area_m2", 0) or 0
+            if isinstance(area_m2, (int, float)) and area_m2 <= 50.0:
+                return None  # 小面积房间，豁免双出口要求
             return float(val)
 
         if func_id == "ATTR-001":  # 防火门等级
@@ -1625,6 +1635,17 @@ class AtomicFunction:  # class definition
                 _span_y = max(_fh, abs(_fy))
                 if max(_span_x, _span_y) > 5000.0:  # check: numeric comparison
                     return None  # 坐标异常，跳过判定
+
+            # ── fire_zone 面积合理性门禁（2026-11-18）──
+            # 对已过滤坐标异常的 fire_zone，再检查 area_m2 合理性。
+            # 1号厂房平面图中 55 个 fire_zone 的 area_m2 实测值为 462万~25亿㎡，
+            # 根因：多图层坐标系不一致 + polygon 面积计算使用图纸绝对坐标，
+            # 导致 fire_zone 区域被误判为整个图纸范围。
+            # 工业厂房单层防火分区上限约 5 万㎡；超过 50 万㎡一律视为数据异常，跳过判定。
+            if entity_type == "fire_zone":
+                _area_m2 = props.get("area_m2", 0.0) or 0.0
+                if _area_m2 > 500_000.0:  # check: numeric comparison
+                    return None  # 面积超阈值（疑似坐标异常），跳过判定
 
             # ── 面积提取（单位归一权威口径 area_m2 优先） ────────
             val = props.get("area_m2", 0.0)
