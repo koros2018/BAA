@@ -1612,6 +1612,20 @@ class AtomicFunction:  # class definition
                 "fire_platform",
             }
 
+            # ── fire_zone 坐标异常门禁（2026-11-18）──
+            # 1号厂房等多图层坐标系不一致的图纸中，fire_zone 可能为
+            # 跨度 >5km 的超大矩形（如 32km×9km），其面积判定无物理意义。
+            # 此类异常 fire_zone 跳过面积判定，避免 110 critical 假阳性。
+            if entity_type == "fire_zone":
+                _fw = entity.get("bbox", {}).get("width", 0)
+                _fh = entity.get("bbox", {}).get("height", 0)
+                _fx = entity.get("bbox", {}).get("x", 0)
+                _fy = entity.get("bbox", {}).get("y", 0)
+                _span_x = max(_fw, abs(_fx))
+                _span_y = max(_fh, abs(_fy))
+                if max(_span_x, _span_y) > 5000.0:  # check: numeric comparison
+                    return None  # 坐标异常，跳过判定
+
             # ── 面积提取（单位归一权威口径 area_m2 优先） ────────
             val = props.get("area_m2", 0.0)
             if val < 0.01:  # check: numeric comparison

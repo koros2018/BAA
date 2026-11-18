@@ -2,6 +2,8 @@
 
 from typing import Dict, List
 from collections import defaultdict
+import math
+
 from .models import SemanticEntity
 
 # T-opt32: 对齐 spatial_grid.MAX_CELLS_PER_ENTITY=500（源自 P0-2 网格索引优化）。
@@ -35,11 +37,23 @@ def _merge_overlapping(self, entities: List[SemanticEntity]) -> List[SemanticEnt
             for j, b in enumerate(entities):
                 if j in used:  # check: membership test
                     continue  # code
-                if (
-                    a.type == b.type and self._compute_iou(a.bbox, b.bbox) > 0.5
-                ):  # check: numeric comparison
-                    cluster.append(b)  # append: add to list
-                    used.add(j)  # call
+                if a.type != b.type:  # check: inequality
+                    continue  # code
+                # 同一符号合并（2026-11-18）：exit 符号的 LINE/ARC/TEXT 图元
+                # bbox 可能退化（LINE 高=0、ARC/TEXT 尺寸不同），IoU=0 不合并。
+                # 此时改用中心距判定：同类型 + 中心距 ≤ 1000mm → 同一符号。
+                _ab = a.bbox
+                _bb = b.bbox
+                _acx = _ab.get("x", 0) + _ab.get("width", 0) / 2
+                _acy = _ab.get("y", 0) + _ab.get("height", 0) / 2
+                _bcx = _bb.get("x", 0) + _bb.get("width", 0) / 2
+                _bcy = _bb.get("y", 0) + _bb.get("height", 0) / 2
+                _center_dist = math.sqrt((_acx - _bcx) ** 2 + (_acy - _bcy) ** 2)
+                _same_symbol = _center_dist <= 1000.0
+                if not (_same_symbol or self._compute_iou(a.bbox, b.bbox) > 0.5):
+                    continue  # 继续循环
+                cluster.append(b)  # append: add to list
+                used.add(j)  # call
             if len(cluster) > 1:  # check: numeric comparison
                 merged_bbox = self._union_bbox([e.bbox for e in cluster])
                 merged.append(
