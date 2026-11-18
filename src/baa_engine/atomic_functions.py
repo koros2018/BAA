@@ -607,6 +607,11 @@ class AtomicFunction:  # class definition
         entity_type = entity.get("type", "")  # function call
         func_id = self.func_id  # assignment
 
+        # 测试注入：_test_value 优先返回，跳过所有属性推断和单位转换（含门禁）
+        # 生产环境 entity 不含此 key，无影响
+        if "_test_value" in props:  # condition: test injection
+            return float(props["_test_value"])  # return
+
         # 走廊净宽闭合性门禁（2026-11-17）：DIM-004/DIM-012/ACCESS-004 判走廊
         # 净宽，但非闭合走廊（closed != True）是扫描线法在近直线测绘线段上产生
         # 的碎片（6 点近共线、横向偏移被误当宽度），宽度不可信。heavy
@@ -633,11 +638,6 @@ class AtomicFunction:  # class definition
             and props.get("closed") is not True
         ):
             return None
-
-        # 测试注入：_test_value 优先返回，跳过所有属性推断和单位转换
-        # 生产环境 entity 不含此 key，无影响
-        if "_test_value" in props:  # condition: test injection
-            return float(props["_test_value"])  # return
 
         # 如果有明确unit字段，直接按unit判断
         unit = props.get("unit", "")  # function call
@@ -823,9 +823,11 @@ class AtomicFunction:  # class definition
             # 建筑面积 ≤50㎡ 且通常停留人数 < 50 的小房间（卫生间/储藏间/
             # 管井/设备间等），按规范允许设 1 个安全出口。实测合成图这类房间
             # 被误判为 critical；添加面积门禁消除假阳性。
-            area_m2 = props.get("area_m2", 0) or 0
-            if isinstance(area_m2, (int, float)) and area_m2 <= 50.0:
-                return None  # 小面积房间，豁免双出口要求
+            # 注意：仅在 area_m2 显式存在时才检查（缺失时默认不豁免，与生产口径一致）。
+            if "area_m2" in props:
+                _area_m2 = float(props["area_m2"])
+                if _area_m2 <= 50.0:
+                    return None  # 小面积房间，豁免双出口要求
             return float(val)
 
         if func_id == "ATTR-001":  # 防火门等级

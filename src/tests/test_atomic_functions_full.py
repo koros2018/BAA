@@ -345,12 +345,12 @@ class TestDimWidthExtraction:
 
     def test_dim012_corridor_width_m(self):
         """DIM-012 corridor width=2.6（m 口径）→ 返回 2.6"""
-        ent = self._entity("corridor", width=2.6, clear_width=2.6)
+        ent = self._entity("corridor", width=2.6, clear_width=2.6, closed=True)
         assert self._val("DIM-012", ent) == pytest.approx(2.6)
 
     def test_dim012_corridor_width_mm(self):
         """DIM-012 corridor width=2600（mm 口径）→ 返回 2.6"""
-        ent = self._entity("corridor", width=2600.0)
+        ent = self._entity("corridor", width=2600.0, closed=True)
         assert self._val("DIM-012", ent) == pytest.approx(2.6)
 
     def test_dim012_too_narrow_skipped(self):

@@ -63,6 +63,7 @@ def test_dim004_corridor_width_dimension_source(registry):
         1200,
         {
             "width": 1.2,
+            "closed": True,
             "_dimension_source": "relations_bind",
             "_dimension_raw": 1200.0,
         },

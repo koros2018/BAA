@@ -346,7 +346,7 @@ class TestFuncExecute:  # class definition
         func = registry.get("DIM-004")  # function call
         func.threshold = 1.1  # assignment
         r = func.execute(
-            {"id": "C1", "type": "corridor", "properties": {"clear_width": 1.4}}
+            {"id": "C1", "type": "corridor", "properties": {"clear_width": 1.4, "closed": True}}
         )  # function call
         assert r.result == "PASS"  # 断言
 
@@ -356,7 +356,7 @@ class TestFuncExecute:  # class definition
         func = registry.get("DIM-004")  # function call
         func.threshold = 1.4  # assignment
         r = func.execute(
-            {"id": "C2", "type": "corridor", "properties": {"clear_width": 1.0}}
+            {"id": "C2", "type": "corridor", "properties": {"clear_width": 1.0, "closed": True}}
         )  # function call
         assert r.result == "FAIL"  # 断言
 
