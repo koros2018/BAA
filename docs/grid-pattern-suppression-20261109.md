@@ -668,6 +668,22 @@ exit 假阳性全部消除（exit=0），无真实 exit 误伤。A4 EXIST-003 �
 **fire_zone 建模**（2D 未建模，较大改动）。staircase 邻接门识别为
 exit_door 价值低（A4 无 fire_zone、无 DIST 配对），本轮不实现。
 
+**全量审计确认（2026-11-18，88 张）**：exit 召回不足是**系统性**的，
+非 A4 特有。**76/88 张图 exit=0**（含 exit_door/safety_exit 全为 0），
+仅 12 张有 exit（多为 synth 合成图 + 东莞通 + 1号厂房各 1 个）。
+exit=0 且有 stair 的图仅 8 张（multiple-stadion 325、A23 68、
+e4a98405fd6c 132、5840029dbcb8/b042e240337a 各 16、synth_* 若干），
+这 8 张的 DIST-005/008 全部为 0（无配对不判定）。
+exit=0 的图**无 exit_sign**（0 张），exit_sign 也无法作为 exit 的
+间接证据（图纸无疏散指示标志）。
+
+**结论（全量）**：exit 召回不足的根因是**图纸未标注安全出口**
+（无 EXIT/SAFETY_EXIT 图层、无"出口"TEXT、无 EXIT 块名、无 exit_sign），
+属**外部依赖**（图纸数据），引擎无法从无标注图纸召回 exit。
+staircase 邻接门识别为 exit_door 是唯一可行召回路径，但会引入假阳性
+（stair 噪声的邻接门非安全出口），且 8 张有 stair 的图 DIST-005/008
+无配对（价值低）。**本轮确认无更高价值召回路径，不实现**。
+
 
 ### 8.17 引入新真实图纸 + _adj_grid OOM 修复（2026-11-17）
 
