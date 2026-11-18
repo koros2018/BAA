@@ -481,9 +481,11 @@ class TestDrawingParserIntegration:
             seg = e["properties"]["_t3_wall_seg"]
             if not seg["single"]:
                 assert abs(seg["thickness"] - 200) < 1
-        # 立面干扰视图的 10 根 WALL 线无实例标记，仍走旧图层路径逐根成墙
+        # 立面干扰视图的 10 根 WALL 线无实例标记，仍走旧图层路径逐根成墙。
+        # T3 后：同向等长连续线段按 5m 阈值相邻合并（每两根 1000mm 线合为 2000mm 墙段），
+        # 10 条 → 5 个合并后的平墙实体（bbox 高度变为 1000mm）。
         plain_walls = [e for e in wall_entities if not e.get("properties", {}).get("_t3_wall_seg")]
-        assert len(plain_walls) == 10
+        assert len(plain_walls) == 5
 
     def test_layer_tail_variants(self):
         assert layer_tail("WALL") == "WALL"

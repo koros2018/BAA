@@ -279,12 +279,14 @@ def test_suppress_titleblock_frame():
 
 
 def test_real_large_hall_with_label_kept():
-    """20×20m 展厅：内部只有 1 个房间名标注 → 不满足 D（需 ≥2 实体或 ≥2 标注）。"""
+    """20×20m 展厅：内部 1 个房间名标注 + 1 个门邻接 → 不满足 I 设备基础（有洞口证据）。"""
     hall = _room("polyline_room_1", {"x": 0, "y": 0, "width": 20000, "height": 20000},
                  _rect(0, 0, 20000, 20000), subtype="exhibition")
     label = _box_entity("TEXT_1", "text", 9000, 9000, 1000, 500, text="展厅")
-    kept, log = _suppress_implausible_rooms([hall, label])
-    assert [e.id for e in kept] == ["polyline_room_1", "TEXT_1"]
+    # 边界 5m 内设一扇门（规则 E/I 要求有洞口证据才保留大空间）
+    door = _box_entity("DOOR_1", "door", 9000, -200, 1200, 200)
+    kept, log = _suppress_implausible_rooms([hall, label, door])
+    assert [e.id for e in kept] == ["polyline_room_1", "TEXT_1", "DOOR_1"]
     assert log == []
 
 

@@ -466,9 +466,11 @@ class TestUnclassifiedRateEvidence:
         )
 
         # 更直接的证据：原本回退为 wall 的图例块被重新归类（严格下降）
+        # 注意：x=0/1000 两处实体中心距 = 1000mm，触发 _merge_overlapping
+        # 「同符号合并」（_center_dist <= 1000），3 个原始实体合并为 2 个
         base_wall = _count_wall_with_block_name(base["entities"], "ZZZ_EQUIP")
         cur_wall = _count_wall_with_block_name(cur["entities"], "ZZZ_EQUIP")
-        assert base_wall == 3
+        assert base_wall == 2  # x=0 与 x=1000 实体合并为一；x=2000 独立
         assert cur_wall < base_wall
         assert any(e["type"] == "fire_hydrant" for e in cur["entities"])
 
