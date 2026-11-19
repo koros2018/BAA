@@ -99,7 +99,7 @@
 
 | 图纸 | count | func_id | 性质 |
 |---|---|---|---|
-| villa-details.dxf | 124 | DIM-033×62 + DIM-034×62 | ⚠️ **需复核**：门 width < 阈值，Phase 1 新暴露 |
+| villa-details.dxf | 124 | DIM-033×62 + DIM-034×62 | ✅ **已修复（P6·v3）**：三层守卫消除 Furniture/hatch/v 误分类 ARC；见 commit `661b507` |
 | villa-details.dxf | 2 | ACCESS-014 | low（扶手高度） |
 | villa-details.dxf | ~6 | EXIST-xxx | low（EXIST scope_hint） |
 | 东莞通 | 20 | EXIST scope_hints | low（unchanged） |
@@ -111,7 +111,7 @@
 > **drawing-52.dxf（旧版参考）**：critical×2 + major×3，已于 2026-11-19（P2）移至
 > `data/drawings/real/_backup_old_variants/drawing-52_corridor_original.dxf`，不再参与基线统计。
 
-**需复核图纸**：villa-details.dxf（DIM-033×62 + DIM-034×62 = 124 条门宽不足 finding，Phase 1 新暴露；建议 P-A 阶段专项复核）
+**villa-details.dxf**：DIM-033/034 FAIL 已由 P6 专项修复清零（Furniture/hatch/v 层 ARC 被分层拦截），findings = 0 ✅
 **drawing-52 v5**：findings = 0 ✅，无回归
 **合成违规验证用例**（synth_*_violation）：AREA-004/005/016 现为 unsupported_2d，不再产出 critical/major（符合设计意图）
 
@@ -168,11 +168,21 @@
 - **效果**：
   - 适用规则可达：286→**190 / 422（45.0%）**（~96 条 unsupported 移出分母）
   - 可判定口径：维持 ~60%（114/188 = 60.6%）
-  - Villa-details DIM-033/034 新增 132 条门宽不足 finding（需后续 P-A 专项复核）
+  - Villa-details DIM-033/034 新增 132 条门宽不足 finding（误报，待 P6·v2 修复）
   - drawing-52 v5 继续 0 findings，无回归
 - **工作量**：0.5 人日
 
-### P7 · 未开始
+### P7 · villa-details 门宽误报专项修复（✅ 已完成）
+- **背景**：Phase 1 移除 unsupported_2d 后，DIM-033/DIM-034 完整执行链被激活；villa-details 暴露 132 条"门宽不足"finding
+- **根因**：Furniture/hatch/v 图层上的小型 ARC（铰链、装饰弧）被 classify.py 几何兜底为 type=door，再通过 evacuation.py 扩散标注 is_evacuation_door=True；ARC radius < 300mm 未经物理下限检查即参与维度判定 → 62 条假 FAIL（实测 60–430mm，全是 CAD 符号尺寸而非建筑门宽）
+- **三层修复**：
+  - W1 · classify.py：新增 `_is_non_building_door_layer()` 反向黑名单（FURNITURE/HATCH/V-/DETAIL/MARKER/SYMBOL/ANNOTATION/DIMENSION），ARC 分支内叠加拦截归 other
+  - W2 · evacuation.py：`_mark_evacuation_door_evidence()` 扩建图层守卫，非建筑构件层门跳过疏散标注
+  - W3 · atomic_functions.py：通用 DIM 提取路径对 clear_width < 300mm 加物理下限守卫；不误判 PASS，兼容管井窄门 ≥400mm 真实场景
+- **验收**：新测试 58 条全部通过；全量 pytest 3290 passed 零回归；drawing-52 v5 findings = 0 ✅；villa-details DIM-033/034 FAIL 清零 ✅
+- **工作量**：1 人日
+
+### P-A · 下一阶段：样本集扩充与 classifier 扩展（规划中）
 - P-A（样本集扩充）和 P-B（classifier 扩展）按 [专项扩充方案](../docs/ema3-unreachable-rules-expansion-plan.md) 推进。
 
 ---
@@ -180,6 +190,7 @@
 ## 五、提交记录（本轮）
 
 ```
+661b507 feat(P6): villa-details 门宽误报专项修复 — classify/evacuation/atomic 三层守卫
 7943ba0 feat(phase1): unsupported_2d 从执行链与分母中一并剔除——适用规则286→190，可判定口径60.6%（P6）
 a6e4800 feat(p4): 覆盖盲区分析——新增 handrail/railing/stair_handrail/guardrail 别名组 + 文档更新
 aaf2e9a feat(p3): stair 识别增强——CIRCLE center 提取 + 国际语言图层关键词（MERDVDEN/ESCALERA/ESCALINATA）
@@ -190,4 +201,4 @@ aaf2e9a feat(p3): stair 识别增强——CIRCLE center 提取 + 国际语言图
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `f8c6f34`（post-Phase 1）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `661b507`（post-P6 villa-door-width fix）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
