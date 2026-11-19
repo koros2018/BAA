@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `824a003`（最新 HEAD `e87a204`）  
+> 生成时间：2026-11-19 ｜ HEAD `e87a204`（P2 归档后基线快照：HEAD `3c62679`）  
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -11,10 +11,10 @@
 | 指标 | EMA3 启动前 | 当前（HEAD `e87a204`） |
 |---|---|---|
 | 适用性可达 | 42.2% | **67.8%** |
-| 可判定口径 | — | **62.8%** |
-| findings 去重后 | ~84 | **123** |
-| critical | 7 | **3**（全部来自旧版参考样本+合成验证用例） |
-| major | 7 | **5**（同上） |
+| 可判定口径 | — | **62.2%** |
+| findings 去重后 | ~84 | **72** |
+| critical | 7 | **1**（合成验证用例） |
+| major | 7 | **2**（合成验证用例） |
 | pytest | 3195 passed | **3207 passed / 28 skipped** |
 
 ---
@@ -67,8 +67,8 @@
 | 指标 | 数值 |
 |---|---|
 | 输入图纸总数 | 95 张（DXF + DWG） |
-| 剔除无效/跳过 | 35 张（empty_stub 9 + 结构/电气/暖通/立面等 27 − 归档 1） |
-| **有效图纸** | **59 张** |
+| 剔除无效/跳过 | 35 张（empty_stub 8 + 结构/电气/暖通/立面等 27） |
+| **有效图纸** | **54 张** |
 | 总实体数 | 69,271 |
 | 未识别实体 | 8,234 |
 
@@ -78,27 +78,30 @@
 |---|---|
 | 适用规则（别名归并） | **286 / 422 = 67.8%** |
 | 判定规则（evaluated） | 124 / 422 = 29.4% |
-| [可判定口径] 实际判定 | 118 / 188 = **62.8%** |
+| [可判定口径] 实际判定 | 117 / 188 = **62.2%** |
 
 ### 3.3 findings 严重度分布（去重后）
 
 | severity | 数量 | 来源 |
 |---|---|---|
-| low | 112 | villa / multiple-stadion / 东莞通 / 大型厂等 EXIST scope_hints |
-| critical | 3 | drawing-52 旧版×2 + synth_control_room_violation×1 |
-| major | 5 | drawing-52 旧版×3 + synth_control_room_violation×1 + synth_generator_room_violation×1 |
+| low | 69 | villa / multiple-stadion / 东莞通 / 大型厂等 EXIST scope_hints |
+| critical | 1 | synth_control_room_violation×1 |
+| major | 2 | synth_control_room_violation×1 + synth_generator_room_violation×1 |
 | minor | 3 | — |
-| **合计** | **123** | |
+| **合计** | **72** | |
 
 ### 3.4 各文件 critical/major 明细
 
 | 图纸 | count | func_id | 性质 |
 |---|---|---|---|
-| drawing-52.dxf（旧版参考） | 5 | DIM-004×2, ACCESS-004×2, DIM-012×1 | 原始设计缺陷历史样本 |
 | synth_control_room_violation.dxf | 2 | AREA-004×1, AREA-016×1 | 预期违规验证用例 |
 | synth_generator_room_violation.dxf | 1 | AREA-005×1 | 预期违规验证用例 |
 
-**主线维护图纸（56 张）：critical=0，major=0 ✅**
+> **drawing-52.dxf（旧版参考）**：critical×2 + major×3，已于 2026-11-19（P2）移至
+> `data/drawings/real/_backup_old_variants/drawing-52_corridor_original.dxf`，不再参与基线统计。
+> pre-P2 状态见下方「历史对照」。
+
+**主线维护图纸（51 张有效 + 3 张合成验证）：critical=0，major=0 ✅**
 
 ---
 
@@ -112,12 +115,17 @@
 - **原因**：EVAC-002/003/004 已在 `src/baa_engine/atomic/__init__.py:232–234` 标记为 `unsupported_2d`（path_length 计算方式与规范语义不符）
 - **结论**：本项无需额外工作，基线数据已准确
 
-### P2 · drawing-52 旧版清理策略
-- **选项A**：将 drawing-52.dxf（旧版，5条 critical+major）移入 `_backup_old_variants/`，仅保留 v5
-  - 收益：base critical 从 3→2，major 从 5→3
-- **选项B**：保留两个版本作为"整改前后对照"测试集
-  - 决策依据：是否有业务需要展示整改效果的历史对照场景
-- **工作量**：0.1 人日
+### P2 · drawing-52 旧版清理策略（✅ 已完成）
+- **执行结果**：`drawing-52.dxf`（旧版，5 条 critical+major）已移至 `_backup_old_variants/drawing-52_corridor_original.dxf`
+- **基线变化**：
+  | 指标 | pre-P2（59 张） | post-P2（54 张） |
+  |---|---|---|
+  | 有效图纸 | 59 | **54** |
+  | findings 去重后 | 123 | **72** |
+  | critical | 3 | **1** |
+  | major | 5 | **2** |
+- **当前状态**：剩余 critical×1 / major×2 全部来自合成验证用例（预期违规），主线无确证违规
+- **决策说明**：选择方案 A（归档旧版，保留 v5 为主流版本）；如需整改前后对照，可从归档目录取用
 
 ### P3 · T5 后续： stair 识别增强（独立新特性）
 - **需求**：layer="0" 单层图纸中 stair 仅靠 CIRCLE radius>1000mm 检测（20个），无法达到 stair≥6
@@ -137,6 +145,7 @@
 ## 五、提交记录（本轮）
 
 ```
+3c62679 docs: P2 drawing-52 旧版归档——有效图纸54张，findings去重后72条(crit=1/maj=2)
 824a003 docs(assessment): §21.4 审计快照修正——有效图纸59张，findings去重后123条
 e87a204 fix(atomics): T5-PREEX subtype 守卫——修复 ROOM_581/633 误报 DIM-001/020/025/026
 ```

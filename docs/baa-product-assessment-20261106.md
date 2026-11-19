@@ -2208,42 +2208,46 @@ DIST-005/008 清零）。
 
 ### 21.4 审计快照（2026-11-18 → 2026-11-19，HEAD `e87a204`）
 
-#### 21.4.1 全量基准（59 张有效图纸，95 张输入）
+#### 21.4.1 全量基准（P2：drawing-52 旧版归档后 · HEAD `e87a204`）
 
 | 指标 | 数值 |
 |---|---|
-| 输入图纸 | 95 张（DXF + DWG；含 `_backup_old_variants/` 归档目录 2 张） |
+| 输入图纸 | 95 张（DXF + DWG；含 `_backup_old_variants/` 归档目录 3 张） |
 | 剔除无效/跳过 | 35 张（empty_stub 8 + 结构/电气/暖通/立面/不可审查 27） |
 | 内容重复剔除 | 4 张（同指纹去重，不含归档文件） |
-| **有效图纸** | **59 张** |
+| **有效图纸** | **54 张** |
 | 适用规则（别名归并） | 286 / 422 = **67.8%** |
-| 实际判定可达 | 125 / 286 = 43.7% |
-| [严格口径] 实际判定 | 122 / 286 = 42.7% |
-| [可判定口径] 实际判定 | 118 / 188 = **62.8%** |
-| findings 总数（去重前） | **125** |
-| findings 总数（去重后） | **123** |
+| 实际判定可达 | 124 / 286 = 43.4% |
+| [严格口径] 实际判定 | 121 / 286 = 42.3% |
+| [可判定口径] 实际判定 | 117 / 188 = **62.2%** |
+| findings 总数（去重前） | **115** |
+| findings 总数（去重后） | **72** |
 
 严重度分布（去重后）：
 
 | severity | 数量 | 来源 |
 |---|---|---|
-| low | 112 | villa/multiple-stadion/东莞通/大型厂等 EXIST scope_hints |
-| critical | 3 | `drawing-52.dxf` 旧版 2 条 + synth_control_room_violation 1 条 |
-| major | 5 | `drawing-52.dxf` 旧版 3 条 + synth_control_room_violation 1 条 + synth_generator_room_violation 1 条 |
+| low | 69 | villa/multiple-stadion/东莞通/大型厂等 EXIST scope_hints |
+| critical | 1 | synth_control_room_violation×1 |
+| major | 2 | synth_control_room_violation×1 + synth_generator_room_violation×1 |
 | minor | 3 | — |
 
-**注意**：v5（`drawing-52_corridor_fix_v5.dxf`）DIM 维规 findings 已在 T5-PREEX 修复后清零；剩余 3 条 critical + 5 条 major 来自三类源：
-1. `drawing-52.dxf` 旧版（原始设计缺陷参考样本，非主线图纸）——critical×2 + major×3
-2. `synth_control_room_violation.dxf`（预期违规合成验证用例）——critical×1 + major×1
-3. `synth_generator_room_violation.dxf`（同上）——major×1
+> **P2 归档说明（2026-11-19）**：`drawing-52.dxf`（原始设计缺陷参考样本，critical×2 + major×3）
+> 已移至 `data/drawings/real/_backup_old_variants/drawing-52_corridor_original.dxf`，不再参与审计基线。
+> 当前该建筑唯一代表版本为 `drawing-52_corridor_fix_v5.dxf`（findings = 0）。
+> 归档生效前（HEAD `e87a204` pre-P2）的有效图纸为 59 张、findings 去重后 123（critical 3 / major 5），
+> 见下「历史对照」。
 
-drawing-52 旧版（`drawing-52.dxf`）仍作为历史参考样本保留在基线中，其 5 条 critical/major
-反映的是原始走廊净宽整改前的设计缺陷，已由 `_corridor_fix_v5` 版本修正。
+**历史对照（pre-P2，即 `drawing-52.dxf` 仍在线时）**：
 
-> **P3 归档说明（2026-11-19）**：旧变体 `drawing-52_corridor_fix.dxf`（修复前版本）与
-> `synth_fire_lane_plan1_relayout.dxf`（plan1 方案残留）已移至
-> `data/drawings/real/_backup_old_variants/`（已加 `.gitignore`），不再参与审计基线与 dedup 竞争。
-> `drawing-52_corridor_fix_v5.dxf` 现为该建筑唯一代表版本。
+| 指标 | pre-P2（59 张） | post-P2（54 张） | 变化 |
+|---|---|---|---|
+| 有效图纸 | 59 | **54** | −5 |
+| findings 去重后 | 123 | **72** | −51 |
+| critical | 3 | **1** | −2 |
+| major | 5 | **2** | −3 |
+
+剩余 critical×1 / major×2 全部来自合成验证用例（预期违规），非主线图纸问题。
 
 #### 21.4.2 主线维护图纸 snapshot
 
@@ -2255,7 +2259,7 @@ drawing-52 旧版（`drawing-52.dxf`）仍作为历史参考样本保留在基�
 | synth_fire_lobby | 16 | 2 | **0** | — | 预期合规 |
 | synth_office_compliant | 42 | 1 | **0** | — | 预期合规 |
 | synth_staircase_corridor | 10 | 0 | **0** | — | 预期合规 |
-| drawing-52_corridor_fix_v5 | 297 | 290 | **0** | — | T5-PREEX subtype 守卫修复后清零；旧版 reference 见 `drawing-52.dxf` |
+| drawing-52_corridor_fix_v5 | 297 | 290 | **0** | — | T5-PREEX subtype 守卫修复后清零；旧版已归档至 `_backup_old_variants/` |
 | villa-details | 8,628 | 968 | 4 | low×4 | EXIST scope_hints |
 | multiple-stadion | 2,606 | 48 | 3 | low×3 | EXIST scope_hints |
 | 东莞通-建筑 | 10,134 | 0 | 20 | low×20 | EXIST scope_hints |
@@ -2481,5 +2485,6 @@ if 400 <= length + 1 < 2000 and real_se < 50:
 - `test_ta4_atomic_recompute.py::test_dim020_room_with_staircase_subtype_skipped`（1 用例）
 
 **状态**：**已实现**。v5 所有维度规及疏散路径 findings 均已清零。
-剩余 critical×3 / major×5 全部来自三类非主线源：`drawing-52.dxf` 旧版参考样本、
-`synth_control_room_violation`、`synth_generator_room_violation`（均为合成验证用例）。
+P2 归档后，基线剩余 critical×1 / major×2 全部来自合成验证用例：
+`synth_control_room_violation`（critical×1 + major×1）、
+`synth_generator_room_violation`（major×1）。
