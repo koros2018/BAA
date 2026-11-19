@@ -17,6 +17,9 @@ LAYER_RULES_CORE = {
     "STAIR": "stair",
     "楼梯": "stair",
     "STAIRS": "stair",  # 字段
+    "MERDIVEN": "stair",  # 土耳其语"楼梯"，real: villa-details merdiven 图层
+    "ESCALERA": "stair",  # 西班牙语"楼梯"（含 escalinata）
+    "ESCALINATA": "stair",  # 意大利语"阶梯"
     "CORRIDOR": "corridor",
     "走道": "corridor",
     "走廊": "corridor",  # 字段

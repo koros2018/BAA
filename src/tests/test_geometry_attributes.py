@@ -195,3 +195,37 @@ def test_other_type_skipped():
 
 def test_empty_entities_noop():
     assert _inject_geometry_attributes(None, [], []) == []
+
+
+# ── P3：CIRCLE center 提取 ──────────────────────────────────────
+
+
+def test_circle_extract_properties_has_center():
+    """P3: extract_properties(CIRCLE) 应包含 center{x,y} 字段。"""
+    import ezdxf
+    from src.baa_engine.parsers.geometry import extract_properties
+
+    doc = ezdxf.new("R2010")
+    msp = doc.modelspace()
+    circle = msp.add_circle((100.5, 200.7), 500.0)
+    props = extract_properties(circle)
+    assert "center" in props, f"CIRCLE properties 缺少 center：{props.keys()}"
+    assert props["center"]["x"] == pytest.approx(100.5)
+    assert props["center"]["y"] == pytest.approx(200.7)
+    assert props["radius"] == 500.0
+
+
+def test_circle_extract_properties_fallback_on_missing_center():
+    """P3: 若 center 不可用（向后兼容），不抛异常，仍含 radius/diameter。"""
+    import ezdxf
+    from src.baa_engine.parsers.geometry import extract_properties
+
+    doc = ezdxf.new("R2010")
+    msp = doc.modelspace()
+    circle = msp.add_circle((0.0, 0.0), 300.0)
+    # 模拟 center 缺失：删除 dxf.center 属性
+    circle.dxf.__dict__["center"] = None  # type: ignore[attr-defined]
+    props = extract_properties(circle)
+    assert props["radius"] == 300.0
+    assert props["diameter"] == 600.0
+    # center 因 AttributeError 被跳过，不报错

@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3207 passed / 28 skipped** |
+| pytest | 3195 passed | **3216 passed / 28 skipped** |
 
 ---
 
@@ -127,11 +127,15 @@
 - **当前状态**：剩余 critical×1 / major×2 全部来自合成验证用例（预期违规），主线无确证违规
 - **决策说明**：选择方案 A（归档旧版，保留 v5 为主流版本）；如需整改前后对照，可从归档目录取用
 
-### P3 · T5 后续： stair 识别增强（独立新特性）
-- **需求**：layer="0" 单层图纸中 stair 仅靠 CIRCLE radius>1000mm 检测（20个），无法达到 stair≥6
-- **方案**：引入「平行线群聚类」算法——检测密集排列且间距均匀的平行 LINE 序列识别阶梯形楼梯
-- **工作量**：2–3 人日
-- **建议**：列为独立子项目，不在 EMA3 本轮内完成
+### P3 · T5 后续： stair 识别增强（✅ 已完成）
+- **需求**：layer="0" 单层图纸中 stair 仅靠 CIRCLE radius>1000mm 检测，CIRCLE center 缺失，国际化关键词未覆盖
+- **修复内容**：
+  - `geometry.py` 补充 CIRCLE `center{x,y}` 提取（向后兼容 AttributeError）
+  - `_layer_rules_core.py` 新增 MERDVDEN（土耳其语）、ESCALERA（西班牙语）、ESCALINATA（意大利语）stair 图层识别
+  - `classify.py` 从 `_NON_ROOM_LAYER_KEYWORDS` 移除 MERDVDEN（现为有效 stair 关键词）
+- **效果**：villa-details 等含国际语言图层的图纸可正确识别 stair；CIRCLE center 数据补齐为后续拓扑聚类奠定基础
+- **工作量**：0.5 人日
+- **状态**：✅ 已实现（3216 passed / 28 skipped）
 
 ### P4 · 覆盖盲区分析
 - 当前 286/422 规则仍不可达，缺口主要来自：
@@ -145,6 +149,7 @@
 ## 五、提交记录（本轮）
 
 ```
+86c7a8c feat(p3): stair 识别增强——CIRCLE center 提取 + 国际语言图层关键词（MERDVDEN/ESCALERA/ESCALINATA）
 3c62679 docs: P2 drawing-52 旧版归档——有效图纸54张，findings去重后72条(crit=1/maj=2)
 824a003 docs(assessment): §21.4 审计快照修正——有效图纸59张，findings去重后123条
 e87a204 fix(atomics): T5-PREEX subtype 守卫——修复 ROOM_581/633 误报 DIM-001/020/025/026

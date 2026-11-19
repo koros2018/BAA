@@ -2268,10 +2268,10 @@ DIST-005/008 清零）。
 
 > 1号厂房与A23云计算中心为新入库大型图纸，findings 均为低置信度 EXIST scope_hint，非确证违规。
 
-#### 21.4.3 pytest 基线
+#### 21.4.3 pytest 基线（P3 之后）
 
 ```
-3207 passed / 28 skipped / 22 deselected
+3216 passed / 28 skipped / 22 deselected（P3 +9 用例，含 CIRCLE center ×2、MERDVDEN/ESCALERA 图层识别 ×7）
 ```
 
 ---
@@ -2488,3 +2488,43 @@ if 400 <= length + 1 < 2000 and real_se < 50:
 P2 归档后，基线剩余 critical×1 / major×2 全部来自合成验证用例：
 `synth_control_room_violation`（critical×1 + major×1）、
 `synth_generator_room_violation`（major×1）。
+
+---
+
+### 21.13 P3 · stair 识别增强（2026-11-19）
+
+#### 21.13.1 问题诊断
+
+- **CIRCLE center 缺失 bug**：`src/baa_engine/parsers/geometry.py:143–145` 只存储 `radius`/`diameter`，遗漏 `center`；下游几何推理（邻接分析、聚类）依赖该字段
+- **国际化关键词缺失**：`MERDVDEN`（土耳其语"楼梯"）、`ESCALERA`（西班牙语）、`ESCALINATA`（意大利语）未加入 `_layer_rules_core.py`；villa-details 的 `merdiven` 图层实体被归入 `unknown_layer`
+
+#### 21.13.2 修复内容
+
+**geometry.py：补充 CIRCLE center 提取**
+
+```python
+elif entity.dxftype() == "CIRCLE":
+    props["radius"] = entity.dxf.radius
+    props["diameter"] = entity.dxf.radius * 2
+    try:
+        cx, cy = entity.dxf.center.x, entity.dxf.center.y
+        props["center"] = {"x": float(cx), "y": float(cy)}
+    except AttributeError:
+        pass  # 部分 ezdxf 版本 center 不可用，保持向后兼容
+```
+
+**_layer_rules_core.py：新增国际语言 stair 关键词**
+
+```python
+"MERDIVEN": "stair",   # 土耳其语"楼梯"，real: villa-details merdiven 图层
+"ESCALERA": "stair",   # 西班牙语"楼梯"
+"ESCALINATA": "stair", # 意大利语"阶梯"
+```
+
+同时从 `classify.py` 的 `_NON_ROOM_LAYER_KEYWORDS` 中移除 `MERDVDEN`（已转为有效 stair 识别关键词，不再是排除项）。
+
+#### 21.13.3 效果
+
+- CIRCLE 实体现在正确携带 `center{x,y}`，为后续平行线聚类/stair 拓扑推理提供基础数据
+- villa-details 等含土耳其语/西班牙语图层的图纸可被正确识别 stair 相关图元
+- 全量 pytest：**3207 → 3216 passed**（+9 新测试用例：CIRCLE center ×2 + 图层识别 ×7）

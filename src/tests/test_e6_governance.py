@@ -13,6 +13,7 @@ from src.baa_engine.semantic_analyzer.classify import (
     UNCLASSIFIED_REASONS,
     _annotate_unclassified_reasons,
     summarize_unclassified_reasons,
+    _classify_by_layer,
 )
 from src.baa_engine.semantic_analyzer.models import SemanticEntity
 
@@ -379,6 +380,32 @@ class TestP23UnclassifiedReason:
         # 未识别图元不得混入 entities
         assert all(e["type"] != "unclassified" for e in result["entities"])
         assert all("unclassified_reason" in u for u in result["unclassified_entities"])
+
+
+class TestP3_InternationalStairLayers:
+    """P3：国际化 stair 图层关键词识别（土耳其语/西班牙语/意大利语）。"""
+
+    def setup_method(self):
+        from src.baa_engine.semantic_analyzer.main import SemanticAnalyzer
+
+        self.analyzer = SemanticAnalyzer()
+
+    @pytest.mark.parametrize(
+        "layer,expected",
+        [
+            ("merdiven", "stair"),
+            ("MERDIVEN", "stair"),
+            ("merdiven-2", "stair"),
+            ("escalera", "stair"),
+            ("ESCALERA", "stair"),
+            ("escalinata", "stair"),
+            ("ESCALINATA", "stair"),
+        ],
+    )
+    def test_international_stair_layers(self, layer, expected):
+        """国际语言 stair 图层关键词 → stair（而非 unknown_layer）。"""
+        result = _classify_by_layer(None, layer)
+        assert result == expected, f"layer={layer!r} 预期 {expected}，实际 {result}"
 
 
 if __name__ == "__main__":

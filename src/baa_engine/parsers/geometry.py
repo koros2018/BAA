@@ -143,6 +143,12 @@ def extract_properties(entity) -> Dict[str, Any]:
         elif entity.dxftype() == "CIRCLE":
             props["radius"] = entity.dxf.radius
             props["diameter"] = entity.dxf.radius * 2
+            # P3: 补充中心点坐标，下游几何推理（聚类、邻接分析）依赖该字段
+            try:
+                cx, cy = entity.dxf.center.x, entity.dxf.center.y
+                props["center"] = {"x": float(cx), "y": float(cy)}
+            except AttributeError:
+                pass  # 部分 ezdxf 版本 center 属性不可用，保持向后兼容
 
         elif entity.dxftype() == "LWPOLYLINE":
             if hasattr(entity, "length"):
