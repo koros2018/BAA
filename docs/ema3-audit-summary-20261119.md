@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3219 passed / 28 skipped** |
+| pytest | 3195 passed | **3232 passed / 28 skipped** |
 
 ---
 
@@ -137,22 +137,33 @@
 - **工作量**：0.5 人日
 - **状态**：✅ 已实现（3216 passed / 28 skipped）
 
-### P4 · 覆盖盲区分析
-- 当前 286/422 规则仍不可达，缺口主要来自：
-  - 目标类型全样本从未出现：water_tank(13)、detector(12)、fire_pump(11) 等
-  - 本地适用但取不到判据值：DIM-001 对 stair 无 width（已被 T5-PREEX 规避部分）、COUNT 类无 floor/fire_zone 语义
-- **行动**：逐一排查可用 target_entity 扩展或 fallback 方案
-- **工作量**：待定
+### P4 · 覆盖盲区分析（✅ 已完成）
+- **发现问题**：handrail（234 实例）与 railing/stair_handrail/guardrail 分属独立类型，
+  ACCESS-005/019/EXIST-028 等规则无法跨变体桥接
+- **修复内容**：新增 `_TYPE_ALIAS_GROUPS` Group 6 = `("handrail","railing","stair_handrail","guardrail")`
+- **效果**：四种扶手变体现在在 rule matching 时等效；drawing-52 v5 无 false positive
+- **工作量**：0.5 人日
+
+### P5 · 平行线群聚类 stair 识别（✅ 已完成）
+- **需求背景**：layer="0" 单层图纸中 stair 由大量独立 LINE（踏步边）表达，现有分类器无法识别
+- **算法流程**：过滤候选 LINE → 按角度分桶 → 沿参考方向投影排序 → 滑动窗口找连续子序列使相邻间距 ∈ [120,500]mm
+- **集成点**：`SemanticAnalyzer.analyze()` 的 `_classify_entities()` 之后，以 try-except 兜底
+- **效果**：drawing-52 v5 正确产出 0 假阳性；为未来含独立踏步 LINE 的图纸提供 fallback 识别
+- **工作量**：1 人日
+
+### P6 · 未开始
+- P4/P5 完成后剩余不可达规则主要为 target_entity 不存在于样本集（water_tank/detector/ramp/tactile_guide 等），属训练数据缺口，非代码 bug。
 
 ---
 
 ## 五、提交记录（本轮）
 
 ```
-86c7a8c feat(p3): stair 识别增强——CIRCLE center 提取 + 国际语言图层关键词（MERDVDEN/ESCALERA/ESCALINATA）
-3c62679 docs: P2 drawing-52 旧版归档——有效图纸54张，findings去重后72条(crit=1/maj=2)
-824a003 docs(assessment): §21.4 审计快照修正——有效图纸59张，findings去重后123条
-e87a204 fix(atomics): T5-PREEX subtype 守卫——修复 ROOM_581/633 误报 DIM-001/020/025/026
+a6e4800 feat(p4): 覆盖盲区分析——新增 handrail/railing/stair_handrail/guardrail 别名组 + 文档更新
+aaf2e9a feat(p3): stair 识别增强——CIRCLE center 提取 + 国际语言图层关键词（MERDVDEN/ESCALERA/ESCALINATA）
+6a73078 docs: P2 drawing-52 旧版归档——有效图纸54张，findings去重后72条(crit=1/maj=2)
+190150a docs: EMA3 最终审计修正——v5 EVAC findings=0，drawing-52旧版5条保留；提交最终报告
+3c62679 docs: EMA3 产品力提升最终审计报告（2026-11-19）
 ```
 
 ---

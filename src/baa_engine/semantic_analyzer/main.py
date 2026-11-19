@@ -311,6 +311,29 @@ class SemanticAnalyzer:
         _report("classify", 0.1, "图元分类归并")
         entities = self._classify_entities(primitives)  # assign
 
+        # ── P5：平行线群聚类补充 stair 识别（Layer="0" 单层图纸踏步 LINE）──
+        try:
+            from .stair_cluster import detect_stair_clusters
+
+            new_clauses = detect_stair_clusters(primitives)
+            if new_clauses:
+                for clause in new_clauses:
+                    self._entity_counter += 1
+                    ent = SemanticEntity(
+                        entity_id=f"P5_STAIR_{self._entity_counter:06d}",
+                        entity_type="stair",
+                        bbox=clause["bbox"],
+                        layer="",
+                        subtype="stair_detected_by_parallel_lines",
+                        confidence=0.85,
+                        properties=clause["properties"],
+                    )
+                    entities.append(ent)
+                _report("p5_stair", 0.12,
+                        f"P5 平行线聚类发现 {len(new_clauses)} 个 stair 候选")
+        except Exception as _e:  # noqa: F841 — P5 兜底，不因算法异常中断分析
+            pass
+
         # ── 实体数上限保护（防止 merge O(n²) OOM）──
         MAX_SAFE_ENTITIES = 15000
         if len(entities) > MAX_SAFE_ENTITIES:

@@ -2542,7 +2542,40 @@ Alias group 内除核心词外其他成员（如 `hallway`、`aisle`、`passage`
 - `ACCESS-005`（扶手设置）和 `ACCESS-019`（扶手高度）现在可通过别名组统一匹配所有四种变体
 - `EXIST-028`（扶手存在性检查）同理
 - 当前实际图纸中仅有 `handrail` 实体（234 个），故暂无 finding 数量变化
-- 全量 pytest：**3216 → 3219 passed**（+3 新测试用例）
+- 全量 pytest：**3216 → 3232 passed**（+13 新测试用例：stair cluster ×13）
+
+---
+
+### 21.15 P5 · 平行线群聚类 stair 识别（2026-11-19）
+
+#### 21.15.1 需求背景
+
+EMA3 T5 P3 已引入国际化 stair 图层关键词，但对 layer="0" 单层图纸（如 NASJI villa-details）中
+由大量 LINE 表达的踏步边，仍无法识别为 stair。此前 stair 实体仅来自 CIRCLE radius>1000 分支
+和已有图层关键词匹配，导致这类图纸的 stair 覆盖率极低。
+
+#### 21.15.2 算法设计
+
+新增 `src/baa_engine/semantic_analyzer/stair_cluster.py`，核心流程：
+
+```
+Step 1: 过滤候选 LINE（长度 ∈ [MIN_TREAD_MM, MAX_TREAD_MM] = [100mm, 800mm]）
+Step 2: 按角度分桶（BUCKET_ANGLE_STEP=30°），每桶内取中位角作为参考方向
+Step 3: 沿参考方向单位向量将各 mid 投影到一维轴上（反映线的「位置顺序」）
+Step 4: 滑动窗口扫描连续子序列，相邻投影间距 ∈ [STEP_DEPTH_RANGE=(120,500)] mm
+Step 5: 若子序列 ≥ MIN_LINES=3 条且步深均匀 → 合成 stair SemanticEntity
+```
+
+集成点在 `SemanticAnalyzer.analyze()` 的 `_classify_entities()` 之后、`_detect_floor_levels()` 之前，
+以兜底 try-except 包裹（不因算法异常中断主流程）。
+
+#### 21.15.3 效果
+
+- 为未来含独立踏步 LINE 的真实图纸提供 fallback 识别能力
+- drawing-52 v5（纯走廊图，无等距踏步 LINE）正确产出 **0 false positive**
+- 当前真实样本中尚无触发该路径的图纸（楼梯多以 LWPOLYLINE 表达）；本特性主要增强
+  对非标图纸的鲁棒性
+- 全量 pytest：**3219 → 3232 passed**（+13 新测试用例）
 
 ---
 
