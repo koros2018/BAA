@@ -40,6 +40,47 @@ def _is_landscape_layer(layer: str) -> bool:
     )
 
 
+# ── P6 · villa-door-width：建筑门弧图层白名单 / 反向黑名单 ──────────
+# villa-details 复测暴露 62 条 DIM-033/034 FAIL，全来自 Furniture/hatch/v 图层的
+# 小型 ARC 几何（铰链、装饰弧）。分类器对 radius ∈ [50, 2000]mm 的 ARC 无条件返回
+# "door"，未做任何图层限定；导致非建筑构件被误标为疏散门，再通过
+# _mark_evacuation_door_evidence() 扩散标注 is_evacuation_door=True，最终触发
+# DIM-033/034 尺寸不足 false positive。
+#
+# 修复策略：在 ARC 分支内叠加图层守卫——建筑门宽判定只接受以下白名单图层；
+# 同时明确拒绝家具/填充/杂项等已知非建筑层（与 _NON_ROOM_LAYER_KEYWORDS 同口径）。
+_BUILDING_DOOR_LAYERS = frozenset({
+    "", "0",
+    "doors", "DOOR", "门", "Door",
+    "门禁", "安全出口", "EXIT_DOOR",
+    "fire_door", "FireDoor", "防火门",
+})
+_NON_BUILDING_DOOR_LAYER_KEYWORDS = frozenset({
+    # P6·v1: 真实图纸 villa-details 误报来源
+    "FURNITURE", "HATCH",
+    # P6·v2: 历史 misc/vector 类图层
+    "V-", "DETAIL", "MARKER", "SYMBOL", "ANNO", "ANNOTATION", "DIMENSION",
+})
+
+
+def _is_non_building_door_layer(layer: str) -> bool:
+    """判断图层是否属于已知非建筑构件类型（用于门弧过滤）。"""
+    if not layer:
+        return False
+    u = layer.upper()
+    return any(kw in u for kw in _NON_BUILDING_DOOR_LAYER_KEYWORDS)
+
+
+def _is_building_door_layer(layer: str) -> bool:
+    """判断图层是否命中建筑门专用白名单（含空层兜底保持历史兼容）。"""
+    l = (layer or "").strip().lower()
+    for kw in _BUILDING_DOOR_LAYERS:
+        if kw.strip().lower() == l:
+            return True
+    # 前缀匹配：如 "DOOR-A" / "DOOR-B" / "门-A"
+    return any(l.startswith(kw.lower()) for kw in _BUILDING_DOOR_LAYERS if kw)
+
+
 # 防火分区/防火单元实体最小 bbox 面积（25m²）:
 # 真实分区多为数百~数千 m²（底图实测 219~5483m²），25m² 下限仅过滤
 # 分隔线/文字/图例块等退化几何，不误杀真实小分区。
@@ -739,6 +780,11 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
         radius = props.get("radius", 0)
         # E6-T3: 装饰性微小弧线（hatch 填充轮廓等）→ other，避免误标为 window
         if radius < 50:  # check: numeric comparison
+            return "other"
+        # P6·v1：非建筑构件层上的小型 ARC（家具铰链、填充轮廓、矢量符号）一律归 other。
+        # villa-details 复测：Furniture/hatch/v 层 62 条 ARC 半径 60–430mm，全被误判为 door
+        # → is_evacuation_door=True → DIM-033/034 FAIL。与直线段门宽守卫保持同口径。
+        if _is_non_building_door_layer(prim.layer):
             return "other"
         if 50 <= radius < 2000:  # check: numeric comparison
             return "door"

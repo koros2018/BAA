@@ -180,12 +180,12 @@
 ## 五、提交记录（本轮）
 
 ```
+7943ba0 feat(phase1): unsupported_2d 从执行链与分母中一并剔除——适用规则286→190，可判定口径60.6%（P6）
 a6e4800 feat(p4): 覆盖盲区分析——新增 handrail/railing/stair_handrail/guardrail 别名组 + 文档更新
 aaf2e9a feat(p3): stair 识别增强——CIRCLE center 提取 + 国际语言图层关键词（MERDVDEN/ESCALERA/ESCALINATA）
 6a73078 docs: P2 drawing-52 旧版归档——有效图纸54张，findings去重后72条(crit=1/maj=2)
 190150a docs: EMA3 最终审计修正——v5 EVAC findings=0，drawing-52旧版5条保留；提交最终报告
 3c62679 docs: EMA3 产品力提升最终审计报告（2026-11-19）
-[Phase1 pending] feat(phase1): unsupported_2d 从执行链与分母中一并剔除——适用规则286→190
 ```
 
 ---

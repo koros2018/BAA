@@ -1225,6 +1225,12 @@ class AtomicFunction:  # class definition
                 explicit_evac = props.get("is_evacuation_door")
                 if not explicit_evac:
                     return None
+            # P6·v3：门宽物理下限守卫。DIM-033/DIM-034 阈值分别为 900/850mm；
+            # 实测建筑疏散门最小可达 400mm（管井/设备间窄门）。低于 300mm 的门宽必为
+            # ARC 几何（铰链/装饰弧）或 LINE/LWPOLYLINE 退化图元被错误赋值，
+            # 直接跳过不判定（不误判为 PASS，仅静默丢弃极端小值）。
+            if prop_key == "clear_width" and val < 300.0:
+                return None
             # 走道类下限：<0.5m 必为线元/填充误分类（同 DIM-012）
             if func_id in ("DIM-078", "DIM-080", "DIM-095", "DIM-103", "DIM-104"):
                 val_m = val / 1000.0
