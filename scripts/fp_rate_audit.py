@@ -58,6 +58,8 @@ REPORT_PATH = PROJECT_ROOT / "data" / "fp_rate_audit_report.json"
 
 # 测试夹具不是真实图纸，不计入误报评估
 FIXTURE_PREFIXES = ("test_",)
+# 归档目录：历史变体已被修复版本替代，不参与审计基线（但仍在磁盘上保留）
+_BACKUP_DIR_STEM = "_backup_old_variants"
 
 
 def _drawings(argv: list[str]) -> list[Path]:
@@ -66,7 +68,8 @@ def _drawings(argv: list[str]) -> list[Path]:
     drawings = []
     # DXF from real dir（递归含子目录：nasji/cype 等外部样本）
     for p in sorted(REAL_DIR.rglob("*.dxf")):
-        if not p.name.startswith(FIXTURE_PREFIXES):
+        if not p.name.startswith(FIXTURE_PREFIXES) \
+                and _BACKUP_DIR_STEM not in str(p):
             drawings.append(p)
     # DWG from files dir（E6-T4 ezdwg 直读保留图层信息）
     for p in sorted(FILES_DIR.glob("*.dwg")):

@@ -76,6 +76,9 @@ tessdata/
 # FP rate audit report
 data/fp_rate_audit_report.json
 
+# Old variant backups（归档的历史变体，非审计基线）
+data/drawings/real/_backup_old_variants/
+
 # Baseline collection scripts and outputs
 scripts/collect_*.py
 scripts/entity_baseline_output.txt

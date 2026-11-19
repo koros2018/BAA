@@ -2108,7 +2108,7 @@ DIM-113 在 stadion 归一化后 evaluated 为 0，证明"门有了正确宽度"
 独立提交；全量 `pytest src/tests` 3,095 passed / 28 skipped。未删除任何旧结论。
 
 
-## 21. EMA3 产品力提升（2026-11-18，HEAD `0c28d3c`）
+## 21. EMA3 产品力提升（2026-11-18 → 2026-11-19，HEAD `04877ef`）
 
 > 本轮聚焦**合成图 + drawing-52 真实图的 critical 清零**与**测试套件回归修复**。
 > 不改动 9 张标准样本的覆盖率数据，只在合成图纸与 drawing-52_v5 上验证。
@@ -2201,27 +2201,68 @@ DIST-005/008 清零）。
 
 ---
 
-### 21.4 审计快照（2026-11-18）
+### 21.4 审计快照（2026-11-18 → 2026-11-19，HEAD `04877ef`）
 
-| 图纸 | entities | findings | severity | 备注 |
-|---|---|---|---|---|
-| synth_fire_lane | 21 | **0** | — | Plan2 已应用 |
-| synth_evac | 37 | **0** | — | 预期设计合规 |
-| synth_narrow_corridor | 30 | **0** | — | 预期设计合规 |
-| synth_fire_lobby | 16 | **0** | — | 预期设计合规 |
-| synth_office_compliant | 42 | **0** | — | 预期设计合规 |
-| synth_staircase_corridor | 10 | **0** | — | 预期设计合规 |
-| synth_control_room_violation | 4 | 2 | low×2 | AREA-004/016 预期违规 |
-| drawing-52_corridor_fix_v5 | 298 | **0** | — | P0 整改完成 |
-| villa-details | 8,628 | 4 | low×4 | EXIST scope_hints（无障碍设施分布不均） |
-| multiple-stadion | 2,606 | 3 | low×3 | EXIST scope_hints（同上） |
-| 东莞通-建筑 | 10,134 | 20 | low×20 | EXIST scope_hints（历史存量） |
+#### 21.4.1 全量基准（55 张有效图纸，95 张输入）
 
-**并集有效图纸 11 张：**
-- 适用规则：198 / 422（46.9%）
-- 可判定口径：71 / 108（65.7%）
-- findings 总数：24（critical 0，major 0，low 22，预期 design violation 2）
-- pytest：**3195 passed / 28 skipped**（含 test_window_rollover mock-time 修复）
+| 指标 | 数值 |
+|---|---|
+| 输入图纸 | 95 张（DXF + DWG；含 `_backup_old_variants/` 归档目录 2 张） |
+| 剔除无效/跳过 | 35 张（empty_stub 8 + 结构/电气/暖通/立面/不可审查 27） |
+| 内容重复剔除 | 4 张（同指纹去重，不含归档文件） |
+| **有效图纸** | **55 张** |
+| 适用规则（别名归并） | 286 / 422 = **67.8%** |
+| 实际判定可达 | 125 / 286 = 43.7% |
+| [严格口径] 实际判定 | 122 / 286 = 42.7% |
+| [可判定口径] 实际判定 | 118 / 188 = **62.8%** |
+| findings 总数（去重前） | 126 |
+| findings 总数（去重后） | **83** |
+
+严重度分布（去重后）：
+
+| severity | 数量 | 来源 |
+|---|---|---|
+| low | 69 | villa/multiple-stadion/东莞通/大型厂等 EXIST scope_hints |
+| critical | 6 | `drawing-52.dxf` 旧版 5 条 + `synth_control_room_violation` 1 条 |
+| major | 7 | `drawing-52.dxf` 旧版 5 条 + `synth_control_room_violation` 1 条 + `synth_generator_room_violation` 1 条 |
+| minor | 1 | — |
+
+**注意**：7 条 critical + 7 条 major 全部来自三类源：
+1. `drawing-52.dxf`（修复前的旧版，已被 `_corridor_fix_v5` 替代，仍作为历史参考保留在基线）
+2. `synth_control_room_violation.dxf`（预期设计违规样本，人工构造验证用例）
+3. `synth_generator_room_violation.dxf`（同上）
+
+当前主线维护图纸（见下表）**critical = 0，major = 0**。
+
+> **P3 归档说明（2026-11-19）**：旧变体 `drawing-52_corridor_fix.dxf`（修复前版本）与
+> `synth_fire_lane_plan1_relayout.dxf`（plan1 方案残留）已移至
+> `data/drawings/real/_backup_old_variants/`（已加 `.gitignore`），不再参与审计基线与 dedup 竞争。
+> `drawing-52_corridor_fix_v5.dxf` 现为该建筑唯一代表版本。
+
+#### 21.4.2 主线维护图纸 snapshot
+
+| 图纸 | entities | unclassified | findings | severity | 备注 |
+|---|---|---|---|---|---|
+| synth_fire_lane | 20 | 1 | **0** | — | Plan2 已应用 |
+| synth_evac | 37 | 1 | **0** | — | 预期合规 |
+| synth_narrow_corridor | 30 | 2 | **0** | — | 预期合规 |
+| synth_fire_lobby | 16 | 2 | **0** | — | 预期合规 |
+| synth_office_compliant | 42 | 1 | **0** | — | 预期合规 |
+| synth_staircase_corridor | 10 | 0 | **0** | — | 预期合规 |
+| drawing-52_corridor_fix_v5 | 298 | 294 | **0** | — | P0 整改完成 |
+| villa-details | 8,628 | 968 | 4 | low×4 | EXIST scope_hints |
+| multiple-stadion | 2,606 | 48 | 3 | low×3 | EXIST scope_hints |
+| 东莞通-建筑 | 10,134 | 0 | 20 | low×20 | EXIST scope_hints |
+| 1号厂房（DWG） | 9,359 | 147 | 32 | low×32 | EXIST scope_hints |
+| A23云计算中心（DWG） | 8,572 | 61 | 19 | low×19 | EXIST scope_hints |
+
+> 1号厂房与A23云计算中心为新入库大型图纸，findings 均为低置信度 EXIST scope_hint，非确证违规。
+
+#### 21.4.3 pytest 基线
+
+```
+3195 passed / 28 skipped / 22 deselected
+```
 
 ---
 
@@ -2239,3 +2280,35 @@ DIST-005/008 清零）。
 > 前 3 个在 commit `0c28d3c` 提交，第 4 个在本次会话同步修复。**均未改动生产代码逻辑**。
 
 ---
+
+### 21.6 P2 · EXIST scope_hints 人工复核（2026-11-19）
+
+全量审计共检出 **113 条** low-severity EXIST scope_hint，分布在 7 张图纸：
+
+| 图纸 | scope_hints | 主要未覆盖规则 | 判定结论 |
+|---|---|---|---|
+| villa-details | 4 | EXIST-081/028/036/066 | ✅ 非确证违规，设计分布提示 |
+| multiple-stadion | 3 | EXIST-001/064/081 | ✅ 非确证违规，设计分布提示 |
+| 东莞通-建筑 | 20 | 覆盖 20 种 EXIST 规则 | ✅ 非确证违规，历史存量提示 |
+| 1号厂房（DWG） | 32 | 覆盖 32 种 EXIST 规则 | ✅ 非确证违规，设计分布提示 |
+| A23云计算中心（DWG） | 19 | 覆盖 19 种 EXIST 规则 | ✅ 非确证违规，设计分布提示 |
+| baa-file-5840029dbcb8 / baa-file-b042e240337a | 各 2 | EXIST-001/064 | ✅ 非确证违规，同内容重复样本 |
+| baa-file-e4a98405fd6c | 32 | 覆盖 32 种 EXIST 规则 | ✅ 非确证违规，设计分布提示 |
+
+**复核结论**：所有 scope_hints 均为「目标类型在全图存在但仅在部分作用域检出」的区域级提示，置信度 0.5，不构成确证违规。无需代码修改，作为低置信度辅助信息保留。
+
+---
+
+### 21.7 P3 · 旧变体归档清理（2026-11-19）
+
+将以下两个已被修复版本替代的历史变体移入归档目录：
+
+| 原路径 | 归档路径 | 原因 |
+|---|---|---|
+| `nasji/drawing-52_corridor_fix.dxf` | `_backup_old_variants/drawing-52_corridor_fix_before_v5.dxf` | 走廊净宽整改已完成（v5），此文件为修复前版本 |
+| `synth/synth_fire_lane_plan1_relayout.dxf` | `_backup_old_variants/synth_fire_lane_plan1_relayout_archived.dxf` | Plan2 已落地，此文件为 plan1 方案残留 |
+
+配套改动：
+- [`.gitignore`](file:///d:/OpenClawData/BAA/.gitignore)：新增 `data/drawings/real/_backup_old_variants/` 排除规则
+- [`scripts/fp_rate_audit.py`](file:///d:/OpenClawData/BAA/scripts/fp_rate_audit.py#L61-L73)：`_drawings()` 过滤含 `_backup_old_variants` 的路径，确保归档文件不参与基线统计与 dedup 竞争
+- 审计有效图纸从 56 → 55 张，findings 去重后从 84 → **83**，critical 从 7 → **6**
