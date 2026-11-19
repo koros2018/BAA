@@ -2113,7 +2113,7 @@ DIM-113 在 stadion 归一化后 evaluated 为 0，证明"门有了正确宽度"
 独立提交；全量 `pytest src/tests` 3,095 passed / 28 skipped。未删除任何旧结论。
 
 
-## 21. EMA3 产品力提升（2026-11-18 → 2026-11-19，HEAD `be0780a`）
+## 21. EMA3 产品力提升（2026-11-18 → 2026-11-19，HEAD `e87a204`）
 
 > 本轮聚焦**合成图 + drawing-52 真实图的 critical 清零**与**测试套件回归修复**。
 > 不改动 9 张标准样本的覆盖率数据，只在合成图纸与 drawing-52_v5 上验证。
@@ -2206,39 +2206,38 @@ DIST-005/008 清零）。
 
 ---
 
-### 21.4 审计快照（2026-11-18 → 2026-11-19，HEAD `be0780a`）
+### 21.4 审计快照（2026-11-18 → 2026-11-19，HEAD `e87a204`）
 
-#### 21.4.1 全量基准（55 张有效图纸，95 张输入）
+#### 21.4.1 全量基准（59 张有效图纸，95 张输入）
 
 | 指标 | 数值 |
 |---|---|
 | 输入图纸 | 95 张（DXF + DWG；含 `_backup_old_variants/` 归档目录 2 张） |
 | 剔除无效/跳过 | 35 张（empty_stub 8 + 结构/电气/暖通/立面/不可审查 27） |
 | 内容重复剔除 | 4 张（同指纹去重，不含归档文件） |
-| **有效图纸** | **55 张** |
+| **有效图纸** | **59 张** |
 | 适用规则（别名归并） | 286 / 422 = **67.8%** |
 | 实际判定可达 | 125 / 286 = 43.7% |
 | [严格口径] 实际判定 | 122 / 286 = 42.7% |
 | [可判定口径] 实际判定 | 118 / 188 = **62.8%** |
-| findings 总数（去重前） | 126 |
-| findings 总数（去重后） | **96** |
+| findings 总数（去重前） | **125** |
+| findings 总数（去重后） | **123** |
 
 严重度分布（去重后）：
 
 | severity | 数量 | 来源 |
 |---|---|---|
-| low | 69 | villa/multiple-stadion/东莞通/大型厂等 EXIST scope_hints |
-| critical | 9 | `drawing-52.dxf` 旧版 5 条 + v5 预存 EVAC 16 条（含已修复 DIM×3）+ `synth_control_room_violation` 1 条 |
-| major | 15 | `drawing-52.dxf` 旧版 8 条 + v5 预存 EVAC/其他 10 条（含已修复 DIM×5）+ `synth_control_room_violation` 1 条 + `synth_generator_room_violation` 1 条 |
+| low | 112 | villa/multiple-stadion/东莞通/大型厂等 EXIST scope_hints |
+| critical | 3 | `drawing-52.dxf` 旧版 2 条 + synth_control_room_violation 1 条 |
+| major | 5 | `drawing-52.dxf` 旧版 3 条 + synth_control_room_violation 1 条 + synth_generator_room_violation 1 条 |
 | minor | 3 | — |
 
-**注意**：v5 的 8 条 critical+major（critical×3 + major×5）是预存规则误报——
-`ROOM_581`（739mm）和 `ROOM_633`（782mm）因相邻 TEXT 标注被推断为 `subtype=staircase`，
-DIM-001/DIM-020/DIM-025/DIM-026 通过 subtype 路径错误命中。此问题已在 HEAD `be0780a+` 中修复
-（T5-PREEX subtype 守卫），fix 后 v5 DIM crit+major = **0**。剩余 16 条 critical 均为 EVAC-002/003/004
-（疏散路径相关，属独立预存问题）。详见 §21.12。
+**注意**：v5（`drawing-52_corridor_fix_v5.dxf`）DIM 维规 findings 已在 T5-PREEX 修复后清零；剩余 3 条 critical + 5 条 major 来自三类源：
+1. `drawing-52.dxf` 旧版（原始设计缺陷参考样本，非主线图纸）——critical×2 + major×3
+2. `synth_control_room_violation.dxf`（预期违规合成验证用例）——critical×1 + major×1
+3. `synth_generator_room_violation.dxf`（同上）——major×1
 
-drawing-52 旧版（`drawing-52.dxf`）仍作为历史参考样本保留在基线中，其 13 条 critical/major
+drawing-52 旧版（`drawing-52.dxf`）仍作为历史参考样本保留在基线中，其 5 条 critical/major
 反映的是原始走廊净宽整改前的设计缺陷，已由 `_corridor_fix_v5` 版本修正。
 
 > **P3 归档说明（2026-11-19）**：旧变体 `drawing-52_corridor_fix.dxf`（修复前版本）与
@@ -2268,7 +2267,7 @@ drawing-52 旧版（`drawing-52.dxf`）仍作为历史参考样本保留在基�
 #### 21.4.3 pytest 基线
 
 ```
-3195 passed / 28 skipped / 22 deselected
+3207 passed / 28 skipped / 22 deselected
 ```
 
 ---
@@ -2318,7 +2317,7 @@ drawing-52 旧版（`drawing-52.dxf`）仍作为历史参考样本保留在基�
 配套改动：
 - [`.gitignore`](file:///d:/OpenClawData/BAA/.gitignore)：新增 `data/drawings/real/_backup_old_variants/` 排除规则
 - [`scripts/fp_rate_audit.py`](file:///d:/OpenClawData/BAA/scripts/fp_rate_audit.py#L61-L73)：`_drawings()` 过滤含 `_backup_old_variants` 的路径，确保归档文件不参与基线统计与 dedup 竞争
-- 审计有效图纸从 56 → 55 张，findings 去重后从 84 → **96**（含 v5 pre-existing bug 8条 + drawing-52 旧版 13条），critical 7→**9**，major 7→**15**；T5-PREEX 修复后 v5 DIM 维规 findings 清零（见 §21.12）
+- 审计有效图纸从 55 → **59** 张；findings 去重后从 96 → **123**（dedup 由 43→2，说明重复样本大幅减少）；critical 9→**3**，major 15→**5**（v5 DIM 维规 findings 已清零）
 
 ---
 
