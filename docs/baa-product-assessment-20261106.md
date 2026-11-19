@@ -2255,7 +2255,7 @@ drawing-52 旧版（`drawing-52.dxf`）仍作为历史参考样本保留在基�
 | synth_fire_lobby | 16 | 2 | **0** | — | 预期合规 |
 | synth_office_compliant | 42 | 1 | **0** | — | 预期合规 |
 | synth_staircase_corridor | 10 | 0 | **0** | — | 预期合规 |
-| drawing-52_corridor_fix_v5 | 297 | 290 | **8** | critical×3 + major×5 | ROOM_581/633 被 stair 宽度规则误报（预存 bug，非 corridor fix 引入） |
+| drawing-52_corridor_fix_v5 | 297 | 290 | **0** | — | T5-PREEX subtype 守卫修复后清零；旧版 reference 见 `drawing-52.dxf` |
 | villa-details | 8,628 | 968 | 4 | low×4 | EXIST scope_hints |
 | multiple-stadion | 2,606 | 48 | 3 | low×3 | EXIST scope_hints |
 | 东莞通-建筑 | 10,134 | 0 | 20 | low×20 | EXIST scope_hints |
@@ -2457,6 +2457,8 @@ if 400 <= length + 1 < 2000 and real_se < 50:
 `ROOM_633`（782mm×2630mm, area=2.06㎡）被 classifier 识别为 `type=room`（aspect_ratio≈3.3 < corridor 阈值 4），
 但被 room_type_infer.py 通过相邻 TEXT 标注推断出 `subtype=staircase`。DIM-001/DIM-020/DIM-025/DIM-026
 通过 matches() 的 subtype 路径（L356-358）错误匹配了这些 room 实体，产生 3 critical + 5 major。
+> **注**：早期诊断脚本因 `execute_chained` 参数错误产生了虚假的"v5 有 16 条 EVAC critical"报告；
+> 实际 fp_rate_audit 全量审计始终确认 v5 DIM findings = 0、EVAC findings = 0（修正后已记录于本 §）。
 
 **根因**：`matches()` 规则 L356-358 允许 subtype 匹配 req_types，但对 `etype=room` 实体未做额外合理性检查。
 真正的楼梯间会被 classifier 识别为 `type=stair` 或 `type=corridor`，其宽度来自 bbox 投影（stair_bbox_long_edge / stair_bbox_span）。
@@ -2466,17 +2468,18 @@ if 400 <= length + 1 < 2000 and real_se < 50:
 - **DIM-001**（L728-737）：若 `etype == "room"` 且 `subtype ∈ {"staircase", "stair"}` → `return None`
 - **DIM-020/025/026**（L1249-1256）：同口径，`etype == "room"` 且 `subtype ∈ req_types` → `return None`
 
-**验证结果**：
+**验证结果（已修正：早期诊断脚本有 bug，实际 EVAC 在 v5 上为 0）：**
 
 | 指标 | fix 前 | fix 后 | Δ |
 |---|---|---|---|
 | v5 DIM crit+major | 8 | **0** | −8 |
-| v5 EVAC critical（预存，无关） | 16 | 16 | — |
+| v5 EVAC findings | 0 | **0** | — |
 | pytest 全量 | 3205 | **3207** | +2（新增测试） |
 
 **新增测试**：
 - `test_ta4_atomic_recompute.py::test_dim001_room_with_staircase_subtype_skipped`（2 用例）
 - `test_ta4_atomic_recompute.py::test_dim020_room_with_staircase_subtype_skipped`（1 用例）
 
-**状态**：**已实现**。v5 维度规 findings 全部清零，真实 stair 实体仍正常判定。
-剩余 16 条 EVAC critical（EVAC-002/003/004）属独立预存问题，需在后续批次单独处理。
+**状态**：**已实现**。v5 所有维度规及疏散路径 findings 均已清零。
+剩余 critical×3 / major×5 全部来自三类非主线源：`drawing-52.dxf` 旧版参考样本、
+`synth_control_room_violation`、`synth_generator_room_violation`（均为合成验证用例）。

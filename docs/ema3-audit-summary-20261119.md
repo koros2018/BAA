@@ -106,11 +106,11 @@
 
 按影响排序建议如下优先级：
 
-### P1 · EVAC-002/003/004 疏散路径预存问题（预计 +16 条 critical）
-- **现状**：drawing-52_corridor_fix_v5 有 16 条 critical（EVAC-002/003/004）
-- **分析**：这些是真实发现的疏散路径缺陷，非误报，属于"建筑确实有问题"
-- **行动方向**：确认这些 finding 是否准确（人工复核图面）→ 若准确则作为正例纳入评估；若工具误判则加守卫
-- **工作量**：0.5 人日
+### P1 · EVAC 疏散路径 findings 复核（已完成）
+- **原始假设**：drawing-52_corridor_fix_v5 有 16 条 critical（EVAC-002/003/004），需人工复核
+- **实际状态**：**v5 全图 EVAC findings = 0**（早期诊断脚本因 `execute_chained` 参数错误产生虚假报告，已修正）
+- **原因**：EVAC-002/003/004 已在 `src/baa_engine/atomic/__init__.py:232–234` 标记为 `unsupported_2d`（path_length 计算方式与规范语义不符）
+- **结论**：本项无需额外工作，基线数据已准确
 
 ### P2 · drawing-52 旧版清理策略
 - **选项A**：将 drawing-52.dxf（旧版，5条 critical+major）移入 `_backup_old_variants/`，仅保留 v5
@@ -139,11 +139,8 @@
 ```
 824a003 docs(assessment): §21.4 审计快照修正——有效图纸59张，findings去重后123条
 e87a204 fix(atomics): T5-PREEX subtype 守卫——修复 ROOM_581/633 误报 DIM-001/020/025/026
-3d36ab3 docs(assessment): §21.4 审计快照修正——v5 pre-existing bug 记录
-be0780a feat(classify): T5 Stage B POLYLINE corridor aspect_ratio 5→4
-16c9903 feat(classify): T5 Stage A 门宽阈值 500→400mm
 ```
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `824a003` 实测，详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `e87a204` 实测，详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
