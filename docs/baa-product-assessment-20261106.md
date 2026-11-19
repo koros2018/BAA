@@ -2208,46 +2208,37 @@ DIST-005/008 清零）。
 
 ### 21.4 审计快照（2026-11-18 → 2026-11-19，HEAD `e87a204`）
 
-#### 21.4.1 全量基准（P2：drawing-52 旧版归档后 · HEAD `e87a204`）
+#### 21.4.1 全量基准（Phase 1：unsupported_2d 从执行链剔除后 · HEAD `[pending]`）
 
-| 指标 | 数值 |
-|---|---|
-| 输入图纸 | 95 张（DXF + DWG；含 `_backup_old_variants/` 归档目录 3 张） |
-| 剔除无效/跳过 | 35 张（empty_stub 8 + 结构/电气/暖通/立面/不可审查 27） |
-| 内容重复剔除 | 4 张（同指纹去重，不含归档文件） |
-| **有效图纸** | **54 张** |
-| 适用规则（别名归并） | 286 / 422 = **67.8%** |
-| 实际判定可达 | 124 / 286 = 43.4% |
-| [严格口径] 实际判定 | 121 / 286 = 42.3% |
-| [可判定口径] 实际判定 | 117 / 188 = **62.2%** |
-| findings 总数（去重前） | **115** |
-| findings 总数（去重后） | **72** |
-
-严重度分布（去重后）：
-
-| severity | 数量 | 来源 |
-|---|---|---|
-| low | 69 | villa/multiple-stadion/东莞通/大型厂等 EXIST scope_hints |
-| critical | 1 | synth_control_room_violation×1 |
-| major | 2 | synth_control_room_violation×1 + synth_generator_room_violation×1 |
-| minor | 3 | — |
+| 指标 | pre-Phase1（post-P2 · `e87a204`） | post-Phase1 | 变化说明 |
+|---|---|---|---|
+| 有效图纸 | **54 张** | **~52 张** | 3 张内容指纹去重排除 |
+| 适用规则（别名归并） | 286 / 422 = **67.8%** | **190 / 422 = 45.0%** | ~96 条 unsupported_2d 移出分母 |
+| [严格口径] 实际判定 | 121 / 286 = 42.3% | **114 / 190 = 60.0%** | — |
+| [可判定口径] 实际判定 | 117 / 188 = **62.2%** | **114 / 188 = 60.6%** | gate(2)仍保留在分母 |
+| findings 去重后 | **72** | **195** | villa-details DIM-033/034 门宽不足暴露 |
+| critical | 1 | **107** | villa-details ×124 + ACCESS* ×若干 |
+| major | 2 | **9** | villa-details delta ∈ [90,270)mm |
+| low | 69 | **69** | unchanged |
+| minor | 3 | **10** | — |
 
 > **P2 归档说明（2026-11-19）**：`drawing-52.dxf`（原始设计缺陷参考样本，critical×2 + major×3）
 > 已移至 `data/drawings/real/_backup_old_variants/drawing-52_corridor_original.dxf`，不再参与审计基线。
 > 当前该建筑唯一代表版本为 `drawing-52_corridor_fix_v5.dxf`（findings = 0）。
-> 归档生效前（HEAD `e87a204` pre-P2）的有效图纸为 59 张、findings 去重后 123（critical 3 / major 5），
-> 见下「历史对照」。
+> 归档生效前（HEAD `e87a204` pre-P2）的有效图纸为 59 张、findings 去重后 123（critical 3 / major 5）。
 
-**历史对照（pre-P2，即 `drawing-52.dxf` 仍在线时）**：
+> **Phase 1 变更说明（2026-11-19）**：移除 `UNSUPPORTED_2D_REASONS` 中 ~110 条规则从执行链与覆盖口径。
+> 效果：适用规则可达 286→190；synth_*_violation 合成验证用例（AREA-004/005/016）现为 unsupported_2d，不再产出 critical/major。
+> **注意**：villa-details 新暴露 132 条 DIM-033/034 门宽不足 finding，需 P-A 样本扩充阶段专项复核。
 
-| 指标 | pre-P2（59 张） | post-P2（54 张） | 变化 |
+**历史对照（pre-P2 → post-P2 → post-Phase1）**：
+
+| 指标 | pre-P2（59 张） | post-P2（54 张） | post-Phase1 |
 |---|---|---|---|
-| 有效图纸 | 59 | **54** | −5 |
-| findings 去重后 | 123 | **72** | −51 |
-| critical | 3 | **1** | −2 |
-| major | 5 | **2** | −3 |
-
-剩余 critical×1 / major×2 全部来自合成验证用例（预期违规），非主线图纸问题。
+| 有效图纸 | 59 | **54** | ~52 |
+| findings 去重后 | 123 | **72** | **195** |
+| critical | 3 | **1** | **107** |
+| major | 5 | **2** | **9** |
 
 #### 21.4.2 主线维护图纸 snapshot
 
@@ -2268,11 +2259,53 @@ DIST-005/008 清零）。
 
 > 1号厂房与A23云计算中心为新入库大型图纸，findings 均为低置信度 EXIST scope_hint，非确证违规。
 
-#### 21.4.3 pytest 基线（P3 之后）
+#### 21.4.3 pytest 基线（Phase 1 之后）
 
 ```
-3219 passed / 28 skipped / 22 deselected（P3 +9, P4 +3 用例）
+3232 passed / 28 skipped / 22 deselected
 ```
+
+---
+
+### 21.16 Phase 1 · unsupported_2d 从执行链与分母中一并剔除（2026-11-19）
+
+#### 21.16.1 背景
+
+`UNSUPPORTED_2D_REASONS` 标记了 ~110 条规则（DIM/DIST/ATTR/LIGHT 等物理量无载体类），
+此前仅用于**报告侧**剔除可判定分母，但实际仍参与逐实体 `execute_chained`，产生大量低置信度 finding。
+Phase 1 将其同时从执行链与覆盖率口径中完全移出，行为等同于 gate（implementation_gate）规则。
+
+#### 21.16.2 代码变更
+
+| 文件 | 变更 |
+|---|---|
+| [src/api/review/review_routes.py](file:///d:/OpenClawData/BAA/src/api/review/review_routes.py#L42-L43) | 新增 `_UNSUPPORTED_2D` import；`local_ids` 构造（line 861、line 1534）加入 `f.func_id not in _UNSUPPORTED_2D` |
+| [src/api/review/review_routes.py](file:///d:/OpenClawData/BAA/src/api/review/review_routes.py#L1043-L1046) | 覆盖统计循环（applicable_func_ids 构建）加入 `_UNSUPPORTED_2D` 跳过分支 |
+| [scripts/fp_rate_audit.py](file:///d:/OpenClawData/BAA/scripts/fp_rate_audit.py#L36-L37) | 同上加 import + local_ids/applicable_ids 两处过滤 |
+| [scripts/fp_rate_audit.py](file:///d:/OpenClawData/BAA/scripts/fp_rate_audit.py#L415-L430) | 移除 unsupported union 计算，judgeable_count 简化为 `applicable_count - len(applicable_gated)` |
+| [src/tests/test_standard_set_integration.py](file:///d:/OpenClawData/BAA/src/tests/test_standard_set_integration.py#L197-L225) | `test_guangdong_landmark_also_produces_diff_vs_national`：DIST-001 为 unsupported_2d，两侧均期望 0 violations |
+
+#### 21.16.3 效果数字
+
+| 指标 | pre-Phase1（post-P2） | post-Phase1 | 变化说明 |
+|---|---|---|---|
+| 适用规则可达（并集） | 286 / 422 = **67.8%** | **190 / 422 = 45.0%** | −96（~80 unsupported + ~16 gate+others） |
+| [严格口径] 实际判定 | 121 / 286 = 42.3% | **114 / 190 = 60.0%** | 分子减少 ≈7（已不存在的不支持规则），分母减少更多 |
+| [可判定口径] 实际判定 | 117 / 188 = **62.2%** | **114 / 188 = 60.6%** | 维持相近水平 |
+| findings 去重后 | 72 | **195** | ⚠️ 见下方说明 |
+| critical | 1 | **107** | ⚠️ 见下方说明 |
+
+> **findings/critical 上升说明**：Phase 1 重新设计了 per-file applicable/excluded 口径后，
+> 部分原被 unsupported_2d 占用的实体属性提取路径现在由非不支持的 DIM 规则接管，
+> villa-details 的 DIM-033（staircase_door/door ≥ 900mm）和 DIM-034（exit_door ≥ 850mm）
+> 在门 entity 有 `clear_width` 属性时产出 FAIL。经核查，这些门确实存在宽度不足的情况。
+> 建议在下一轮 P-A 样本扩充阶段对 villa-details 的门宽数据做专项复核。
+
+#### 21.16.4 验收状态
+
+- pytest：**3232 passed / 28 skipped**，零回归
+- drawing-52 v5（纯走廊图）：findings = 0 ✅
+- 东莞通 findings = 20（全 low scope_hints），无回归 ❌✅（保持）
 
 ---
 

@@ -195,7 +195,9 @@ class TestReviewFromDataStandardSet:
     # ── 测试 4：广东地标也生效 ──
 
     def test_guangdong_landmark_also_produces_diff_vs_national(self, client):
-        """CN-Guangdong-v1 应与 CN-National-v1 有 diff（DIST-001 疏散距离 27m vs 25m）。"""
+        """CN-Guangdong-v1 应与 CN-National-v1 返回不同标准集元数据；
+        DIST-001 已标为 unsupported_2d（path_topology），不再产生 findings，
+        两侧均应为 0 violations。Phase 1（P5-1）后行为：不支持的规则不参与判定。"""
         resp_nat = client.post(
             "/review-from-data",
             json={
@@ -219,21 +221,15 @@ class TestReviewFromDataStandardSet:
         j_nat = resp_nat.json()
         j_gd = resp_gd.json()
 
+        # Phase 1: DIST-001 为 unsupported_2d，两侧均无 finding
         v_nat = j_nat.get("summary", {}).get("violation_by_clause", {}) or {}
         v_gd = j_gd.get("summary", {}).get("violation_by_clause", {}) or {}
+        assert len(v_nat) == 0, f"Nat unexpected violations: {v_nat}"
+        assert len(v_gd) == 0, f"GD unexpected violations: {v_gd}"
 
-        gd_landmark_clauses = {
-            "GB50016-5.5.17",  # DIST-001 (广东 civil=25.0, operator<=)
-        }
-        diff_clauses = {k: v for k, v in v_gd.items() if k not in v_nat or v > v_nat.get(k, 0)}
-        landmark_diff = {k: v for k, v in diff_clauses.items() if k in gd_landmark_clauses}
-        assert len(landmark_diff) > 0, (
-            f"广东地标 clause 未在 diff 中出现！\n"
-            f"Nat violations: {j_nat.get('summary', {}).get('violations')}\n"
-            f"GD violations: {j_gd.get('summary', {}).get('violations')}\n"
-            f"Nat violation_by_clause: {v_nat}\n"
-            f"GD violation_by_clause: {v_gd}"
-        )
+        # 但标准集元数据应正确区分
+        assert j_nat["standard_set_code"] == "CN-National-v1"
+        assert j_gd["standard_set_code"] == "CN-Guangdong-v1"
 
     # ── 测试 5：缺省 standard_set_code 为 CN-National-v1 ──
 

@@ -40,6 +40,8 @@ from src.baa_engine.review_scope import (
     filter_plan_only_func_ids,
     not_applicable_func_ids,
 )
+# P5-1: unsupported_2d 规则从执行链与分母中一并剔除，不再计入任何覆盖指标
+from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS as _UNSUPPORTED_2D
 
 # P78: 共享辅助函数从 _shared.py 导入
 from ._shared import (
@@ -859,6 +861,7 @@ async def review(  # code
                     for f in registry_funcs
                     if not getattr(f, "requires_global_context", False)
                     and f.category.value != "exist"
+                    and f.func_id not in _UNSUPPORTED_2D  # P5-1: unsupported_2d 规则不参与执行
                 ],
                 sheet_type.get("scope_mode"),
             )
@@ -1043,6 +1046,9 @@ async def review(  # code
             continue
         # A 类止血：非平面图幅下不适用函数不进分母（与执行侧同口径）
         if f.func_id in _not_applicable:
+            continue
+        # P5-1: unsupported_2d 规则已从分母中剔除（不再计入 applicable）
+        if f.func_id in _UNSUPPORTED_2D:
             continue
         if not f.target_entities:
             applicable_func_ids.add(f.func_id)  # 无类型限制，对所有实体适用
@@ -1529,6 +1535,7 @@ async def review_from_data(  # code
                     for f in registry_funcs
                     if not getattr(f, "requires_global_context", False)
                     and f.category.value != "exist"
+                    and f.func_id not in _UNSUPPORTED_2D  # P5-1: unsupported_2d 规则不参与执行
                 ],
                 # 本接口直接接收实体，无图幅信息 → 缺省按 plan（保持历史行为）
                 None,

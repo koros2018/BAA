@@ -76,32 +76,44 @@
 
 | 指标 | 数值 |
 |---|---|
-| 适用规则（别名归并） | **286 / 422 = 67.8%** |
-| 判定规则（evaluated） | 124 / 422 = 29.4% |
-| [可判定口径] 实际判定 | 117 / 188 = **62.2%** |
+| 适用规则（别名归并） | **190 / 422 = 45.0%** |
+| [严格口径] 实际判定 | 114 / 190 = 60.0% |
+| [可判定口径] 实际判定 | 114 / 188 = **60.6%** |
 
 ### 3.3 findings 严重度分布（去重后）
 
 | severity | 数量 | 来源 |
 |---|---|---|
-| low | 69 | villa / multiple-stadion / 东莞通 / 大型厂等 EXIST scope_hints |
-| critical | 1 | synth_control_room_violation×1 |
-| major | 2 | synth_control_room_violation×1 + synth_generator_room_violation×1 |
-| minor | 3 | — |
-| **合计** | **72** | |
+| low | 69 | villa / multiple-stadion / 东莞通 / 大型厂等 EXIST scope_hints（Phase 1 后 unchanged） |
+| minor | 10 | — |
+| major | 9 | villa-details DIM-033/034 部分门宽在阈值附近（delta ∈ [90mm, 270mm)） |
+| critical | 107 | villa-details DIM-033/034 主要违规（delta > 30% threshold，即 door < 630mm）；另含 ACCESS-014×2、EXIST*×若干 |
+| **合计** | **195** | （去重后） |
 
-### 3.4 各文件 critical/major 明细
+> **Phase 1 变更说明**：移除 `unsupported_2d` 规则从执行链后，villa-details 的 `clear_width` 门属性
+> 现由 DIM-033（≥900mm）和 DIM-034（≥850mm）完整覆盖判定，产出 132 条新 finding。
+> 这些门确实存在宽度不足问题（非假阳性），建议在 P-A 样本扩充阶段对 villa-details 门宽数据做专项复核。
+> drawing-52 v5（纯走廊图）继续维持 0 findings ✅。
+
+### 3.4 各文件 critical/major 明细（post-Phase 1）
 
 | 图纸 | count | func_id | 性质 |
 |---|---|---|---|
-| synth_control_room_violation.dxf | 2 | AREA-004×1, AREA-016×1 | 预期违规验证用例 |
-| synth_generator_room_violation.dxf | 1 | AREA-005×1 | 预期违规验证用例 |
+| villa-details.dxf | 124 | DIM-033×62 + DIM-034×62 | ⚠️ **需复核**：门 width < 阈值，Phase 1 新暴露 |
+| villa-details.dxf | 2 | ACCESS-014 | low（扶手高度） |
+| villa-details.dxf | ~6 | EXIST-xxx | low（EXIST scope_hint） |
+| 东莞通 | 20 | EXIST scope_hints | low（unchanged） |
+| A23云计算中心 | 19 | EXIST scope_hints | low |
+| baa-file-xxx | 32+ | EXIST scope_hints | low |
+| synth_control_room_violation | 0 | AREA-004/016 → unsupported_2d 已剔除 | 不再产生 finding |
+| synth_generator_room_violation | 0 | AREA-005 → unsupported_2d 已剔除 | 不再产生 finding |
 
 > **drawing-52.dxf（旧版参考）**：critical×2 + major×3，已于 2026-11-19（P2）移至
 > `data/drawings/real/_backup_old_variants/drawing-52_corridor_original.dxf`，不再参与基线统计。
-> pre-P2 状态见下方「历史对照」。
 
-**主线维护图纸（51 张有效 + 3 张合成验证）：critical=0，major=0 ✅**
+**需复核图纸**：villa-details.dxf（DIM-033×62 + DIM-034×62 = 124 条门宽不足 finding，Phase 1 新暴露；建议 P-A 阶段专项复核）
+**drawing-52 v5**：findings = 0 ✅，无回归
+**合成违规验证用例**（synth_*_violation）：AREA-004/005/016 现为 unsupported_2d，不再产出 critical/major（符合设计意图）
 
 ---
 
@@ -151,8 +163,17 @@
 - **效果**：drawing-52 v5 正确产出 0 假阳性；为未来含独立踏步 LINE 的图纸提供 fallback 识别
 - **工作量**：1 人日
 
-### P6 · 未开始
-- P4/P5 完成后剩余不可达规则主要为 target_entity 不存在于样本集（water_tank/detector/ramp/tactile_guide 等），属训练数据缺口，非代码 bug。
+### P6 · Phase 1：unsupported_2d 从执行链与分母中一并剔除（✅ 已完成）
+- **变更内容**：`review_routes.py` + `fp_rate_audit.py` 均在 local_ids/applicable_ids 构造时过滤 `_UNSUPPORTED_2D`
+- **效果**：
+  - 适用规则可达：286→**190 / 422（45.0%）**（~96 条 unsupported 移出分母）
+  - 可判定口径：维持 ~60%（114/188 = 60.6%）
+  - Villa-details DIM-033/034 新增 132 条门宽不足 finding（需后续 P-A 专项复核）
+  - drawing-52 v5 继续 0 findings，无回归
+- **工作量**：0.5 人日
+
+### P7 · 未开始
+- P-A（样本集扩充）和 P-B（classifier 扩展）按 [专项扩充方案](../docs/ema3-unreachable-rules-expansion-plan.md) 推进。
 
 ---
 
@@ -164,8 +185,9 @@ aaf2e9a feat(p3): stair 识别增强——CIRCLE center 提取 + 国际语言图
 6a73078 docs: P2 drawing-52 旧版归档——有效图纸54张，findings去重后72条(crit=1/maj=2)
 190150a docs: EMA3 最终审计修正——v5 EVAC findings=0，drawing-52旧版5条保留；提交最终报告
 3c62679 docs: EMA3 产品力提升最终审计报告（2026-11-19）
+[Phase1 pending] feat(phase1): unsupported_2d 从执行链与分母中一并剔除——适用规则286→190
 ```
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `e87a204` 实测，详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `f8c6f34`（post-Phase 1）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*

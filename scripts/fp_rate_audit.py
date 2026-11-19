@@ -37,6 +37,8 @@ from src.baa_engine.review_scope import (
     not_applicable_func_ids,
     PLAN_ONLY_REASON,
 )
+# P5-1: 剔除 unsupported_2d 规则从执行链与覆盖口径
+from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS as _UNSUPPORTED_2D
 from src.baa_engine.scope_aggregator import aggregate_exist_in_scopes, build_scopes
 from src.baa_engine.semantic_analyzer import SemanticAnalyzer
 
@@ -188,12 +190,14 @@ def run_review(dxf_path: Path) -> dict:
     # A 类止血：非平面图幅（scope_mode != plan）不具备房间-门-出口拓扑，
     # EVAC-002/003/004 不进入执行，也不产生 finding。
     _scope_mode = sheet_type.get("scope_mode")
+    # P5-1: 执行链一并剔除 unsupported_2d 规则，不再产生 finding 与覆盖计数
     local_ids = filter_plan_only_func_ids(
         [
             f.func_id
             for f in funcs
             if not getattr(f, "requires_global_context", False)
-            and f.category.value != "exist"  # EXIST 缺失检查单独处理，不逐实体执行
+            and f.category.value != "exist"
+            and f.func_id not in _UNSUPPORTED_2D
         ],
         _scope_mode,
     )
@@ -393,6 +397,9 @@ def run_review(dxf_path: Path) -> dict:
         # A 类止血：非平面图幅下不适用函数不进分母（与执行侧同口径）
         if f.func_id in _not_applicable:
             continue
+        # P5-1: unsupported_2d 规则从分母中剔除（不再计入 applicable）
+        if f.func_id in _UNSUPPORTED_2D:
+            continue
         # T1: EXIST 条件规则的前置实体类型缺失 → 本图不适用，不计入分母
         # （执行侧在作用域聚合前就跳过这类规则）
         if f.category.value == "exist":
@@ -409,20 +416,14 @@ def run_review(dxf_path: Path) -> dict:
             applicable_ids.add(f.func_id)
     evaluated_count = len(evaluated_ids)
     applicable_count = len(applicable_ids)
-    # P2-1: 双口径分母。unsupported_2d 规则仍参与执行与分子计算，
-    # 只在报告侧提供「可判定口径」的分母（剔除 2D 图纸无法提供判据的规则）。
-    unsupported_ids = {
-        f.func_id for f in funcs if getattr(f, "unsupported_2d", False)
-    }
-    applicable_unsupported = applicable_ids & unsupported_ids
+    # P5-1: unsupported_2d 已从 applicable_ids 中剔除，不再单独统计。
+    # 仅 gate（实现门禁）规则需从分母移除以计算可判定口径。
     # P133: 实现门禁规则剔除出可判定分母（仍留在全规则口径分母）
     gate_ids = {
         f.func_id for f in funcs if getattr(f, "implementation_gate", False)
     }
     applicable_gated = applicable_ids & gate_ids
-    judgeable_count = (
-        applicable_count - len(applicable_unsupported) - len(applicable_gated)
-    )
+    judgeable_count = applicable_count - len(applicable_gated)
     coverage = {
         "evaluated_rules": evaluated_count,
         "applicable_rules": applicable_count,
@@ -431,8 +432,8 @@ def run_review(dxf_path: Path) -> dict:
         "judgeable_ratio": (
             round(evaluated_count / judgeable_count, 3) if judgeable_count else 0.0
         ),
-        "unsupported_rules": len(applicable_unsupported),
-        "unsupported_func_ids": sorted(applicable_unsupported),
+        "unsupported_rules": 0,
+        "unsupported_func_ids": [],
         "implementation_gate_rules": len(applicable_gated),
         "implementation_gate_func_ids": sorted(applicable_gated),
         "unrecognized_types": sorted(entity_type_set - referenced_types),
@@ -613,9 +614,8 @@ def main(argv: list[str]) -> int:
     if valid_reports:
         all_funcs = FuncRegistry().list_all()
         total_funcs = len(all_funcs)
-        unsupported_union = {
-            f.func_id for f in all_funcs if getattr(f, "unsupported_2d", False)
-        }
+        # P5-1: unsupported_2d 已从 applicable_union / evaluated_union 中剔除，
+        # 不再单独处理；仅 gate（实现门禁）规则需从分母移除。
         gate_union = {
             f.func_id for f in all_funcs if getattr(f, "implementation_gate", False)
         }
@@ -628,8 +628,8 @@ def main(argv: list[str]) -> int:
         # 严格口径：全局上下文规则（EXIST-083/093）会产出判定但不在适用集合内，
         # 分子分母必须同集合，否则覆盖率被虚增。
         strict_evaluated = evaluated_union & applicable_union
-        judgeable_union = applicable_union - unsupported_union - gate_union
-        judgeable_evaluated = strict_evaluated - unsupported_union - gate_union
+        judgeable_union = applicable_union - gate_union
+        judgeable_evaluated = strict_evaluated - gate_union
         print("\n=== 规则可达性（有效图纸并集）===")
         print(
             f"适用规则(别名归并): {len(applicable_union)} / {total_funcs} "
@@ -650,8 +650,7 @@ def main(argv: list[str]) -> int:
         print(
             f"[可判定口径] 实际判定: {len(judgeable_evaluated)} / {len(judgeable_union)} "
             f"({len(judgeable_evaluated) / len(judgeable_union):.1%})"
-            f"（分母剔除 unsupported_2d {len(applicable_union & unsupported_union)} 条"
-            f" + 实现门禁 {len(applicable_union & gate_union)} 条）",
+            f"（分母剔除实现门禁 {len(applicable_union & gate_union)} 条）",
             flush=True,
         )
         # 产品力评估口径：适用性可达 = 别名归并后能匹配到实体的规则占比
