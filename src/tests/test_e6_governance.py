@@ -150,6 +150,62 @@ class TestE6_T3_ArcCircleTinyRadius:
         assert result == "window", f"单段 ARC 不应判 room: {result}"
 
 
+class TestE6_T5B_CorridorAspectThreshold:
+    """E6-T5-B: POLYLINE corridor 阈值从 aspect_ratio>5 降至 >4。"""
+
+    def setup_method(self):
+        from src.baa_engine.semantic_analyzer.main import SemanticAnalyzer
+
+        self.analyzer = SemanticAnalyzer()
+
+    def _polyline(self, w_mm, h_mm, layer="0", length_override=None):
+        """构造 LWPOLYLINE：bbox 决定 area/bw/bh，properties.length 用于 wall 分支。"""
+        return MockPrimitive(
+            "LWPOLYLINE",
+            layer,
+            {
+                "point_count": 4,
+                "length": length_override
+                if length_override is not None
+                else max(w_mm, h_mm) + min(w_mm, h_mm),
+            },
+        )
+
+    @pytest.mark.parametrize(
+        "w_mm,h_mm,length_mm,expected",
+        [
+            # aspect_ratio=4.17 → corridor（新增回收区间），长度<3000→corridor
+            (5000, 1200, 2500, "corridor"),
+            (4800, 1000, 2000, "corridor"),  # aspect=4.8，长度<3000
+            # aspect_ratio=4.0 → 边界：新阈值 >4，正好 4.0 判 room
+            (4000, 1000, 1500, "room"),
+            # aspect_ratio=3.5 → room
+            (3500, 1000, 1500, "room"),
+            # aspect_ratio=2.0 → room
+            (2000, 1000, 1500, "room"),
+            # aspect_ratio=6.0, length>3000 → wall
+            (6000, 1000, 7000, "wall"),
+        ],
+    )
+    def test_polyline_aspect_4_threshold(self, w_mm, h_mm, length_mm, expected):
+        """aspect_ratio∈(4,5] 的狭长 POLYLINE 应归为 corridor（E6-T5-B）。"""
+        prim = self._polyline(w_mm, h_mm, length_override=length_mm)
+        # 覆盖 bbox 使 area=bw*bh，从而 aspect_ratio=w/h
+        prim.bbox = {"x": 0, "y": 0, "width": w_mm, "height": h_mm}
+        result = _classify_by_geometry(self.analyzer, prim)
+        assert result == expected, f"w={w_mm}h={h_mm}: 期望 {expected}, 得到 {result}"
+
+    def test_layer0_small_extreme_aspect_still_other(self):
+        """layer=0 且 area<5m² AND aspect>5 → other（拒绝规则不变）。"""
+        prim = MockPrimitive("LWPOLYLINE", "0", {"point_count": 4, "length": 2000})
+        prim.bbox = {"x": 0, "y": 0, "width": 2000, "height": 2000}  # area=4m², aspect=1.0
+        # area=4m² < 5m², aspect=1 ≤ 5 → 不过滤；area>1m² → 继续：aspect≤4 → room
+        # 验证：小面积+极端 aspect_ratio > 5 仍被拒为 other
+        prim2 = MockPrimitive("LWPOLYLINE", "0", {"point_count": 4, "length": 9000})
+        prim2.bbox = {"x": 0, "y": 0, "width": 800, "height": 5000}  # area=4m², aspect=6.25>5
+        assert _classify_by_geometry(self.analyzer, prim2) == "other"
+
+
 class TestE6_T4_EzdwgDirect:
     """E6-T4: DWG ezdwg 直读优先，保留图层信息。"""
 

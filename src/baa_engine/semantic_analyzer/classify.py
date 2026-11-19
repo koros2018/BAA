@@ -698,14 +698,17 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
             if area > 500000000:  # > 500m² → 图纸边界/标题栏，不是房间
                 return "other"
             if area > 1000000:  # > 1m²
-                if aspect_ratio > 5:  # check: numeric comparison
+                # E6-T5-B: 从 5 降至 4，回收 aspect_ratio∈(4,5] 的狭长多边形为走廊
+                # （东莞通中 aspect_ratio∈(3,5] 有 ~72 个候选）
+                if aspect_ratio > 4:  # check: numeric comparison
                     # 狭长 → 走廊
                     if length > 3000:  # check: numeric comparison
                         return "wall"
                     return "corridor"
                 return "room"
             elif area > 50000:  # 大面积但 < 1m²
-                if aspect_ratio > 5:  # check: numeric comparison
+                # E6-T5-B: 同上，从 5 降至 4
+                if aspect_ratio > 4:  # check: numeric comparison
                     if length > 3000:  # check: numeric comparison
                         return "wall"
                     return "corridor"
