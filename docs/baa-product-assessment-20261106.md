@@ -109,6 +109,7 @@
 - **证据**：28 条目标存在的 EXIST 全部 `agg=partial`、`exec=FAIL`；7 张图 EXIST findings 恒为 0。
 - **验收**：7 张真实图上 EXIST `evaluated` ≥ 28/28；新增 finding 逐条列出且不得出现 critical；`pytest` ≥ 2902 passed。
 - **工作量**：0.5–1 人日（已定口径：partial → low 区域提示）。
+- **状态（2026-11-19）**：✅ **已实现**。partial 聚合输出低置信度 scope_hint（`source=exist_scope`），全量 113 条均为 low，无 critical/major。详见 §21.6。
 
 ### T2 · doorway 退出疏散门判定（21 条高置信误报）
 
@@ -116,6 +117,7 @@
 - **证据**：DIM-113 的 21 条全部落在 `doorway`；277 个门洞中 35 个 <0.9 m。
 - **验收**：东莞通 DIM-113 findings 21→0；显式疏散门在合成样本上仍命中 ≥3 条；其余图纸无新增高置信误报。
 - **工作量**：0.5 人日。
+- **状态（2026-11-19）**：✅ **已实现**。DIM-113 doorway guard 已在 `atomic_functions.py:654–681` 落地，东莞通 DIM-113 findings = 0。
 
 ### T3 · 前室类规则语义修正（16 条重复/错目标）
 
@@ -123,6 +125,7 @@
 - **证据**：ANTECHAMBER_3274/6314/7087/9457 各 2 条；STAIR_988/3176/7839 各有 1 条。
 - **验收**：每实体 findings ≤1 条（16→≤6）；DIM-019 不再命中 `stair`；面积 1.0–1.54㎡ 的前室先由房间重建，重建不出则标 `insufficient_evidence`。
 - **工作量**：1–1.5 人日。
+- **状态（2026-11-19）**：✅ **已实现**。代码在 `atomic_functions.py` `_lobby_entity_kind()` + DIM-018/DIM-019/AREA-002 互斥分流 + AREA-002 area_m2 优先逻辑；测试 18 条全绿；real 图纸 DIM-018/019 findings = **0**。详见 §21.8。
 
 ### T4 · DIM-021/022 前置条件（25 条无证据误报）
 
@@ -130,6 +133,7 @@
 - **证据**：villa 13 扇门 25 条，`floor` 全为 None；20/2772 门被标疏散门。
 - **验收**：无 `floor=F1` / `occupancy` 证据时 25→0；首层外门合成样本（1.0 m）仍报 1 条。
 - **工作量**：1 人日。
+- **状态（2026-11-19）**：✅ **已实现**。代码在 `atomic_functions.py` `_is_ground_floor()` + `_is_assembly_occupancy()` 守卫 + 两条条款互斥分流；测试 11 条全绿；real 图纸 DIM-021/022 findings = **0**。详见 §21.9。
 
 ### T5 · 分类坍缩复核（restroom 99.9% 判窗）
 
@@ -2108,7 +2112,7 @@ DIM-113 在 stadion 归一化后 evaluated 为 0，证明"门有了正确宽度"
 独立提交；全量 `pytest src/tests` 3,095 passed / 28 skipped。未删除任何旧结论。
 
 
-## 21. EMA3 产品力提升（2026-11-18 → 2026-11-19，HEAD `04877ef`）
+## 21. EMA3 产品力提升（2026-11-18 → 2026-11-19，HEAD `e66ee6d`）
 
 > 本轮聚焦**合成图 + drawing-52 真实图的 critical 清零**与**测试套件回归修复**。
 > 不改动 9 张标准样本的覆盖率数据，只在合成图纸与 drawing-52_v5 上验证。
@@ -2312,3 +2316,67 @@ DIST-005/008 清零）。
 - [`.gitignore`](file:///d:/OpenClawData/BAA/.gitignore)：新增 `data/drawings/real/_backup_old_variants/` 排除规则
 - [`scripts/fp_rate_audit.py`](file:///d:/OpenClawData/BAA/scripts/fp_rate_audit.py#L61-L73)：`_drawings()` 过滤含 `_backup_old_variants` 的路径，确保归档文件不参与基线统计与 dedup 竞争
 - 审计有效图纸从 56 → 55 张，findings 去重后从 84 → **83**，critical 从 7 → **6**
+
+---
+
+### 21.8 T3 · 前室类规则语义修正验收记录（2026-11-19）
+
+**问题回顾**：同一 `antechamber` 同时被 AREA-002（6㎡ 消防电梯前室）+ DIM-018（6㎡ 防烟楼梯间前室）+ DIM-019（10㎡ 合用前室）三条互斥条款判定；DIM-019 target 含 `staircase`，经别名组命中 stair 实体。
+
+**代码改动**（均在 `src/baa_engine/atomic_functions.py`）：
+- `_lobby_entity_kind()`（L166–187）：按实体 subtype / text 标注判断前室归属 `stair / shared / elevator / ''`
+- DIM-018/DIM-019 互斥守卫（L1563–1566）：
+  ```python
+  if func_id == "DIM-018" and _lobby_entity_kind(entity) != "stair": return None
+  if func_id == "DIM-019" and _lobby_entity_kind(entity) != "shared": return None
+  ```
+- AREA-002 target 收窄（L1525）：`{"elevator_lobby", "lobby"}`，不再含 `antechamber`
+- DIM-019 target 移除 `staircase`（避免别名组穿透）
+- AREA-002 area_m2 优先逻辑（L1315–1330）：TEXT 文字框若无 area_m2 则返回 insufficient_evidence，不做 bbox 兜底
+
+**验证结果**：
+
+| 指标 | 改前（文档基线） | 改后（HEAD `e66ee6d`） |
+|---|---|---|
+| antechamber/stair 相关 findings | 16 条 | **0** |
+| 每实体最大重复条数 | 3 条 | 0 条 |
+| DIM-019 命中 stair | 有（STAIR_988/3176/7839） | **无** |
+| pytest `test_t3_lobby_family.py` | — | **18 passed** |
+| pytest 全量 | — | 3195 passed / 28 skipped |
+
+**已实现，无需额外工作**。
+
+---
+
+### 21.9 T4 · DIM-021/022 前置条件验收记录（2026-11-19）
+
+**问题回顾**：villa 13 扇门，floor 全为 None，DIM-021（首层外门≥1.1m）与 DIM-022（人员密集场所≥1.4m）两条互斥条款同时命中，产生 25 条无证据误报。
+
+**代码改动**（均在 `src/baa_engine/atomic_functions.py`）：
+- `_is_ground_floor()`（L233–248）：识别 F1 / 1F / 首层 / GF 等地表层标签
+- `_is_assembly_occupancy()`（L250–264）：识别 occupancy=人员密集场所等显式证据
+- DIM-021/022 前置守卫（L1069–1092）：
+  ```python
+  if func_id in ("DIM-021", "DIM-022"):
+      # 检查疏散门标识 + 楼层/业态前置条件
+      ...
+      if func_id == "DIM-022":
+          if not _is_assembly_occupancy(props): return None
+      else:
+          if _is_assembly_occupancy(props): return None
+          if not _is_ground_floor(props.get("floor")): return None
+  ```
+- 两条条款互斥：人员密集场所走 DIM-022，其他首层门走 DIM-021
+
+**验证结果**：
+
+| 指标 | 改前（文档基线） | 改后（HEAD `e66ee6d`） |
+|---|---|---|
+| villa DIM-021+022 findings | 25 条 | **0** |
+| real 图纸 DIM-021 findings | — | **0** |
+| real 图纸 DIM-022 findings | — | **0** |
+| 首层 1.0m 外门合成样本仍 FAIL | — | ✅ 1 条 FAIL（预期） |
+| pytest `test_t4_door_prereq.py` | — | **11 passed** |
+| pytest 全量 | — | 3195 passed / 28 skipped |
+
+**已实现，无需额外工作**。
