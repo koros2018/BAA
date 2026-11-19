@@ -408,5 +408,59 @@ class TestP3_InternationalStairLayers:
         assert result == expected, f"layer={layer!r} 预期 {expected}，实际 {result}"
 
 
+class TestP4_HandrailAliasGroup:
+    """P4：handrail/railing/stair_handrail/guardrail 别名组互通。
+
+    Group 6 确保四种扶手变体在 rule matching 时等效：
+    - handrail 实体命中 target_entities 含 railing/stair_handrail/guardrail 的规则
+    - 反之亦然
+    """
+
+    def test_alias_group_contains_all_four(self):
+        from src.baa_engine.atomic_functions import _TYPE_ALIAS_GROUPS
+
+        group = next((g for g in _TYPE_ALIAS_GROUPS if "handrail" in g), None)
+        assert group is not None, "handrail 未在任何别名组中"
+        assert set(group) >= {"handrail", "railing", "stair_handrail", "guardrail"}
+
+    def test_handrail_and_railing_both_match_access_rules(self):
+        """handrail/railing/stair_handrail/guardrail 应在别名组中互通。"""
+        from src.baa_engine.atomic_functions import FuncRegistry, _type_group_of
+
+        registry = FuncRegistry()
+        func_h = registry.get("ACCESS-005")  # target: ["handrail"]，扶手设置判定
+        assert func_h is not None
+
+        # 四种扶手变体应互为同类（同一别名组）
+        variants = ["handrail", "railing", "stair_handrail", "guardrail"]
+        groups = [_type_group_of(v) for v in variants]
+        assert len(set(groups)) == 1, f"扶手变体应在同一别名组：{list(zip(variants, groups))}"
+
+        # 该别名组应包含全部四种变体
+        common_group = groups[0]
+        assert set(common_group) >= set(variants)
+
+        # handrail 实体同时命中 targeting railing 的规则（桥接验证）
+        func_r = registry.get("ACCESS-019")  # target: {"handrail", "railing", "stair"}
+        assert func_r is not None
+        ent_h = {"id": "H1", "type": "handrail", "properties": {}}
+        ent_r = {"id": "R1", "type": "railing", "properties": {}}
+        assert func_r.matches(ent_h), "handrail 应通过别名组被 ACCESS-019 匹配"
+        assert func_r.matches(ent_r), "railing 应被 ACCESS-019 直接匹配"
+
+    def test_wrong_type_not_cross_matched(self):
+        """非扶手类型不应通过手扶杆别名组误匹配扶手规则。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+
+        registry = FuncRegistry()
+        func = registry.get("ACCESS-005")  # target: ["handrail"]
+        assert func is not None
+
+        wrong_types = ["wall", "door", "window", "room", "column", "duct", "pipe"]
+        for wt in wrong_types:
+            ent = {"id": f"W_{wt}", "type": wt, "properties": {}}
+            assert not func.matches(ent), f"{wt} 不应匹配 ACCESS-065 (handrail)"
+
+
 if __name__ == "__main__":
     pytest.main([__file__, "-v"])

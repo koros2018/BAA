@@ -117,6 +117,10 @@ _TYPE_ALIAS_GROUPS: Tuple[Tuple[str, ...], ...] = (
     ("exit_door", "exit", "doorway"),
     # Group 5: 附属房间归并到 room 概念
     ("antechamber", "staircase_lobby", "lobby", "elevator_lobby"),
+    # Group 6: 扶手系列（语义等价，可互相归并）
+    # ACCESS/DIM 规则中混用 handrail / railing / stair_handrail / guardrail，
+    # 需统一别名组避免只命中其中一个变体。
+    ("handrail", "railing", "stair_handrail", "guardrail"),
 )
 
 

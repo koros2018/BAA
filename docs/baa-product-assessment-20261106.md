@@ -2271,7 +2271,7 @@ DIST-005/008 清零）。
 #### 21.4.3 pytest 基线（P3 之后）
 
 ```
-3216 passed / 28 skipped / 22 deselected（P3 +9 用例，含 CIRCLE center ×2、MERDVDEN/ESCALERA 图层识别 ×7）
+3219 passed / 28 skipped / 22 deselected（P3 +9, P4 +3 用例）
 ```
 
 ---
@@ -2488,6 +2488,61 @@ if 400 <= length + 1 < 2000 and real_se < 50:
 P2 归档后，基线剩余 critical×1 / major×2 全部来自合成验证用例：
 `synth_control_room_violation`（critical×1 + major×1）、
 `synth_generator_room_violation`（major×1）。
+
+---
+
+### 21.14 P4 · 覆盖盲区分析（别名组补齐·2026-11-19）
+
+#### 21.14.1 不可达根因分类
+
+对 remaining ~136 条规则逐一排查，归纳为以下四大类：
+
+**① 目标类型在图纸中从未出现（约 80+ 条）**
+
+| 缺失类型 | 典型规则 | 原因 |
+|---|---|---|
+| `water_tank` / `fire_water_tank` / `fire_pool` | DIM-035~037/076 | MEP 图纸无水箱图元 |
+| `detector` / `heat_detector` / `smoke_detector` | EXIST-100/101、DIST-024~030 | smoke_detector=1，其余=0 |
+| `alarm_button` / `manual_call_point` | DIM-117/122/125 | 消防报警系统未绘入建筑平面图 |
+| `ramp` / `curb_ramp` / `accessible_door` | ACCESS-001/002/003/018 | 无障碍设计未体现在此批图纸 |
+| `tactile_guide` / `tactile_paving` | ACCESS-011/012/013 | 无障碍导盲设施未绘制 |
+| `smoke_vent` / `natural_vent` / `opening` | AREA-011/017、DIM-110 | 防排烟开口未在平面中标注 |
+| `elevator`（非 fire_elevator） | EXIST-007/017、COUNT-014 | 仅 fire_elevator=16，普通电梯=0 |
+| `siamese_connection` / `fire_department_connection` | COUNT-006/009 | 水泵接合器仅在室外详图中出现 |
+
+**判定**：这些规则的 `target_entities` 语义正确，但当前样本集缺乏对应实体；属训练数据缺口，不是代码 bug。
+
+**② Alias group 桥接缺失（已修复）**
+
+`handrail`（234 实例）与 `railing`/`stair_handrail`/`guardrail` 分属独立类型，导致 targeting 其中任一变体的规则只命中部分实体：
+
+- `ACCESS-005` target=`["handrail"]` → 之前只有 handrail 图层上的实体命中
+- `ACCESS-019` target=`{"handrail","railing","stair"}` → railing 变体被排除在外
+- `EXIST-028` target=`{"handrail","stair_handrail","staircase"}` → stair_handrail 变体未被桥接
+
+**修复**：新增 `_TYPE_ALIAS_GROUPS` Group 6 = `("handrail", "railing", "stair_handrail", "guardrail")`
+
+**③ unsupported_2d 物理量（预期，无需修复）**
+
+`volume(m³)` / `temperature(℃)` / `pressure(MPa)` / `sound(dB)` / `time(s)` 等非几何判据在纯 2D CAD 图纸中无法提取，已通过 `unsupported_2d` 标记从判定中排除。
+
+**④ 死别名（dead aliases）**
+
+Alias group 内除核心词外其他成员（如 `hallway`、`aisle`、`passage`、`walkway`、`rescue_window` 等）在实际图纸中从未出现，但这些名字是规范语义完整性的一部分——当未来图纸中出现这些术语时，自动桥接到已有规则。
+
+#### 21.14.2 修复内容
+
+```python
+# src/baa_engine/atomic_functions.py — _TYPE_ALIAS_GROUPS 新增 Group 6：
+("handrail", "railing", "stair_handrail", "guardrail"),
+```
+
+#### 21.14.3 效果
+
+- `ACCESS-005`（扶手设置）和 `ACCESS-019`（扶手高度）现在可通过别名组统一匹配所有四种变体
+- `EXIST-028`（扶手存在性检查）同理
+- 当前实际图纸中仅有 `handrail` 实体（234 个），故暂无 finding 数量变化
+- 全量 pytest：**3216 → 3219 passed**（+3 新测试用例）
 
 ---
 

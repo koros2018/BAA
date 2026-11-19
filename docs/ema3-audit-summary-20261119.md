@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3216 passed / 28 skipped** |
+| pytest | 3195 passed | **3219 passed / 28 skipped** |
 
 ---
 
