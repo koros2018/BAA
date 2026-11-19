@@ -85,6 +85,28 @@ def test_dim001_stair_width_text_source(registry):
     assert func.execute(_ent("stair", 0, 0, 2000, 1100, {"width": 1.09})) is None
 
 
+def test_dim001_room_with_staircase_subtype_skipped(registry):
+    """T5-PREEX: type=room + subtype=staircase 应被 DIM-001 守卫跳过。
+
+    drawing-52 v5 中 ROOM_581/633 因相邻楼梯文本标注被推断为
+    staircase subtype，但分类器仍给 type=room；其宽度来自 bbox
+    投影而非 CAD 标注，不应参与疏散楼梯净宽判定（原误报 3 critical）。
+    """
+    func = registry._funcs["DIM-001"]
+    bad = func.execute(_ent("room", 0, 0, 739, 2470, {"subtype": "staircase"}))
+    assert bad is None, "room+staircase subtype 应被守卫跳过"
+    # 真正的 stair 实体仍正常判定
+    good = func.execute(_ent("stair", 0, 0, 1200, 3000, {"width": 0.8}))
+    assert good is not None and good.result == "FAIL"
+
+
+def test_dim020_room_with_staircase_subtype_skipped(registry):
+    """T5-PREEX: type=room + subtype=staircase 应被 DIM-020 守卫跳过。"""
+    func = registry._funcs["DIM-020"]
+    bad = func.execute(_ent("room", 0, 0, 782, 2630, {"subtype": "staircase"}))
+    assert bad is None, "room+staircase subtype 应被 DIM-020 守卫跳过"
+
+
 def test_dim113_door_mm_unit_auto_convert(registry):
     """房间疏散门 ≥0.9m：疏散门实体 mm 属性（>100 启发式）自动换算 → 正确判定。
 

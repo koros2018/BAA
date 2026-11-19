@@ -725,6 +725,16 @@ class AtomicFunction:  # class definition
                 width_source = props.get("_width_source", "")
                 if width_source in ("stair_bbox_long_edge", "stair_bbox_span"):
                     return None
+                # T5-PREEX: 防止「type=room + subtype=staircase」组合被 DIM-001
+                # 误判。drawing-52 v5 中 ROOM_581/633 因相邻楼梯文本标注被推断为
+                # staircase subtype，但分类器仍给 type=room（aspect_ratio≈3.3 <
+                # corridor 阈值 4），其宽度来自 bbox 投影而非 CAD 标注，不应参与
+                # 疏散楼梯净宽判定。与 DIM-020/025/026 同口径处理。
+                ent_type = entity.get("type", "")
+                if ent_type == "room":
+                    sub = entity.get("subtype") or ""
+                    if sub in ("staircase", "stair"):
+                        return None
             # DIM-001 合理性下限：楼梯净宽 <0.6m 必为分类/测量错误
             # （真实图纸实测 0.397m 来自 TEXT 实体被误分类为 stair 的文本框长边）
             if func_id == "DIM-001" and val < 0.6:  # check: numeric comparison
@@ -1236,6 +1246,14 @@ class AtomicFunction:  # class definition
                 width_source = props.get("_width_source", "")
                 if width_source in ("stair_bbox_long_edge", "stair_bbox_span"):
                     return None
+                # T5-PREEX: 防止「type=room + subtype=staircase」组合被通用 stair 宽
+                # 规则误判（drawing-52 v5 中 ROOM_581/633 因相邻楼梯文本标注被
+                # 推断为 staircase subtype，但分类器仍给 type=room；其实际尺寸
+                # 来自 bbox 而非 CAD 标注，应跳过通用 width 路径）。
+                if etype == "room":
+                    sub = entity.get("subtype") or ""
+                    if sub in req_types:  # req_types 即 stair/staircase/stairs
+                        return None
             return val
 
         # ── DIM-016 消防车道净高（height 口径）──

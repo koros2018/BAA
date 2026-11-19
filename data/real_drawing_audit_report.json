@@ -1,5 +1,137 @@
 [
   {
+    "file": "test_basic.dxf",
+    "success": true,
+    "primitive_count": 7,
+    "entity_count": 9,
+    "entity_types": {
+      "wall": 6,
+      "room": 2,
+      "text": 1
+    },
+    "func_summary": {
+      "DIM-008": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "DIM-017": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "EXIST-020": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "EXIST-071": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "EXIST-025": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "AREA-008": {
+        "total": 1,
+        "PASS": 1,
+        "FAIL": 0
+      }
+    },
+    "total_findings": 11
+  },
+  {
+    "file": "test_batch.dxf",
+    "success": true,
+    "primitive_count": 7,
+    "entity_count": 9,
+    "entity_types": {
+      "wall": 6,
+      "room": 2,
+      "text": 1
+    },
+    "func_summary": {
+      "DIM-008": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "DIM-017": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "EXIST-020": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "EXIST-071": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "EXIST-025": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "AREA-008": {
+        "total": 1,
+        "PASS": 1,
+        "FAIL": 0
+      }
+    },
+    "total_findings": 11
+  },
+  {
+    "file": "test_room.dxf",
+    "success": true,
+    "primitive_count": 7,
+    "entity_count": 9,
+    "entity_types": {
+      "wall": 6,
+      "room": 2,
+      "text": 1
+    },
+    "func_summary": {
+      "DIM-008": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "DIM-017": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "EXIST-020": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "EXIST-071": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "EXIST-025": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "AREA-008": {
+        "total": 1,
+        "PASS": 1,
+        "FAIL": 0
+      }
+    },
+    "total_findings": 11
+  },
+  {
     "file": "2.1电气170825-报审.dxf",
     "success": true,
     "primitive_count": 0,
@@ -14,48 +146,45 @@
     "primitive_count": 9,
     "entity_count": 9,
     "entity_types": {
-      "window": 7,
+      "text": 5,
       "wall": 1,
-      "building": 1
+      "room": 1,
+      "building": 1,
+      "equipment_room": 1
     },
     "func_summary": {
-      "EXIST-090": {
-        "total": 1,
-        "PASS": 1,
-        "FAIL": 0
-      },
-      "EXIST-092": {
-        "total": 1,
-        "PASS": 1,
-        "FAIL": 0
-      },
-      "DIM-005": {
-        "total": 7,
-        "PASS": 7,
-        "FAIL": 0
-      },
       "DIM-008": {
-        "total": 7,
-        "PASS": 7,
+        "total": 1,
+        "PASS": 1,
         "FAIL": 0
       },
-      "DIM-010": {
-        "total": 7,
-        "PASS": 7,
+      "DIM-017": {
+        "total": 1,
+        "PASS": 1,
         "FAIL": 0
       },
-      "EXIST-067": {
-        "total": 7,
-        "PASS": 7,
+      "EXIST-020": {
+        "total": 1,
+        "PASS": 1,
         "FAIL": 0
       },
-      "EXIST-081": {
-        "total": 7,
-        "PASS": 7,
+      "EXIST-071": {
+        "total": 1,
+        "PASS": 1,
+        "FAIL": 0
+      },
+      "EXIST-025": {
+        "total": 1,
+        "PASS": 1,
+        "FAIL": 0
+      },
+      "EXIST-084": {
+        "total": 1,
+        "PASS": 1,
         "FAIL": 0
       }
     },
-    "total_findings": 37
+    "total_findings": 6
   },
   {
     "file": "6.火灾自动报警_（报审）_t3.dxf",
@@ -103,125 +232,232 @@
     "total_findings": 0
   },
   {
-    "file": "东莞通-建筑-外部参照（不打印）.dxf",
+    "file": "test_floorplan.pdf2dxf.dxf",
     "success": true,
-    "primitive_count": 34748,
-    "entity_count": 9780,
+    "primitive_count": 9,
+    "entity_count": 2,
     "entity_types": {
-      "other": 4439,
-      "door": 2644,
-      "wall": 1482,
-      "text": 638,
-      "window": 265,
-      "column": 172,
-      "room": 98,
-      "antechamber": 15,
-      "fire_elevator": 14,
-      "stair": 4,
-      "rescue_window": 3,
-      "water_reservoir": 3,
-      "floor": 2,
-      "exit": 1
+      "door": 1,
+      "text": 1
     },
     "func_summary": {
-      "EXIST-090": {
-        "total": 1482,
-        "PASS": 1482,
-        "FAIL": 0
-      },
-      "EXIST-092": {
-        "total": 1482,
-        "PASS": 1482,
-        "FAIL": 0
-      },
       "EXIST-021": {
-        "total": 2644,
-        "PASS": 2644,
+        "total": 1,
+        "PASS": 1,
         "FAIL": 0
       },
       "EXIST-065": {
-        "total": 2648,
-        "PASS": 2648,
+        "total": 1,
+        "PASS": 1,
         "FAIL": 0
       },
       "EXIST-067": {
-        "total": 2909,
-        "PASS": 2909,
+        "total": 1,
+        "PASS": 1,
         "FAIL": 0
       },
       "EXIST-113": {
-        "total": 2644,
-        "PASS": 2644,
+        "total": 1,
+        "PASS": 1,
+        "FAIL": 0
+      }
+    },
+    "total_findings": 4
+  },
+  {
+    "file": "东莞通-建筑-外部参照（不打印）.dxf",
+    "success": true,
+    "primitive_count": 34748,
+    "entity_count": 10134,
+    "entity_types": {
+      "other": 4166,
+      "door": 3248,
+      "wall": 1482,
+      "text": 620,
+      "doorway": 277,
+      "room": 167,
+      "column": 95,
+      "equipment_room": 18,
+      "antechamber": 15,
+      "fire_elevator": 14,
+      "window": 11,
+      "corridor": 8,
+      "rescue_window": 3,
+      "stair": 3,
+      "water_reservoir": 3,
+      "floor": 2,
+      "exit": 1,
+      "staircase": 1
+    },
+    "func_summary": {
+      "EXIST-021": {
+        "total": 3249,
+        "PASS": 3249,
         "FAIL": 0
       },
-      "DIM-006": {
-        "total": 610,
-        "PASS": 552,
-        "FAIL": 58
+      "EXIST-065": {
+        "total": 3258,
+        "PASS": 3258,
+        "FAIL": 0
+      },
+      "EXIST-067": {
+        "total": 3262,
+        "PASS": 3262,
+        "FAIL": 0
+      },
+      "EXIST-113": {
+        "total": 3248,
+        "PASS": 3248,
+        "FAIL": 0
       },
       "DIM-009": {
-        "total": 648,
-        "PASS": 648,
+        "total": 831,
+        "PASS": 831,
         "FAIL": 0
       },
       "EXIST-081": {
-        "total": 265,
-        "PASS": 265,
-        "FAIL": 0
-      },
-      "EXIST-050": {
-        "total": 15,
-        "PASS": 15,
-        "FAIL": 0
-      },
-      "DIM-008": {
-        "total": 97,
-        "PASS": 97,
-        "FAIL": 0
-      },
-      "EXIST-020": {
-        "total": 98,
-        "PASS": 98,
-        "FAIL": 0
-      },
-      "EXIST-071": {
-        "total": 98,
-        "PASS": 98,
-        "FAIL": 0
-      },
-      "EXIST-025": {
-        "total": 98,
-        "PASS": 98,
+        "total": 14,
+        "PASS": 14,
         "FAIL": 0
       },
       "EXIST-083": {
-        "total": 3,
+        "total": 14,
         "PASS": 0,
-        "FAIL": 3
+        "FAIL": 14
       },
       "EXIST-093": {
-        "total": 3,
+        "total": 14,
         "PASS": 0,
-        "FAIL": 3
+        "FAIL": 14
+      },
+      "EXIST-050": {
+        "total": 24,
+        "PASS": 24,
+        "FAIL": 0
+      },
+      "DIM-008": {
+        "total": 167,
+        "PASS": 167,
+        "FAIL": 0
+      },
+      "DIM-017": {
+        "total": 143,
+        "PASS": 143,
+        "FAIL": 0
+      },
+      "EXIST-020": {
+        "total": 167,
+        "PASS": 167,
+        "FAIL": 0
+      },
+      "EXIST-071": {
+        "total": 167,
+        "PASS": 167,
+        "FAIL": 0
+      },
+      "EVAC-004": {
+        "total": 71,
+        "PASS": 71,
+        "FAIL": 0
+      },
+      "EXIST-025": {
+        "total": 167,
+        "PASS": 167,
+        "FAIL": 0
+      },
+      "EVAC-003": {
+        "total": 40,
+        "PASS": 30,
+        "FAIL": 10
+      },
+      "EVAC-001": {
+        "total": 7,
+        "PASS": 7,
+        "FAIL": 0
+      },
+      "EXIST-002": {
+        "total": 24,
+        "PASS": 24,
+        "FAIL": 0
+      },
+      "EXIST-069": {
+        "total": 24,
+        "PASS": 24,
+        "FAIL": 0
+      },
+      "EXIST-091": {
+        "total": 24,
+        "PASS": 24,
+        "FAIL": 0
+      },
+      "EVAC-002": {
+        "total": 12,
+        "PASS": 2,
+        "FAIL": 10
+      },
+      "DIST-004": {
+        "total": 3,
+        "PASS": 3,
+        "FAIL": 0
+      },
+      "DIM-019": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "AREA-018": {
+        "total": 3,
+        "PASS": 3,
+        "FAIL": 0
+      },
+      "AREA-019": {
+        "total": 3,
+        "PASS": 3,
+        "FAIL": 0
+      },
+      "AREA-021": {
+        "total": 3,
+        "PASS": 3,
+        "FAIL": 0
       },
       "EXIST-001": {
-        "total": 4,
-        "PASS": 4,
+        "total": 9,
+        "PASS": 9,
+        "FAIL": 0
+      },
+      "EXIST-003": {
+        "total": 9,
+        "PASS": 9,
+        "FAIL": 0
+      },
+      "EXIST-051": {
+        "total": 9,
+        "PASS": 9,
         "FAIL": 0
       },
       "EXIST-064": {
-        "total": 4,
-        "PASS": 4,
+        "total": 9,
+        "PASS": 9,
         "FAIL": 0
       },
       "EXIST-068": {
-        "total": 5,
-        "PASS": 5,
+        "total": 10,
+        "PASS": 10,
         "FAIL": 0
       },
       "EXIST-080": {
-        "total": 4,
-        "PASS": 4,
+        "total": 9,
+        "PASS": 9,
+        "FAIL": 0
+      },
+      "EXIST-028": {
+        "total": 9,
+        "PASS": 9,
+        "FAIL": 0
+      },
+      "EXIST-084": {
+        "total": 27,
+        "PASS": 27,
         "FAIL": 0
       },
       "EXIST-009": {
@@ -235,13 +471,13 @@
         "FAIL": 0
       },
       "EXIST-007": {
-        "total": 14,
-        "PASS": 14,
+        "total": 22,
+        "PASS": 22,
         "FAIL": 0
       },
       "EXIST-017": {
-        "total": 14,
-        "PASS": 14,
+        "total": 22,
+        "PASS": 22,
         "FAIL": 0
       },
       "EXIST-037": {
@@ -250,8 +486,13 @@
         "FAIL": 0
       },
       "EXIST-118": {
-        "total": 14,
-        "PASS": 14,
+        "total": 22,
+        "PASS": 22,
+        "FAIL": 0
+      },
+      "DIM-018": {
+        "total": 1,
+        "PASS": 1,
         "FAIL": 0
       },
       "EXIST-061": {
@@ -259,28 +500,148 @@
         "PASS": 1,
         "FAIL": 0
       },
-      "EVAC-001": {
-        "total": 6,
-        "PASS": 4,
-        "FAIL": 2
-      },
-      "EVAC-002": {
-        "total": 4,
-        "PASS": 4,
+      "EXIST-054": {
+        "total": 1,
+        "PASS": 1,
         "FAIL": 0
       },
-      "EVAC-003": {
+      "DIM-071": {
         "total": 6,
         "PASS": 6,
         "FAIL": 0
       },
-      "EVAC-004": {
+      "DIM-101": {
         "total": 6,
+        "PASS": 6,
+        "FAIL": 0
+      },
+      "ACCESS-014": {
+        "total": 1,
+        "PASS": 1,
+        "FAIL": 0
+      },
+      "DIM-004": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "DIM-012": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "DIM-068": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "DIM-078": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "DIM-080": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "DIM-095": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "DIM-103": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "DIM-104": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "EXIST-056": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "EXIST-075": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "ACCESS-004": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "EXIST-066": {
+        "total": 22,
+        "PASS": 22,
+        "FAIL": 0
+      },
+      "DIM-049": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "EXIST-035": {
+        "total": 8,
+        "PASS": 8,
+        "FAIL": 0
+      },
+      "AREA-002": {
+        "total": 2,
+        "PASS": 2,
+        "FAIL": 0
+      },
+      "EXIST-095": {
+        "total": 4,
         "PASS": 4,
-        "FAIL": 2
+        "FAIL": 0
+      },
+      "EXIST-033": {
+        "total": 4,
+        "PASS": 4,
+        "FAIL": 0
+      },
+      "EXIST-034": {
+        "total": 4,
+        "PASS": 4,
+        "FAIL": 0
+      },
+      "EXIST-062": {
+        "total": 4,
+        "PASS": 4,
+        "FAIL": 0
+      },
+      "DIM-001": {
+        "total": 5,
+        "PASS": 5,
+        "FAIL": 0
+      },
+      "DIM-020": {
+        "total": 5,
+        "PASS": 5,
+        "FAIL": 0
+      },
+      "DIM-025": {
+        "total": 5,
+        "PASS": 5,
+        "FAIL": 0
+      },
+      "DIM-026": {
+        "total": 5,
+        "PASS": 5,
+        "FAIL": 0
+      },
+      "AREA-008": {
+        "total": 7,
+        "PASS": 7,
+        "FAIL": 0
       }
     },
-    "total_findings": 15846
+    "total_findings": 15305
   },
   {
     "file": "东莞通-设备-外部参照（不打印）.dxf",

@@ -2228,14 +2228,15 @@ DIST-005/008 清零）。
 | severity | 数量 | 来源 |
 |---|---|---|
 | low | 69 | villa/multiple-stadion/东莞通/大型厂等 EXIST scope_hints |
-| critical | 9 | `drawing-52.dxf` 旧版 5 条 + `drawing-52_corridor_fix_v5.dxf` 3 条（预存 bug）+ `synth_control_room_violation` 1 条 |
-| major | 15 | `drawing-52.dxf` 旧版 8 条 + `drawing-52_corridor_fix_v5.dxf` 5 条（预存 bug）+ `synth_control_room_violation` 1 条 + `synth_generator_room_violation` 1 条 |
+| critical | 9 | `drawing-52.dxf` 旧版 5 条 + v5 预存 EVAC 16 条（含已修复 DIM×3）+ `synth_control_room_violation` 1 条 |
+| major | 15 | `drawing-52.dxf` 旧版 8 条 + v5 预存 EVAC/其他 10 条（含已修复 DIM×5）+ `synth_control_room_violation` 1 条 + `synth_generator_room_violation` 1 条 |
 | minor | 3 | — |
 
-**注意**：v5 的 8 条 findings（critical×3 + major×5）是预存的规则误报——
-`ROOM_581`（739mm）和 `ROOM_633`（782mm）均为实际楼梯间，但 classifier 未将其识别为 stair 类型，
-导致 DIM-020/DIM-025/DIM-026（target 含 stair）通过某种匹配路径命中 room 实体。此问题与 corridor fix 无关，
-需单独修复匹配逻辑或补充 subtype 识别。**非本次 EMA3 提升任务引入的回归**。
+**注意**：v5 的 8 条 critical+major（critical×3 + major×5）是预存规则误报——
+`ROOM_581`（739mm）和 `ROOM_633`（782mm）因相邻 TEXT 标注被推断为 `subtype=staircase`，
+DIM-001/DIM-020/DIM-025/DIM-026 通过 subtype 路径错误命中。此问题已在 HEAD `be0780a+` 中修复
+（T5-PREEX subtype 守卫），fix 后 v5 DIM crit+major = **0**。剩余 16 条 critical 均为 EVAC-002/003/004
+（疏散路径相关，属独立预存问题）。详见 §21.12。
 
 drawing-52 旧版（`drawing-52.dxf`）仍作为历史参考样本保留在基线中，其 13 条 critical/major
 反映的是原始走廊净宽整改前的设计缺陷，已由 `_corridor_fix_v5` 版本修正。
@@ -2317,7 +2318,7 @@ drawing-52 旧版（`drawing-52.dxf`）仍作为历史参考样本保留在基�
 配套改动：
 - [`.gitignore`](file:///d:/OpenClawData/BAA/.gitignore)：新增 `data/drawings/real/_backup_old_variants/` 排除规则
 - [`scripts/fp_rate_audit.py`](file:///d:/OpenClawData/BAA/scripts/fp_rate_audit.py#L61-L73)：`_drawings()` 过滤含 `_backup_old_variants` 的路径，确保归档文件不参与基线统计与 dedup 竞争
-- 审计有效图纸从 56 → 55 张，findings 去重后从 84 → **96**（含 v5 pre-existing bug 8条 + drawing-52 旧版 13条），critical 7→**9**，major 7→**15**
+- 审计有效图纸从 56 → 55 张，findings 去重后从 84 → **96**（含 v5 pre-existing bug 8条 + drawing-52 旧版 13条），critical 7→**9**，major 7→**15**；T5-PREEX 修复后 v5 DIM 维规 findings 清零（见 §21.12）
 
 ---
 
@@ -2448,3 +2449,35 @@ if 400 <= length + 1 < 2000 and real_se < 50:
 | pytest 全量 | 3195 | 3198 | **3205** | 无 regression |
 
 **结论**：T5 已触及 layer="0" 单层图纸的分类极限。`other` 主体的 12,042 条 LINE<500mm（avg 138mm）全在同一图层、无任何语义线索，继续下调阈值会引入显著误报风险。**stair≥6 目标需要更高级的拓扑分析（平行线群聚类检测阶梯形楼梯），属于独立新特性**。建议将 T5 标记为「已完成但有已知局限」，后续若需求变更再追加。
+
+---
+
+### 21.12 T5-PREEX · subtype 守卫修复（2026-11-19）
+
+**问题**：drawing-52_corridor_fix_v5.dxf 中 `ROOM_581`（739mm×2470mm, area=1.82㎡）和
+`ROOM_633`（782mm×2630mm, area=2.06㎡）被 classifier 识别为 `type=room`（aspect_ratio≈3.3 < corridor 阈值 4），
+但被 room_type_infer.py 通过相邻 TEXT 标注推断出 `subtype=staircase`。DIM-001/DIM-020/DIM-025/DIM-026
+通过 matches() 的 subtype 路径（L356-358）错误匹配了这些 room 实体，产生 3 critical + 5 major。
+
+**根因**：`matches()` 规则 L356-358 允许 subtype 匹配 req_types，但对 `etype=room` 实体未做额外合理性检查。
+真正的楼梯间会被 classifier 识别为 `type=stair` 或 `type=corridor`，其宽度来自 bbox 投影（stair_bbox_long_edge / stair_bbox_span）。
+而 ROOM_581/633 的宽度来自 bbox 短边（非 CAD 标注），不应参与 stair-width 判定。
+
+**修复（`atomic_functions.py`）**：
+- **DIM-001**（L728-737）：若 `etype == "room"` 且 `subtype ∈ {"staircase", "stair"}` → `return None`
+- **DIM-020/025/026**（L1249-1256）：同口径，`etype == "room"` 且 `subtype ∈ req_types` → `return None`
+
+**验证结果**：
+
+| 指标 | fix 前 | fix 后 | Δ |
+|---|---|---|---|
+| v5 DIM crit+major | 8 | **0** | −8 |
+| v5 EVAC critical（预存，无关） | 16 | 16 | — |
+| pytest 全量 | 3205 | **3207** | +2（新增测试） |
+
+**新增测试**：
+- `test_ta4_atomic_recompute.py::test_dim001_room_with_staircase_subtype_skipped`（2 用例）
+- `test_ta4_atomic_recompute.py::test_dim020_room_with_staircase_subtype_skipped`（1 用例）
+
+**状态**：**已实现**。v5 维度规 findings 全部清零，真实 stair 实体仍正常判定。
+剩余 16 条 EVAC critical（EVAC-002/003/004）属独立预存问题，需在后续批次单独处理。
