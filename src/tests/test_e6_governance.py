@@ -28,7 +28,7 @@ class MockPrimitive:
 
 
 class TestE6_T2_DoorThreshold:
-    """E6-T2: 门宽阈值从 700mm 降至 500mm。"""
+    """E6-T2: 门宽阈值从 700mm 降至 500mm；E6-T5-A: 再从 500mm 降至 400mm。"""
 
     def setup_method(self):
         from src.baa_engine.semantic_analyzer.main import SemanticAnalyzer
@@ -38,6 +38,9 @@ class TestE6_T2_DoorThreshold:
     @pytest.mark.parametrize(
         "length,expected",
         [
+            (400, "door"),   # E6-T5-A: 新下限，回收 400-499mm 窄门
+            (450, "door"),
+            (499, "door"),
             (500, "door"),
             (550, "door"),
             (699, "door"),
@@ -45,8 +48,8 @@ class TestE6_T2_DoorThreshold:
             (1998, "door"),  # length+1=1999 < 2000
         ],
     )
-    def test_door_threshold_500mm(self, length, expected):
-        """LINE [500, 2000)mm 且 nearly-hv → door（E6-T2 降低阈值）。"""
+    def test_door_threshold_400mm(self, length, expected):
+        """LINE [400, 2000)mm 且 nearly-hv → door（E6-T5-A 降低阈值至 400mm）。"""
         prim = MockPrimitive(
             "LINE",
             "0",
