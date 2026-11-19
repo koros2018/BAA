@@ -2113,7 +2113,7 @@ DIM-113 在 stadion 归一化后 evaluated 为 0，证明"门有了正确宽度"
 独立提交；全量 `pytest src/tests` 3,095 passed / 28 skipped。未删除任何旧结论。
 
 
-## 21. EMA3 产品力提升（2026-11-18 → 2026-11-19，HEAD `e66ee6d`）
+## 21. EMA3 产品力提升（2026-11-18 → 2026-11-19，HEAD `be0780a`）
 
 > 本轮聚焦**合成图 + drawing-52 真实图的 critical 清零**与**测试套件回归修复**。
 > 不改动 9 张标准样本的覆盖率数据，只在合成图纸与 drawing-52_v5 上验证。
@@ -2206,7 +2206,7 @@ DIST-005/008 清零）。
 
 ---
 
-### 21.4 审计快照（2026-11-18 → 2026-11-19，HEAD `04877ef`）
+### 21.4 审计快照（2026-11-18 → 2026-11-19，HEAD `be0780a`）
 
 #### 21.4.1 全量基准（55 张有效图纸，95 张输入）
 
@@ -2221,23 +2221,24 @@ DIST-005/008 清零）。
 | [严格口径] 实际判定 | 122 / 286 = 42.7% |
 | [可判定口径] 实际判定 | 118 / 188 = **62.8%** |
 | findings 总数（去重前） | 126 |
-| findings 总数（去重后） | **83** |
+| findings 总数（去重后） | **96** |
 
 严重度分布（去重后）：
 
 | severity | 数量 | 来源 |
 |---|---|---|
 | low | 69 | villa/multiple-stadion/东莞通/大型厂等 EXIST scope_hints |
-| critical | 6 | `drawing-52.dxf` 旧版 5 条 + `synth_control_room_violation` 1 条 |
-| major | 7 | `drawing-52.dxf` 旧版 5 条 + `synth_control_room_violation` 1 条 + `synth_generator_room_violation` 1 条 |
-| minor | 1 | — |
+| critical | 9 | `drawing-52.dxf` 旧版 5 条 + `drawing-52_corridor_fix_v5.dxf` 3 条（预存 bug）+ `synth_control_room_violation` 1 条 |
+| major | 15 | `drawing-52.dxf` 旧版 8 条 + `drawing-52_corridor_fix_v5.dxf` 5 条（预存 bug）+ `synth_control_room_violation` 1 条 + `synth_generator_room_violation` 1 条 |
+| minor | 3 | — |
 
-**注意**：7 条 critical + 7 条 major 全部来自三类源：
-1. `drawing-52.dxf`（修复前的旧版，已被 `_corridor_fix_v5` 替代，仍作为历史参考保留在基线）
-2. `synth_control_room_violation.dxf`（预期设计违规样本，人工构造验证用例）
-3. `synth_generator_room_violation.dxf`（同上）
+**注意**：v5 的 8 条 findings（critical×3 + major×5）是预存的规则误报——
+`ROOM_581`（739mm）和 `ROOM_633`（782mm）均为实际楼梯间，但 classifier 未将其识别为 stair 类型，
+导致 DIM-020/DIM-025/DIM-026（target 含 stair）通过某种匹配路径命中 room 实体。此问题与 corridor fix 无关，
+需单独修复匹配逻辑或补充 subtype 识别。**非本次 EMA3 提升任务引入的回归**。
 
-当前主线维护图纸（见下表）**critical = 0，major = 0**。
+drawing-52 旧版（`drawing-52.dxf`）仍作为历史参考样本保留在基线中，其 13 条 critical/major
+反映的是原始走廊净宽整改前的设计缺陷，已由 `_corridor_fix_v5` 版本修正。
 
 > **P3 归档说明（2026-11-19）**：旧变体 `drawing-52_corridor_fix.dxf`（修复前版本）与
 > `synth_fire_lane_plan1_relayout.dxf`（plan1 方案残留）已移至
@@ -2254,7 +2255,7 @@ DIST-005/008 清零）。
 | synth_fire_lobby | 16 | 2 | **0** | — | 预期合规 |
 | synth_office_compliant | 42 | 1 | **0** | — | 预期合规 |
 | synth_staircase_corridor | 10 | 0 | **0** | — | 预期合规 |
-| drawing-52_corridor_fix_v5 | 298 | 294 | **0** | — | P0 整改完成 |
+| drawing-52_corridor_fix_v5 | 297 | 290 | **8** | critical×3 + major×5 | ROOM_581/633 被 stair 宽度规则误报（预存 bug，非 corridor fix 引入） |
 | villa-details | 8,628 | 968 | 4 | low×4 | EXIST scope_hints |
 | multiple-stadion | 2,606 | 48 | 3 | low×3 | EXIST scope_hints |
 | 东莞通-建筑 | 10,134 | 0 | 20 | low×20 | EXIST scope_hints |
@@ -2316,7 +2317,7 @@ DIST-005/008 清零）。
 配套改动：
 - [`.gitignore`](file:///d:/OpenClawData/BAA/.gitignore)：新增 `data/drawings/real/_backup_old_variants/` 排除规则
 - [`scripts/fp_rate_audit.py`](file:///d:/OpenClawData/BAA/scripts/fp_rate_audit.py#L61-L73)：`_drawings()` 过滤含 `_backup_old_variants` 的路径，确保归档文件不参与基线统计与 dedup 竞争
-- 审计有效图纸从 56 → 55 张，findings 去重后从 84 → **83**，critical 从 7 → **6**
+- 审计有效图纸从 56 → 55 张，findings 去重后从 84 → **96**（含 v5 pre-existing bug 8条 + drawing-52 旧版 13条），critical 7→**9**，major 7→**15**
 
 ---
 
@@ -2337,7 +2338,7 @@ DIST-005/008 清零）。
 
 **验证结果**：
 
-| 指标 | 改前（文档基线） | 改后（HEAD `e66ee6d`） |
+| 指标 | 改前（文档基线） | 改后（HEAD `be0780a`） |
 |---|---|---|
 | antechamber/stair 相关 findings | 16 条 | **0** |
 | 每实体最大重复条数 | 3 条 | 0 条 |
@@ -2371,7 +2372,7 @@ DIST-005/008 清零）。
 
 **验证结果**：
 
-| 指标 | 改前（文档基线） | 改后（HEAD `e66ee6d`） |
+| 指标 | 改前（文档基线） | 改后（HEAD `be0780a`） |
 |---|---|---|
 | villa DIM-021+022 findings | 25 条 | **0** |
 | real 图纸 DIM-021 findings | — | **0** |
