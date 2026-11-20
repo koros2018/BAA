@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `f5f17f4`（P-A Phase 3 P-A2 消防水系统样本扩充）
+> 生成时间：2026-11-19 ｜ HEAD `b3c5fb9`（P-A Phase 3 DIM-035~037/COUNT-007 修复）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -211,6 +211,7 @@
 ## 五、提交记录（本轮）
 
 ```
+b3c5fb9 feat(P-A phase3-DIM): DIM-035~037 容量水位判定 + COUNT-007 水泵数量判定——注入 effective_volume_m3/pump count，synth_fire_water.dxf 14条测试通过；全量3347 passed
 f5f17f4 feat(P-A phase3-P-A2): 消防水系统合成图纸synth_fire_water.dxf + 9条端到端测试——water_tank/siamese_connection/water_reservoir 正确识别，EXIST-008/014/COUNT-006 applicable；drawing-52 v5 无回归
 f13b55a fix(classify): ACCESSIBLE_DOOR/WHEELCHAIR 实体识别修复——最长匹配优先+几何守卫，消除子串误判，全量3333 passed
 ece40e8 feat(P-A phase3): 无障碍合成图纸解析验证——synth_a11y_floorplan.dxf 生成+9条端到端测试，ramp/tactile_guide 正确识别，drawing-52 v5 无回归
@@ -226,4 +227,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `f5f17f4`（post-P-A Phase3 P-A2 fire-water synth + DIM-035~037/COUNT-007 修复）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `b3c5fb9`（post-P-A Phase3 P-A2 fire-water synth + DIM-035~037/COUNT-007 修复）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
