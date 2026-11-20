@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `6c4a5e7`（P-C Phase 7 无障碍楼梯/酒店客房新实体）
+> 生成时间：2026-11-19 ｜ HEAD `fc2a647`（P-C Phase 7 无障碍楼梯/酒店客房新实体）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -287,7 +287,7 @@
 b8a05d5 feat(P-B phase5): smoke_sensor/light_alarm/alarm_device/sounder 图层关键词补全——SOUNDER=SHORT_LAYER_RULES+CORE防御; synth_detector.dxf 13层扩展, Phase 5 规则(EXIST-103/DIST-029/031) applicable 验证通过; 全量3376 passed
 dc3fa14 test(PC-phase2): 无障碍设施合成样本扩充——ELEVATOR/TOILET/PARKING/HANDRAIL/EMERGENCY_CALL/SIDEWALK 六图层；ACCESS-006/COUNT-008/EXIST-028/EXIST-036 applicable 验证通过；全量3395 passed
 4aaec76 test(PC-phase5): 无障碍新实体 LANDING/CURB_RAMP/ACCESSIBLE_SIGN——新增休息平台/缘石坡道/标识图层，激活ACCESS-013/ACCESS-018/EXIST-029；全量3414 passed
-6c4a5e7 test(PC-phase7): 无障碍新实体 STAIRCASE/HOTEL_ROOM——扩充至18图层，激活ACCESS-014/015/016规则；HOTEL_ROOM→hotel_room子串优先级修复；drawing-52 v5无Phase 7误报；全量3427 passed
+fc2a647 test(PC-phase7): 无障碍新实体 STAIRCASE/HOTEL_ROOM——扩充至18图层，激活ACCESS-014/015/016规则；HOTEL_ROOM→hotel_room子串优先级修复；drawing-52 v5无Phase 7误报；全量3427 passed
 4a92fc7 test(PC-phase3): 无障碍新实体识别 ACCESSIBLE_PATH/TACTILE_PAVING/ACCESSIBLE_ROOM——合成图纸扩充至13图层，激活ACCESS-004/ACCESS-011/AREA-008规则；drawing-52 v5无Phase 3误报；全量3402 passed
 27fefb8 test(PC-phase1): unsupported_2d 移出可判定分母集成测试——DIST-001/DIM-015/DIM-056/DIM-094/illuminance 全类 exclusion 验证；synth_detector.dxf 无 critical/major；全量3383 passed
 2253bf9 feat(P-B phase4): LSD/HSD/FAS/SPEAKER/VENT 图层关键词扩展——LSD→detector HSD→heat_detector FAS→detector SPEAKER→emergency_broadcast VENT→vent；synth_detector.dxf 20条测试通过，全量3369 passed
@@ -309,4 +309,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `6c4a5e7`（P-C Phase 7 STAIRCASE/HOTEL_ROOM 新实体）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `fc2a647`（P-C Phase 7 STAIRCASE/HOTEL_ROOM 新实体）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
