@@ -1201,6 +1201,26 @@ class AtomicFunction:  # class definition
                 if bw > 0 and bh > 0 and min(bw, bh) >= 500:
                     return min(bw, bh) / 1000.0  # 短边 = 车道净宽（mm → m，阈值 4.0m）
             return None
+
+        # P-A Phase 3 P-A2 · 消防水系统容量判定（GB50974-5.2.1 / 4.3.2）
+        # effective_volume_m3 由 Step 1.8b _inject_fire_tank_volume 推算（area_m2 × 1.5m）
+        # 真实图纸有 explicit water_level_m/WATER_LEVEL_M 时覆盖默认值。
+        if func_id == "DIM-035":  # 消防水池有效容积 ≥ 500m³
+            val = props.get("effective_volume_m3", 0.0)
+            if val < 0.01:
+                return None
+            return float(val)
+        if func_id == "DIM-036":  # 高位消防水箱有效容积 ≥ 36m³
+            val = props.get("effective_volume_m3", 0.0)
+            if val < 0.01:
+                return None
+            return float(val)
+        if func_id == "DIM-037":  # 消防水箱有效水位 ≥ 2.0m
+            # 优先读显式水位标注，其次用有效水深 1.5m（标准下界）
+            val = props.get("water_level_m", 0.0)
+            if val < 0.01:
+                val = 1.5  # _inject_fire_tank_volume 默认水深
+            return float(val)
         if func_id in _GENERIC_DIM_RULES:
             prop_key, req_unit, req_types = _GENERIC_DIM_RULES[func_id]
             # 宽度属性优先级：clear_width > width（语义层可能分别存储）

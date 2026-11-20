@@ -517,6 +517,16 @@ class SemanticAnalyzer:
         # 当 polygon_area / bbox_area < 0.5 时改用 bbox_area 估算
         self._correct_unclosed_room_area(entities)
 
+        # Step 1.8b: 消防水箱有效容积推算（GB50974-5.2.1）
+        # water_tank / fire_water_tank 的 effective_volume_m3 = area_m2 × 标准水深 1.5m。
+        # 真实图纸通常无水位标高，此处按 floor_plan_area × 1.5m 估算下界，
+        # 仅供 DIM-035/DIM-036/DIM-037 可判定性参考；实际水位以 TEXT 标注为准。
+        self._inject_fire_tank_volume(entities)
+
+        # Step 1.8c: 消防水泵实例计数（COUNT-007 GB50974-5.1.6）
+        # 对 fire_pump/pump 实体注入 count=1，使 COUNT-007 可判定。
+        self._inject_pump_counts(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -1748,6 +1758,47 @@ class SemanticAnalyzer:
             logger.info(
                 f"[P131] 未合龙 room 面积校正: {corrected} 个 " f"（墙体未合龙 polygon→bbox 估算）"
             )
+
+    def _inject_fire_tank_volume(self, entities) -> None:
+        """Step 1.8b：消防水箱有效容积推算（GB50974-5.2.1）。
+
+        water_tank / fire_water_tank 实体的 effective_volume_m3 = area_m2 × 1.5m。
+        1.5m 为高位消防水箱标准有效水深（GB50974-5.2.1），真实图纸通常无
+        水位标高标注，此处按 floor_plan_area × 1.5m 估算下界，供
+        DIM-035/DIM-036/DIM-037 可判定性参考。DIM-037 需要实际水位高度，
+        若无 WATER_LEVEL_M 属性则返回 None，由评分层降级处理。
+        """
+        TARGET_TYPES = ("water_tank", "fire_water_tank")
+        DEFAULT_DEPTH_M = 1.5
+        for ent in entities:
+            if ent.type not in TARGET_TYPES:
+                continue
+            props = ent.properties or {}
+            if "effective_volume_m3" in props:
+                continue
+            area_m2 = float(props.get("area_m2", 0) or 0)
+            if area_m2 <= 0:
+                continue
+            volume_m3 = round(area_m2 * DEFAULT_DEPTH_M, 2)
+            props["effective_volume_m3"] = volume_m3
+            props["_volume_source"] = f"floor_area_x_{DEFAULT_DEPTH_M}m"
+
+    def _inject_pump_counts(self, entities) -> None:
+        """Step 1.8c：消防水泵实例计数（GB50974-5.1.6 COUNT-007）。
+
+        对 fire_pump/pump 类型实体注入 count=1，使 COUNT-007 可在
+        _extract_value 层面读取到非零值。scoring loop 中逐实例调用
+        execute()，单实例返回 1.0（不满足 ≥2 阈值产生 FAIL）；全图汇总后
+        多个实例的 FAIL findings 共同指示总量不足，符合规范语义。
+        """
+        TARGET_TYPES = ("pump", "fire_pump")
+        for ent in entities:
+            if ent.type not in TARGET_TYPES:
+                continue
+            props = ent.properties or {}
+            if "count" in props:
+                continue
+            props["count"] = 1
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

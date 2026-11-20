@@ -4,7 +4,9 @@
   - synth_fire_water.dxf 解析后 water_tank ≥ 1、siamese_connection ≥ 1
   - drawing-52 v5 不产生 water_tank/siamese_connection false positive
   - EXIST-008/014 (water_tank)、COUNT-006 (siamese_connection) applicable ≥ 1
-  - 全量 pytest ≥ 3333 passed
+  - DIM-035/036/037 (water_tank) 可判定，effective_volume_m3 属性存在
+  - COUNT-007 (fire_pump/pump) applicable ≥ 1
+  - 全量 pytest ≥ 3342 passed
 """
 import os
 import sys
@@ -62,6 +64,11 @@ class TestSynthFireWaterEntityRecognition:
         """SIAMESE_CONNECTION 层 CIRCLE → type=siamese_connection（通过图层规则 CORE 映射识别）。"""
         conn = [e for e in parsed if e.get("type") == "siamese_connection"]
         assert len(conn) >= 1, f"缺少 siamese_connection 实体，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_fire_pump_entity_exists(self, parsed):
+        """FIRE_PUMP 层 TEXT='消防泵' → type=fire_pump（TEXT classifier 识别）。"""
+        pumps = [e for e in parsed if e.get("type") == "fire_pump"]
+        assert len(pumps) >= 1, f"缺少 fire_pump 实体，当前 types={set(e.get('type') for e in parsed)}"
 
     def test_no_false_positive_stairs_in_synth(self, parsed):
         """合成图中不应出现 stair 类假阳性。"""
@@ -138,3 +145,70 @@ class TestFireWaterRulesApplicable:
         func = FuncRegistry().get("COUNT-006")
         matched = sum(1 for e in sc if func.matches(e))
         assert matched >= 1, "COUNT-006 应在 siamese_connection 实体上命中"
+
+    def test_dim036_applicable_on_water_tank(self, parser, analyzer):
+        """DIM-036（高位消防水箱有效容积≥36m³）在 water_tank 实体上 applicable。"""
+        path = SYNTH_DIR / "synth_fire_water.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "dim036_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        tanks = [e for e in entities if e.get("type") == "water_tank"]
+        assert len(tanks) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("DIM-036")
+        matched = sum(1 for e in tanks if func.matches(e))
+        assert matched >= 1, "DIM-036 应在 water_tank 实体上命中"
+        # effective_volume_m3 已由 Step 1.8b _inject_fire_tank_volume 推算
+        vol = tanks[0].get("properties", {}).get("effective_volume_m3")
+        assert vol is not None and vol > 0, f"water_tank 缺少 effective_volume_m3，actual={vol}"
+
+    def test_dim035_applicable_on_water_tank(self, parser, analyzer):
+        """DIM-035（消防水池有效容积≥500m³）在 water_tank 实体上 applicable。"""
+        path = SYNTH_DIR / "synth_fire_water.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "dim035_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        tanks = [e for e in entities if e.get("type") == "water_tank"]
+        assert len(tanks) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("DIM-035")
+        matched = sum(1 for e in tanks if func.matches(e))
+        assert matched >= 1, "DIM-035 应在 water_tank 实体上命中"
+
+    def test_dim037_applicable_on_water_tank(self, parser, analyzer):
+        """DIM-037（消防水箱有效水位≥2.0m）在 water_tank 实体上 applicable。"""
+        path = SYNTH_DIR / "synth_fire_water.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "dim037_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        tanks = [e for e in entities if e.get("type") == "water_tank"]
+        assert len(tanks) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("DIM-037")
+        matched = sum(1 for e in tanks if func.matches(e))
+        assert matched >= 1, "DIM-037 应在 water_tank 实体上命中"
+
+    def test_count007_applicable_on_pump(self, parser, analyzer):
+        """COUNT-007（消防水泵数量≥2台）在 fire_pump/pump 实体上 applicable。"""
+        path = SYNTH_DIR / "synth_fire_water.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "count007_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        pumps = [e for e in entities if e.get("type") in ("fire_pump", "pump")]
+        assert len(pumps) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("COUNT-007")
+        matched = sum(1 for e in pumps if func.matches(e))
+        assert matched >= 1, "COUNT-007 应在 fire_pump/pump 实体上命中"
+        # count 属性已由 Step 1.8c _inject_pump_counts 注入
+        cnt = pumps[0].get("properties", {}).get("count")
+        assert cnt is not None and cnt > 0, f"pump 缺少 count 属性，actual={cnt}"
+
