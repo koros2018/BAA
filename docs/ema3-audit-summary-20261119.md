@@ -182,18 +182,26 @@
 - **验收**：新测试 58 条全部通过；全量 pytest 3290 passed 零回归；drawing-52 v5 findings = 0 ✅；villa-details DIM-033/034 FAIL 清零 ✅
 - **工作量**：1 人日
 
-### P-A · 下一阶段：样本集扩充与 classifier 扩展（规划中）
-- P-A（样本集扩充）和 P-B（classifier 扩展）按 [专项扩充方案](../docs/ema3-unreachable-rules-expansion-plan.md) 推进。
+### P-A · Phase 2：无障碍设施图层关键词扩充（✅ 已完成）
+- **背景**：8 条 ACCESS/DIM 类规则全为 unreachable — CLASSIFIER GAP，根源在于 `_layer_rules_core.py` 缺少 ramp/accessible_door/tactile_guide/wheelchair_space 图层词映射。
+- **变更内容**：`_layer_rules_core.py` 新增 8 组 LAYER_RULES 条目；`test_pa_phase2_accessibility.py` 新增 31 条单元测试。
+- **效果**：新实体类型识别通道已建立，下一阶段引入含无障碍设施的 DXF 样本后即可激活对应规则执行。
+- **验收**：新测试 31 条全部通过；全量 pytest 3321 passed 零回归
+- **工作量**：0.5 人日
+
+### P-B · classifier 扩展（规划中）
+- detector/vent/sprinkler 等子类型识别（合成数据兜底）——待下一批次引入对应图纸样本后推进
 
 ---
 
 ## 五、提交记录（本轮）
 
 ```
+f13b731 feat(P-A phase2): 无障碍设施图层关键词扩充——8组新映射激活ACCESS/DIM规则可达通道
+a426550 docs(P7): 更新 ema3-audit-summary — P6 villa-door-width 修复闭环，villa-details DIM-033/034 FAIL 清零
 661b507 feat(P6): villa-details 门宽误报专项修复 — classify/evacuation/atomic 三层守卫
 7943ba0 feat(phase1): unsupported_2d 从执行链与分母中一并剔除——适用规则286→190，可判定口径60.6%（P6）
-a6e4800 feat(p4): 覆盖盲区分析——新增 handrail/railing/stair_handrail/guardrail 别名组 + 文档更新
-aaf2e9a feat(p3): stair 识别增强——CIRCLE center 提取 + 国际语言图层关键词（MERDVDEN/ESCALERA/ESCALINATA）
+f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py + 集成到 main.py
 6a73078 docs: P2 drawing-52 旧版归档——有效图纸54张，findings去重后72条(crit=1/maj=2)
 190150a docs: EMA3 最终审计修正——v5 EVAC findings=0，drawing-52旧版5条保留；提交最终报告
 3c62679 docs: EMA3 产品力提升最终审计报告（2026-11-19）
