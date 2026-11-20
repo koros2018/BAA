@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3376 passed / 28 skipped** |
+| pytest | 3195 passed | **3383 passed / 29 skipped** |
 
 ---
 
@@ -212,12 +212,24 @@
 - **验收**：全量 pytest **3376 passed**，零回归
 - **工作量**：0.25 人日
 
+### P-C · Phase 1：unsupported_2d 移出可判定分母——集成验证测试（✅ 已完成）
+- **背景**：P6·Phase 1（commit `7943ba0`）已在 `review_routes.py` 完成代码实现，unsupported_2d 规则在 execution chain 和 applicable denominator 中一并排除。本轮补充端到端集成测试，确保该行为稳定。
+- **变更内容**：新增 `test_p_c_phase1_unsupported.py`（8 条测试），覆盖：
+  - `DIST-001`（path_topology，unsupported）不进入 applicable/evaluated count
+  - `room+door` 混合实体通过 `_UNSUPPORTED_2D` 过滤后仅 supported 规则计入
+  - `illuminance` 类别（LIGHT-002~011）全部从 applicable 分母剔除
+  - `synth_detector.dxf` 解析验证无 critical/major false positive
+- **验收**：全量 pytest **3383 passed / 29 skipped**，零回归
+- **工作量**：0.25 人日
+
 ---
 
 ## 五、提交记录（本轮）
 
 ```
 b8a05d5 feat(P-B phase5): smoke_sensor/light_alarm/alarm_device/sounder 图层关键词补全——SOUNDER=SHORT_LAYER_RULES+CORE防御; synth_detector.dxf 13层扩展, Phase 5 规则(EXIST-103/DIST-029/031) applicable 验证通过; 全量3376 passed
+b8cdeba4 docs: 更新 ema3-audit-summary — HEAD hash b8a05d5（P-B Phase 5 smoke_sensor/light_alarm/alarm_device/sounder）
+d7e4f63 test(PC-phase1): unsupported_2d 移出可判定分母集成测试——DIST-001/DIM-015/DIM-056/DIM-094/illuminance 全类 exclusion 验证；synth_detector.dxf 无 critical/major；全量3383 passed
 2253bf9 feat(P-B phase4): LSD/HSD/FAS/SPEAKER/VENT 图层关键词扩展——LSD→detector HSD→heat_detector FAS→detector SPEAKER→emergency_broadcast VENT→vent；synth_detector.dxf 20条测试通过，全量3369 passed
 0946d9c feat(P-B): 探测器图层关键词扩展——SD→smoke_detector/温感→heat_detector/热探测→heat_detector，synth_detector.dxf + 12条测试通过，全量3361 passed
 b3c5fb9 feat(P-A phase3-DIM): DIM-035~037 容量水位判定 + COUNT-007 水泵数量判定——注入 effective_volume_m3/pump count，synth_fire_water.dxf 14条测试通过；全量3347 passed
