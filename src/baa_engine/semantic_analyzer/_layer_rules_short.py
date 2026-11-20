@@ -55,6 +55,7 @@ SHORT_LAYER_RULES = {
     "正压送风": "smoke_exhaust",  # 正压送风
     "FAN": "equipment",  # 风机英文
     "疏散指示灯": "exit_sign",  # 疏散指示灯
+    "SIGN": "sign",  # 标识牌（全词匹配，防 SSIGN 等误命中）
     # ── P70 Final Batch: 62 low-frequency gaps (all 1 ref) ──
     "ACCESS_ROAD": "access_road",  # 接入道路
     "ALARM_PANEL": "alarm_panel",  # 报警面板

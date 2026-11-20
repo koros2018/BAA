@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `4a92fc7`（P-C Phase 3 无障碍新实体 ACCESSIBLE_PATH/TACTILE_PAVING/ACCESSIBLE_ROOM）
+> 生成时间：2026-11-19 ｜ HEAD `9f9c3a1`（P-C Phase 5 无障碍休息平台/缘石坡道/标识新实体）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3407 passed / 29 skipped** |
+| pytest | 3195 passed | **3414 passed / 29 skipped** |
 
 ---
 
@@ -243,6 +243,18 @@
 - **验收**：全量 pytest **3407 passed / 29 skipped**，零回归；drawing-52 v5 无 wheelchair_space false positive。
 - **工作量**：0.25 人日
 
+### P-C · Phase 5：无障碍新实体识别——LANDING/CURB_RAMP/ACCESSIBLE_SIGN（✅ 已完成）
+- **背景**：Phase 4 完成后，ACCESS-013（休息平台深度）、ACCESS-018（缘石坡道宽度）、EXIST-029（无障碍标识设置）仍无合成样本覆盖。
+- **变更内容**：
+  - `_layer_rules_p70_tail.py` 新增 `LANDING→landing`、`PLATFORM→platform`（中文"休息平台"也映射至 landing）
+  - `_layer_rules_short.py` 新增 `SIGN→sign`（全词匹配防误命中）
+  - 扩展 `scripts/gen_synth_a11y.py`：synth_a11y_floorplan.dxf 扩充至 16 种实体图层（新增 LANDING 1500×1500mm 休息平台、CURB_RAMP 5000×1800mm 缘石坡道、ACCESSIBLE_SIGN CIRCLE r=100mm 标志符号）
+  - 扩展 `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase5EntityRecognition`（4 条）+ `TestPhase5RulesApplicable`（3 条），共 7 条测试。
+  - 验证规则：ACCESS-013（通过 `_test_value=2.0` 注入深度）、ACCESS-018（通过 `_test_value=1.5` 注入宽度）、EXIST-029（accessible_sign 实体存在即 PASS）。
+- **效果**：landing / curb_ramp / accessible_sign 三类新实体在合成图上均正确识别；对应三条规则 applicable ≥ 1；drawing-52 v5 无 Phase 5 误报。
+- **验收**：全量 pytest **3414 passed / 29 skipped**，零回归。
+- **工作量**：0.25 人日
+
 ---
 
 ```
@@ -269,4 +281,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `5592130`（P-C Phase 4 ACCESS-009/EXIST-066 规则激活）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `9f9c3a1`（P-C Phase 5 LANDING/CURB_RAMP/ACCESSIBLE_SIGN 新实体）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*

@@ -148,6 +148,9 @@ LAYER_RULES_P70_TAIL = {
     "无障碍设施": "accessible_facility",
     "WHEELCHAIR_SPACE": "wheelchair_space",  # 轮椅空间
     "轮椅空间": "wheelchair_space",
+    "LANDING": "landing",  # 坡道休息平台
+    "休息平台": "landing",
+    "PLATFORM": "platform",  # 平台（休息区）
     "EMERGENCY_EXIT": "emergency_exit",  # 紧急出口
     "紧急出口": "emergency_exit",
     "EVACUATION_ROUTE": "evacuation_route",  # 疏散路线

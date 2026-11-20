@@ -17,12 +17,18 @@
     - ACCESSIBLE_PATH → type=accessible_path （LWPOLYLINE 通道，激活 ACCESS-004）
     - TACTILE_PAVING  → type=tactile_paving  （LWPOLYLINE 宽≥0.3m，激活 ACCESS-011）
     - ACCESSIBLE_ROOM → type=accessible_room （LWPOLYLINE ≥ 3×3m，激活 AREA-008）
+  Row 4（Phase 5，新增）：
+    - LANDING         → type=landing          （休息平台 LWPOLYLINE 1500×1500mm，激活 ACCESS-013）
+    - CURB_RAMP       → type=curb_ramp        （缘石坡道 LWPOLYLINE 5000×1800mm，激活 ACCESS-018）
+    - ACCESSIBLE_SIGN → type=accessible_sign  （CIRCLE r=100mm 标志符号，激活 EXIST-029）
 
 验收标准：
   Phase 3（已有）：ramp ≥ 1、accessible_door ≥ 1、tactile_guide ≥ 1、wheelchair_space ≥ 1。
   Phase 2：accessible_elevator ≥ 1、accessible_toilet ≥ 1、parking_space ≥ 1、
            handrail ≥ 1、emergency_call ≥ 1、sidewalk ≥ 1。
   Phase 3（新增）：accessible_path ≥ 1、tactile_paving ≥ 1、accessible_room ≥ 1。
+  Phase 4：wheelchair_space diameter 属性存在且 ≥ 1000mm；accessible_toilet ≥ 1。
+  Phase 5：landing ≥ 1、curb_ramp ≥ 1、accessible_sign ≥ 1。
   drawing-52 v5 不产生 ramp/tactile_guide false positive。
 """
 import sys
@@ -46,6 +52,7 @@ def _make_synth_a11y(path: Path) -> None:
       Row 1（已有）：入口坡道、无障碍门、导盲砖、轮椅回转空间
       Row 2（Phase 2 新增）：无障碍电梯、无障碍卫生间、无障碍车位、扶手、紧急呼叫按钮、人行道
       Row 3（Phase 3 新增）：无障碍通道(ACCESSIBLE_PATH)、盲道砖(TACTILE_PAVING)、无障碍房间(ACCESSIBLE_ROOM)
+      Row 4（Phase 5 新增）：休息平台(LANDING)、缘石坡道(CURB_RAMP)、无障碍标识(ACCESSIBLE_SIGN)
     """
     doc = ezdxf.new("R2010")
     msp = doc.modelspace()
@@ -139,6 +146,27 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("无障碍房间", height=300, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (23000, 5800)
 
+    # ── Row 4：Phase 5 新增实体 ──────────────────────────────────────
+    # 1. LANDING → landing（休息平台 LWPOLYLINE，深度 1500mm）
+    #    用于激活 ACCESS-013（休息平台深度 ≥ 1.5m）
+    land_pts = [(6000, 6500), (7500, 6500), (7500, 8000), (6000, 8000)]
+    msp.add_lwpolyline(land_pts, close=True, dxfattribs={"layer": "LANDING"})
+    lbl = msp.add_text("休息平台", height=300, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (6300, 8200)
+
+    # 2. CURB_RAMP → curb_ramp（缘石坡道 LWPOLYLINE，宽度 1800mm）
+    #    用于激活 ACCESS-018（缘石坡道宽度 ≥ 1.2m）
+    curb_pts = [(8000, 6500), (13000, 6500), (13000, 8300), (8000, 8300)]
+    msp.add_lwpolyline(curb_pts, close=True, dxfattribs={"layer": "CURB_RAMP"})
+    lbl = msp.add_text("缘石坡道", height=300, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (9500, 8500)
+
+    # 3. ACCESSIBLE_SIGN → accessible_sign（CIRCLE r=100mm 标志符号）
+    #    用于激活 EXIST-029（应设无障碍标识）
+    msp.add_circle(center=(10000, 9000), radius=100, dxfattribs={"layer": "ACCESSIBLE_SIGN"})
+    lbl = msp.add_text("无障碍标志", height=250, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (9800, 9300)
+
     # ── 参考背景墙体（WALL 层，模拟真实场景不引入误报）────────────
     wall_pts = [
         (0, 0), (35000, 0), (35000, 10500), (0, 10500), (0, 0),
@@ -147,7 +175,7 @@ def _make_synth_a11y(path: Path) -> None:
 
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 13 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 16 种实体图层)")
 
 
 if __name__ == "__main__":
