@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `2253bf9`（P-B Phase 4 LSD/HSD/FAS/SPEAKER/VENT 扩展）
+> 生成时间：2026-11-19 ｜ HEAD `b8a05d5`（P-B Phase 5 smoke_sensor/light_alarm/alarm_device/sounder 扩展）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3369 passed / 28 skipped** |
+| pytest | 3195 passed | **3376 passed / 28 skipped** |
 
 ---
 
@@ -60,7 +60,7 @@
 
 ---
 
-## 三、最终审计基线（HEAD `e87a204`）
+## 三、最终审计基线（HEAD `b8a05d5`）
 
 ### 3.1 样本构成
 
@@ -207,8 +207,9 @@
 ### P-B · Classifier 实体识别能力扩展（✅ 已完成）
 - **Phase 3**（0946d9c）：探测器图层关键词扩展。`_layer_rules_short.py` `"SD": "other"` → `"smoke_detector"`；`_layer_rules_struct.py` `"温感": "smoke_detector"` → `"heat_detector"`（修正 p74 正确映射被覆盖的 bug）；`classify.py` TEXT classifier 新增 "热"/"THERMAL" → heat_detector 分支。新增 `synth_detector.dxf` + `test_pb_phase3_detector.py`（12 条测试）。
 - **Phase 4**（本轮）：进一步扩展 LSD/HSD/FAS/SPEAKER/VENT 五类关键词：`LAYER_RULES_CORE` 新增 LSD→detector、HSD→heat_detector、FAS→detector、VENTILATION→vent、VENT→vent、送风→vent、排烟口→smoke_exhaust；`_layer_rules_p70_freq.py` 将 `"SPEAKER": "speaker"` 提升为 `"emergency_broadcast"`（与 EXIST-104/106、DIM-119/120 target_entities 完全兼容）；`SHORT_LAYER_RULES` 新增紧急广播中文短词。合成图纸扩充至 9 种实体图层，测试扩至 20 条。
-- **效果**：全部 10 类探测器/通风/应急广播图层关键词正确映射；EXIST-100/101 applicable ≥ 1；drawing-52 v5 无 smoke_detector/heat_detector false positive。
-- **验收**：全量 pytest **3369 passed**，零回归
+- **Phase 5**（本轮）：补全 smoke_sensor/light_alarm/alarm_device/sounder 四类产品识别。`SHORT_LAYER_RULES` 新增 `"SOUNDER": "sounder"` 防御性全词匹配；`_layer_rules_p70_b5.py` 已有 SOUNDER/警笛 映射。合成图纸扩充至 13 种实体图层（SMOKE_SENSOR/LIGHT_ALARM/ALARM_DEVICE/SOUNDER 四个新层），测试新增 TestPhase5EntityRecognition（4 条）+ TestPhase5RulesApplicable（3 条，覆盖 EXIST-103/DIST-029/DIST-031 applicable）。
+- **效果**：全部 14 类探测器/报警/通风/应急广播图层关键词正确映射；EXIST-100~103、DIST-029、DIST-031 applicable ≥ 1；drawing-52 v5 无 smoke_detector/heat_detector false positive。
+- **验收**：全量 pytest **3376 passed**，零回归
 - **工作量**：0.25 人日
 
 ---
@@ -216,6 +217,7 @@
 ## 五、提交记录（本轮）
 
 ```
+b8a05d5 feat(P-B phase5): smoke_sensor/light_alarm/alarm_device/sounder 图层关键词补全——SOUNDER=SHORT_LAYER_RULES+CORE防御; synth_detector.dxf 13层扩展, Phase 5 规则(EXIST-103/DIST-029/031) applicable 验证通过; 全量3376 passed
 2253bf9 feat(P-B phase4): LSD/HSD/FAS/SPEAKER/VENT 图层关键词扩展——LSD→detector HSD→heat_detector FAS→detector SPEAKER→emergency_broadcast VENT→vent；synth_detector.dxf 20条测试通过，全量3369 passed
 0946d9c feat(P-B): 探测器图层关键词扩展——SD→smoke_detector/温感→heat_detector/热探测→heat_detector，synth_detector.dxf + 12条测试通过，全量3361 passed
 b3c5fb9 feat(P-A phase3-DIM): DIM-035~037 容量水位判定 + COUNT-007 水泵数量判定——注入 effective_volume_m3/pump count，synth_fire_water.dxf 14条测试通过；全量3347 passed
@@ -235,4 +237,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `2253bf9`（P-B Phase 4 LSD/HSD/FAS/SPEAKER/VENT 扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `b8a05d5`（P-B Phase 5 smoke_sensor/light_alarm/alarm_device/sounder 扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
