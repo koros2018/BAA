@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3402 passed / 29 skipped** |
+| pytest | 3195 passed | **3407 passed / 29 skipped** |
 
 ---
 
@@ -232,6 +232,17 @@
 - **验收**：全量 pytest **3402 passed / 29 skipped**，零回归。
 - **工作量**：0.25 人日
 
+### P-C · Phase 4：无障碍规则 ACCESS-009 / EXIST-066 激活验证（✅ 已完成）
+- **背景**：Phase 3 完成后，ACCESS-009（轮椅回转直径≥1.5m）和 EXIST-066（无障碍厕所求助按钮）仍无合成样本覆盖。
+- **变更内容**：
+  - 扩展 `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase4EntityTypes`（2 条）+ `TestPhase4RulesApplicable`（3 条），共 5 条测试。
+  - 无需修改 synth 图纸——Phase 2 已存在的 WHEELCHAIR（CIRCLE r=750mm）和 TOILET（LWPOLYLINE）图层实体可直接复用。
+  - 验证规则：
+    - ACCESS-009：parser 从 CIRCLE 自动注入 radius/diameter 属性；_extract_value 将 1500mm → 1.5m，operator="ge" threshold=1.5 → PASS
+    - EXIST-066：accessible_toilet 实体存在即满足 `exist` 类型规则判定
+- **验收**：全量 pytest **3407 passed / 29 skipped**，零回归；drawing-52 v5 无 wheelchair_space false positive。
+- **工作量**：0.25 人日
+
 ---
 
 ```
@@ -258,4 +269,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `4a92fc7`（P-C Phase 3 无障碍新实体 ACCESSIBLE_PATH/TACTILE_PAVING/ACCESSIBLE_ROOM）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `5592130`（P-C Phase 4 ACCESS-009/EXIST-066 规则激活）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*

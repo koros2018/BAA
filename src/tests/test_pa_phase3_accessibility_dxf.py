@@ -403,3 +403,88 @@ class TestPhase3RulesApplicable:
         func = reg.get("AREA-008")
         matched = sum(1 for e in rooms if func.matches(e))
         assert matched >= 1, "AREA-008 应在 accessible_room 实体上命中"
+
+
+class TestPhase4EntityTypes:
+    """P-C Phase 4：Phase 4 验证的已有实体类型再确认。
+
+    目标规则所需实体：
+      - ACCESS-009 → wheelchair_space（CIRCLE r=750mm，parser 自动注入 radius/diameter）
+      - EXIST-066 → accessible_toilet（TOILET 层 LWPOLYLINE，Phase 2 已识别）
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase4_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    def test_wheelchair_space_has_diameter_property(self, parsed):
+        """WHEELCHAIR 层 CIRCLE → type=wheelchair_space 且 properties 含 diameter。"""
+        wcs = [e for e in parsed if e.get("type") == "wheelchair_space"]
+        assert len(wcs) >= 1
+        diam = wcs[0].get("properties", {}).get("diameter")
+        assert diam is not None, "wheelchair_space 应含 diameter 属性（parser 从 CIRCLE 提取）"
+        assert float(diam) >= 1000, f"diameter 应为 ≥1000mm，实际={diam}"
+
+    def test_accessible_toilet_exists_for_exist066(self, parsed):
+        """TOILET 层 LWPOLYLINE → type=accessible_toilet（EXIST-066 目标实体）。"""
+        toilets = [e for e in parsed if e.get("type") == "accessible_toilet"]
+        assert len(toilets) >= 1, "缺少 accessible_toilet 实体"
+
+
+class TestPhase4RulesApplicable:
+    """P-C Phase 4：Phase 4 新实体激活的可达规则 applicable 验证。
+
+    目标规则：
+      - ACCESS-009（轮椅回转直径≥1.5m）→ target=["wheelchair_space"]，diameter 由 parser 注入
+      - EXIST-066（无障碍厕所求助按钮）→ target={"accessible_toilet","toilet","bathroom"}
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase4_rules_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    def test_access009_applicable_on_wheelchair_space(self, parsed):
+        """ACCESS-009（轮椅回转直径≥1.5m）在 wheelchair_space 实体上 applicable。
+
+        parser 从 CIRCLE 自动注入 radius/diameter（mm），_extract_value 将 1500mm → 1.5m，
+        operator="ge", threshold=1.5 → actual ≥ threshold → PASS。
+        """
+        wcs = [e for e in parsed if e.get("type") == "wheelchair_space"]
+        assert len(wcs) >= 1, "缺少 wheelchair_space 实体"
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("ACCESS-009")
+        matched = sum(1 for e in wcs if func.matches(e))
+        assert matched >= 1, "ACCESS-009 应在 wheelchair_space 实体上命中"
+
+    def test_exist066_applicable_on_accessible_toilet(self, parsed):
+        """EXIST-066（无障碍厕所应设求助呼叫按钮）在 accessible_toilet 实体上 applicable。"""
+        toilets = [e for e in parsed if e.get("type") == "accessible_toilet"]
+        assert len(toilets) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("EXIST-066")
+        matched = sum(1 for e in toilets if func.matches(e))
+        assert matched >= 1, "EXIST-066 应在 accessible_toilet 实体上命中"
+
+    def test_no_false_positive_on_drawing52_phase4_types(self, parser, analyzer):
+        """drawing-52 v5 不产生 wheelchair_space false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_phase4_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        bad_types = {"wheelchair_space"}
+        found = [(e["type"], e.get("layer")) for e in entities if e.get("type") in bad_types]
+        assert not found, f"drawing-52 v5 不应含 Phase 4 误报: {found}"
