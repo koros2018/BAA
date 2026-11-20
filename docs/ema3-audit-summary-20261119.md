@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `d7e638a`（P-C Phase 5 无障碍休息平台/缘石坡道/标识新实体）
+> 生成时间：2026-11-19 ｜ HEAD `d6d2af2`（P-C Phase 6 无障碍规则端到端 execute 链验证）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3414 passed / 29 skipped** |
+| pytest | 3195 passed | **3420 passed / 29 skipped** |
 
 ---
 
@@ -255,6 +255,21 @@
 - **验收**：全量 pytest **3414 passed / 29 skipped**，零回归。
 - **工作量**：0.25 人日
 
+### P-C · Phase 6：无障碍规则端到端 execute 链验证（✅ 已完成）
+- **背景**：Phase 1–5 通过 matches() 验证了规则的 applicable，但未在合成图纸上做执行侧 PASS/FAIL 验证。
+- **变更内容**：
+  - 扩展 `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase6RulesExecute`（6 条），补全端到端执行链验收。
+  - 覆盖规则：
+    - ACCESS-001 PASS：ramp _test_value=5.0 ≤ 8.33% → PASS ✅
+    - DIM-048 PASS：accessible_door _test_value=1.0 ≥ 0.9m → PASS ✅
+    - DIM-048 FAIL：模拟 door width=0.7m < 0.9m → FAIL ✅
+    - DIM-050 PASS：ramp _test_value=8.0 ≤ 9.0m → PASS ✅
+    - EXIST-036 PASS：emergency_call exists = 1.0 → PASS ✅
+    - UNSUPPORTED_2D_REASONS 计数回归门禁 = 110
+- **效果**：5 条关键无障碍规则全部通过 execute-chain 验收；UNSUPPORTED_2D_REASONS 规模不变（无新 unsupported 规则引入）。
+- **验收**：全量 pytest **3420 passed / 29 skipped**，零回归。
+- **工作量**：0.25 人日
+
 ---
 
 ```
@@ -282,4 +297,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `d7e638a`（P-C Phase 5 LANDING/CURB_RAMP/ACCESSIBLE_SIGN 新实体）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `d6d2af2`（P-C Phase 6 无障碍规则端到端 execute 链验证）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
