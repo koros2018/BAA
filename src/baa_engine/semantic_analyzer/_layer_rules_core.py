@@ -43,4 +43,13 @@ LAYER_RULES_CORE = {
     "NET": "equipment",  # 网络设备（real）
     "气体": "equipment",  # 气体灭火设备
     "通风": "equipment",  # 通风设备
+    # P-A Phase 2 · 无障碍设施（ACCESS-001~003, 006, 009~011 激活所需实体类型）
+    "RAMP": "ramp",
+    "坡道": "ramp",
+    "ACCESSIBLE_DOOR": "accessible_door",
+    "无障碍门": "accessible_door",
+    "TACTILE_GUIDE": "tactile_guide",
+    "导盲砖": "tactile_guide",
+    "WHEELCHAIR": "wheelchair_space",
+    "无障碍车位": "wheelchair_space",
 }
