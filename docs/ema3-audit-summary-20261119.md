@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `7678833`（P-C Phase 9 无障碍核心规则 execute-chain 补全）
+> 生成时间：2026-11-19 ｜ HEAD `a4f18c7`（P-C Phase 9 无障碍核心规则 execute-chain 补全）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -317,7 +317,7 @@ dc3fa14 test(PC-phase2): 无障碍设施合成样本扩充——ELEVATOR/TOILET/
 4aaec76 test(PC-phase5): 无障碍新实体 LANDING/CURB_RAMP/ACCESSIBLE_SIGN——新增休息平台/缘石坡道/标识图层，激活ACCESS-013/ACCESS-018/EXIST-029；全量3414 passed
 fc2a647 test(PC-phase7): 无障碍新实体 STAIRCASE/HOTEL_ROOM——扩充至18图层，激活ACCESS-014/015/016规则；HOTEL_ROOM→hotel_room子串优先级修复；drawing-52 v5无Phase 7误报；全量3427 passed
 fb710a9 test(PC-phase8): 无障碍规则全覆盖补全——ACCESS-007/008/EXIST-035/DIM-049 applicable+execute 验证通过；3434 passed
-c78e7dd test(PC-phase9): 无障碍核心规则 execute-chain 补全——ACCESS-003/PASS+FAIL、ACCESS-019/PASS+FAIL、DIM-092 PASS、ACCESS-005 前置门禁验证；3440 passed
+c78e7dd test(PC-phase9): 无障碍核心规则 execute-chain 补全——ACCESS-003/PASS+FAIL、ACCESS-019/PASS+FAIL、DIM-092 PASS、ACCESS-005 前置门禁验证；全量3440 passed
 4a92fc7 test(PC-phase3): 无障碍新实体识别 ACCESSIBLE_PATH/TACTILE_PAVING/ACCESSIBLE_ROOM——合成图纸扩充至13图层，激活ACCESS-004/ACCESS-011/AREA-008规则；drawing-52 v5无Phase 3误报；全量3402 passed
 27fefb8 test(PC-phase1): unsupported_2d 移出可判定分母集成测试——DIST-001/DIM-015/DIM-056/DIM-094/illuminance 全类 exclusion 验证；synth_detector.dxf 无 critical/major；全量3383 passed
 2253bf9 feat(P-B phase4): LSD/HSD/FAS/SPEAKER/VENT 图层关键词扩展——LSD→detector HSD→heat_detector FAS→detector SPEAKER→emergency_broadcast VENT→vent；synth_detector.dxf 20条测试通过，全量3369 passed
@@ -339,4 +339,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `7678833`（P-C Phase 9 无障碍核心规则 execute-chain 补全）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `a4f18c7`（P-C Phase 9 无障碍核心规则 execute-chain 补全）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
