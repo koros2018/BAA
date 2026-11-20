@@ -52,4 +52,8 @@ LAYER_RULES_CORE = {
     "导盲砖": "tactile_guide",
     "WHEELCHAIR": "wheelchair_space",
     "无障碍车位": "wheelchair_space",
+    # P-A Phase 3 (P-A2) · 消防水系统（EXIST-008/014, DIM-035~037, COUNT-006 激活所需）
+    "WATER_TANK": "water_tank",           # 高位消防水箱轮廓层
+    "WATER_RESERVOIR": "water_reservoir",  # 消防水池轮廓层
+    "SIAMESE_CONNECTION": "siamese_connection",  # 水泵接合器层
 }
