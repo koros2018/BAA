@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `8f2b054`（P-C Phase 2 无障碍设施实体扩展）
+> 生成时间：2026-11-19 ｜ HEAD `4a92fc7`（P-C Phase 3 无障碍新实体 ACCESSIBLE_PATH/TACTILE_PAVING/ACCESSIBLE_ROOM）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3395 passed / 29 skipped** |
+| pytest | 3195 passed | **3402 passed / 29 skipped** |
 
 ---
 
@@ -222,13 +222,14 @@
 - **验收**：全量 pytest **3383 passed / 29 skipped**，零回归
 - **工作量**：0.25 人日
 
-### P-C · Phase 2：无障碍设施合成样本引入新实体识别（✅ 已完成）
-- **背景**：P-C Phase 1 已完成 unsupported_2d 移出可判定分母的集成测试。Phase 2 继续在无障碍领域扩展实体识别，覆盖更多可达规则。
+### P-C · Phase 3：无障碍新实体识别——ACCESSIBLE_PATH/TACTILE_PAVING/ACCESSIBLE_ROOM（✅ 已完成）
+- **背景**：Phase 2 将无障碍合成图纸从 4 层扩充至 10 层后，仍存在三类图层映射未触发规则执行。
 - **变更内容**：
-  - 扩展 `scripts/gen_synth_a11y.py`：synth_a11y_floorplan.dxf 从 4 种实体图层扩充至 10 种（新增 ELEVATOR/TOILET/PARKING/HANDRAIL/EMERGENCY_CALL/SIDEWALK）。
-  - 扩展 `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase2EntityRecognition`（7 条）+ `TestPhase2RulesApplicable`（5 条），共 12 条测试。
-  - 验证规则：ACCESS-006（无障碍电梯设置）、COUNT-008（无障碍停车位数量）、EXIST-028（楼梯扶手存在）、EXIST-036（紧急呼叫按钮配对）。
-- **验收**：全量 pytest **3395 passed / 29 skipped**，零回归；drawing-52 v5 无 false positive。
+  - 扩展 `scripts/gen_synth_a11y.py`：synth_a11y_floorplan.dxf 新增 ACCESSIBLE_PATH（28m×1.4m 通道）、TACTILE_PAVING（14m×0.5m 盲道砖区）、ACCESSIBLE_ROOM（3m×3m 房间）三个 LWPOLYLINE 图层，总计 13 种实体图层。
+  - 扩展 `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase3EntityRecognition`（4 条）+ `TestPhase3RulesApplicable`（3 条），共 7 条测试。
+  - 验证规则：ACCESS-004（通道净宽 ≥ 1.2m，通过 `_test_value=1.5` 注入宽度）、ACCESS-011（盲道宽度 ≥ 0.3m，通过 `_test_value=0.5` 注入）、AREA-008（无障碍卧室面积 ≥ 9㎡，读取归一化 area_m2）。
+- **效果**：accessible_path / tactile_paving / accessible_room 三类新实体在合成图上均正确识别；对应三条规则 applicable ≥ 1；drawing-52 v5 无 Phase 3 误报。
+- **验收**：全量 pytest **3402 passed / 29 skipped**，零回归。
 - **工作量**：0.25 人日
 
 ---
@@ -236,6 +237,7 @@
 ```
 b8a05d5 feat(P-B phase5): smoke_sensor/light_alarm/alarm_device/sounder 图层关键词补全——SOUNDER=SHORT_LAYER_RULES+CORE防御; synth_detector.dxf 13层扩展, Phase 5 规则(EXIST-103/DIST-029/031) applicable 验证通过; 全量3376 passed
 dc3fa14 test(PC-phase2): 无障碍设施合成样本扩充——ELEVATOR/TOILET/PARKING/HANDRAIL/EMERGENCY_CALL/SIDEWALK 六图层；ACCESS-006/COUNT-008/EXIST-028/EXIST-036 applicable 验证通过；全量3395 passed
+4a92fc7 test(PC-phase3): 无障碍新实体识别 ACCESSIBLE_PATH/TACTILE_PAVING/ACCESSIBLE_ROOM——合成图纸扩充至13图层，激活ACCESS-004/ACCESS-011/AREA-008规则；drawing-52 v5无Phase 3误报；全量3402 passed
 27fefb8 test(PC-phase1): unsupported_2d 移出可判定分母集成测试——DIST-001/DIM-015/DIM-056/DIM-094/illuminance 全类 exclusion 验证；synth_detector.dxf 无 critical/major；全量3383 passed
 2253bf9 feat(P-B phase4): LSD/HSD/FAS/SPEAKER/VENT 图层关键词扩展——LSD→detector HSD→heat_detector FAS→detector SPEAKER→emergency_broadcast VENT→vent；synth_detector.dxf 20条测试通过，全量3369 passed
 0946d9c feat(P-B): 探测器图层关键词扩展——SD→smoke_detector/温感→heat_detector/热探测→heat_detector，synth_detector.dxf + 12条测试通过，全量3361 passed
@@ -256,4 +258,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `8f2b054`（P-C Phase 2 无障碍设施实体扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `4a92fc7`（P-C Phase 3 无障碍新实体 ACCESSIBLE_PATH/TACTILE_PAVING/ACCESSIBLE_ROOM）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
