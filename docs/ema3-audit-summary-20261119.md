@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `a4f18c7`（P-C Phase 9 无障碍核心规则 execute-chain 补全）
+> 生成时间：2026-11-19 ｜ HEAD `cefebf4`（P-C Phase 10 STEP/AUDITORIUM 新实体 + ACCESS-005/ACCESS-017）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3440 passed / 29 skipped** |
+| pytest | 3195 passed | **3446 passed / 29 skipped** |
 
 ---
 
@@ -309,6 +309,17 @@
 - **验收**：全量 pytest **3440 passed / 29 skipped**，零回归。
 - **工作量**：0.25 人日
 
+### P-C · Phase 10：STEP/AUDITORIUM 新实体 + ACCESS-005/ACCESS-017 execute-chain（✅ 已完成）
+- **背景**：Phase 9 完成后，ACCESS-005（扶手设置判定）的 prerequisite_types=["ramp","step"] 仍无 step 实体；ACCESS-017（无障碍观众席数量）也无 auditorium/seat 样本。
+- **变更内容**：
+  - `_layer_rules_p70_tail.py` 新增 `STEP→step`、`AUDITORIUM→auditorium`（含中文"台阶"/"观众厅"映射）
+  - 扩展 `scripts/gen_synth_a11y.py`：synth_a11y_floorplan.dxf 扩充至 **20 种实体图层**（新增 STEP CIRCLE×6 台阶、AUDITORIUM LWPOLYLINE 闭合集）
+  - 更新 Phase 9 旧测试 `test_access005_blocked_by_missing_step_prereq`：从断言 "step 不存在" 改为 regression assertion（验证 prerequisite_types 元数据正确性）
+  - 扩展 `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase10EntityAndRuleCoverage`（6 条），覆盖 step/auditorium 识别 + ACCESS-005 applicable+PASS + ACCESS-017 applicable + drawing-52 v5 无误报
+- **效果**：ACCESS-005 由 blocked 状态变为 fully actionable（ramp+step 同时存在时可通过 prerequisite 门禁）；ACCESS-017 applicable ≥ 1 on auditorium；整体 26 条无障碍规则已端到端验证。
+- **验收**：全量 pytest **3446 passed / 29 skipped**，零回归。
+- **工作量**：0.25 人日
+
 ---
 
 ```
@@ -318,6 +329,7 @@ dc3fa14 test(PC-phase2): 无障碍设施合成样本扩充——ELEVATOR/TOILET/
 fc2a647 test(PC-phase7): 无障碍新实体 STAIRCASE/HOTEL_ROOM——扩充至18图层，激活ACCESS-014/015/016规则；HOTEL_ROOM→hotel_room子串优先级修复；drawing-52 v5无Phase 7误报；全量3427 passed
 fb710a9 test(PC-phase8): 无障碍规则全覆盖补全——ACCESS-007/008/EXIST-035/DIM-049 applicable+execute 验证通过；3434 passed
 c78e7dd test(PC-phase9): 无障碍核心规则 execute-chain 补全——ACCESS-003/PASS+FAIL、ACCESS-019/PASS+FAIL、DIM-092 PASS、ACCESS-005 前置门禁验证；全量3440 passed
+da49f1b test(PC-phase10): STEP/AUDITORIUM 新实体识别——激活ACCESS-005(扶手机能)及ACCESS-017(观众席)；synth图纸20图层；drawing-52 v5无Phase 10误报；全量3446 passed
 4a92fc7 test(PC-phase3): 无障碍新实体识别 ACCESSIBLE_PATH/TACTILE_PAVING/ACCESSIBLE_ROOM——合成图纸扩充至13图层，激活ACCESS-004/ACCESS-011/AREA-008规则；drawing-52 v5无Phase 3误报；全量3402 passed
 27fefb8 test(PC-phase1): unsupported_2d 移出可判定分母集成测试——DIST-001/DIM-015/DIM-056/DIM-094/illuminance 全类 exclusion 验证；synth_detector.dxf 无 critical/major；全量3383 passed
 2253bf9 feat(P-B phase4): LSD/HSD/FAS/SPEAKER/VENT 图层关键词扩展——LSD→detector HSD→heat_detector FAS→detector SPEAKER→emergency_broadcast VENT→vent；synth_detector.dxf 20条测试通过，全量3369 passed
@@ -339,4 +351,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `a4f18c7`（P-C Phase 9 无障碍核心规则 execute-chain 补全）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `cefebf4`（P-C Phase 10 STEP/AUDITORIUM 新实体 + ACCESS-005/ACCESS-017）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
