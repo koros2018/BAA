@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `f13b55a`（P-A Phase 3 ACCESSIBLE_DOOR/WHEELCHAIR 识别修复）
+> 生成时间：2026-11-19 ｜ HEAD `f5f17f4`（P-A Phase 3 P-A2 消防水系统样本扩充）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3333 passed / 28 skipped** |
+| pytest | 3195 passed | **3342 passed / 28 skipped** |
 
 ---
 
@@ -196,6 +196,12 @@
 - **验收**：全量 pytest **3333 passed**，零回归
 - **工作量**：0.5 人日
 
+### P-A · Phase 3 P-A2：消防水系统合成图纸解析验证（✅ 已完成）
+- **变更内容**：新增 `scripts/gen_synth_fire_water.py` 生成消防水系统合成 DXF（含 WATER_TANK/WATER_RESERVOIR/SIAMESE_CONNECTION 三层实体）；新增 `test_pa_phase3_fire_water_dxf.py` 9 条端到端测试；`_layer_rules_core.py` 补充 3 组新映射。
+- **效果**：water_tank / siamese_connection / water_reservoir 三类新实体在合成图上均正确识别（各 ≥ 1）；EXIST-008/014、COUNT-006 规则在对应实体上 applicable ≥ 1；drawing-52 v5 无 water_tank/siamese_connection false positive。
+- **验收**：全量 pytest **3342 passed**，零回归
+- **工作量**：0.5 人日
+
 ### P-B · classifier 扩展（规划中）
 - detector/vent/sprinkler 等子类型识别（合成数据兜底）——待下一批次引入对应图纸样本后推进
 
@@ -204,6 +210,7 @@
 ## 五、提交记录（本轮）
 
 ```
+f5f17f4 feat(P-A phase3-P-A2): 消防水系统合成图纸synth_fire_water.dxf + 9条端到端测试——water_tank/siamese_connection/water_reservoir 正确识别，EXIST-008/014/COUNT-006 applicable；drawing-52 v5 无回归
 f13b55a fix(classify): ACCESSIBLE_DOOR/WHEELCHAIR 实体识别修复——最长匹配优先+几何守卫，消除子串误判，全量3333 passed
 ece40e8 feat(P-A phase3): 无障碍合成图纸解析验证——synth_a11y_floorplan.dxf 生成+9条端到端测试，ramp/tactile_guide 正确识别，drawing-52 v5 无回归
 f13b731 feat(P-A phase2): 无障碍设施图层关键词扩充——RAMP/坡道/ACCESSIBLE_DOOR/TACTILE_GUIDE/WHEELCHAIR等8组新映射激活ACCESS-001~003/006/009~010/DIM-048/DIM-050等规则。新增测试31条全部通过，全量pytest 3321 passed零回归
@@ -218,4 +225,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `f13b55a`（post-P-A Phase3 ACCESSIBLE_DOOR/WHEELCHAIR fix）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `f5f17f4`（post-P-A Phase3 P-A2 fire-water synth）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
