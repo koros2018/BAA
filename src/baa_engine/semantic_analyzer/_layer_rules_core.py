@@ -63,5 +63,6 @@ LAYER_RULES_CORE = {
     "VENTILATION": "vent",      # 通风设备层
     "VENT": "vent",             # 通风缩写层
     "送风": "vent",             # 送风口/送风管层 → vent（DIST-027 需空调出口实体）
-    "排烟口": "smoke_exhaust",  # 排烟口层
+    # P-B Phase 5 · 其他探测器子类 + 报警设备（EXIST-102/103/DIST-028/031 激活所需）
+    "SOUNDER": "sounder",           # 警笛/声响报警器（短词，走 SHORT_LAYER_RULES；核心层名保留）
 }

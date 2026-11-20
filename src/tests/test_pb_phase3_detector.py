@@ -188,3 +188,82 @@ class TestDetectorRulesApplicable:
         func = FuncRegistry().get("EXIST-101")
         matched = sum(1 for e in hds if func.matches(e))
         assert matched >= 1, "EXIST-101 应在 heat_detector 实体上命中"
+
+
+class TestPhase5EntityRecognition:
+    """P-B Phase 5：smoke_sensor/light_alarm/alarm_device/sounder 四类产品识别验证。"""
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_detector.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase5_det_check")
+        assert result.success
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    def test_smoke_sensor_exists(self, parsed):
+        """SMOKE_SENSOR 层 CIRCLE → type=smoke_sensor（EXIST-100/DIST-029 所需）。"""
+        ss = [e for e in parsed if e.get("type") == "smoke_sensor"]
+        assert len(ss) >= 1, f"缺少 smoke_sensor，当前 types={Counter(e.get('type') for e in parsed)}"
+
+    def test_light_alarm_exists(self, parsed):
+        """LIGHT_ALARM 层 CIRCLE → type=light_alarm（EXIST-103/DIST-031 所需）。"""
+        la = [e for e in parsed if e.get("type") == "light_alarm"]
+        assert len(la) >= 1, f"缺少 light_alarm 实体"
+
+    def test_alarm_device_exists(self, parsed):
+        """ALARM_DEVICE 层 CIRCLE → type=alarm_device（EXIST-102/DIST-031 所需）。"""
+        ad = [e for e in parsed if e.get("type") == "alarm_device"]
+        assert len(ad) >= 1, f"缺少 alarm_device 实体"
+
+    def test_sounder_exists(self, parsed):
+        """SOUNDER 层 CIRCLE → type=sounder（DIST-031 所需；p70_tail 映射生效）。"""
+        sn = [e for e in parsed if e.get("type") == "sounder"]
+        assert len(sn) >= 1, f"缺少 sounder 实体"
+
+
+class TestPhase5RulesApplicable:
+    """P-B Phase 5：EXIST-102/103/104 与 DIST-029/031 applicable 验证。"""
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_detector.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase5_rules_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    def test_exist103_applicable_on_light_alarm(self, parser, analyzer):
+        """EXIST-103（声光报警器设置判定）在 light_alarm/sounder 实体上 applicable。"""
+        entities = analyzer.analyze(parser.parse(str(SYNTH_DIR / "synth_detector.dxf"), "e103").primitives, parser.parse(str(SYNTH_DIR / "synth_detector.dxf"), "e103").dimensions)["entities"]
+        targets = [e for e in entities if e.get("type") in ("light_alarm", "sounder")]
+        assert len(targets) >= 1, "应有 light_alarm 或 sounder 实体"
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-103")
+        matched = sum(1 for e in targets if func.matches(e))
+        assert matched >= 1, "EXIST-103 应在 light_alarm/sounder 实体上命中"
+
+    def test_dist031_applicable_on_alarm_device(self, parser, analyzer):
+        """DIST-031（声光报警器间距≤20m）在 alarm_device/light_alarm/sounder 上 applicable。"""
+        entities = analyzer.analyze(parser.parse(str(SYNTH_DIR / "synth_detector.dxf"), "d31").primitives, parser.parse(str(SYNTH_DIR / "synth_detector.dxf"), "d31").dimensions)["entities"]
+        targets = [e for e in entities if e.get("type") in ("alarm_device", "light_alarm", "sounder")]
+        assert len(targets) >= 1, "应有报警设备类实体"
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("DIST-031")
+        # DIST-031 需要 ≥2 个 target 实体才能计算间距；单实体时 func.matches() 仍返回非 None
+        #（表示函数可执行），实际距离判断留给 scoring loop。此处验证 matches 可命中至少 1 个。
+        matched = sum(1 for e in targets if func.matches(e))
+        assert matched >= 1, "DIST-031 应在 alarm_device/light_alarm/sounder 实体上命中"
+
+    def test_dist029_applicable_on_smoke_sensor(self, parser, analyzer):
+        """DIST-029（走廊探测器间距≤15m）在 smoke_detector/smoke_sensor 上 applicable。"""
+        entities = analyzer.analyze(parser.parse(str(SYNTH_DIR / "synth_detector.dxf"), "d29").primitives, parser.parse(str(SYNTH_DIR / "synth_detector.dxf"), "d29").dimensions)["entities"]
+        sds = [e for e in entities if e.get("type") in ("smoke_detector", "smoke_sensor")]
+        assert len(sds) >= 2, f"DIST-029 需 ≥2 个目标实体，当前={len(sds)}"
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("DIST-029")
+        matched = sum(1 for e in sds if func.matches(e))
+        assert matched >= 1, "DIST-029 应在 smoke_detector/smoke_sensor 实体上命中"

@@ -118,4 +118,7 @@ SHORT_LAYER_RULES = {
     "TEMPERATURE_SENSOR": "temperature_sensor",  # 温度传感器
     "THERMAL_BRIDGE": "thermal_bridge",  # 热桥
     "VESDA": "vesda_detector",  # 吸气式探测器
+    # P-B Phase 4 · 应急广播/扬声器（EXIST-104/DIM-119/DIM-120 激活所需）
+    "SPEAKER": "emergency_broadcast",  # 扬声器（full word match）
+    "紧急广播": "emergency_broadcast",  # 应急广播中文
 }

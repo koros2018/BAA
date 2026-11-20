@@ -73,20 +73,41 @@ def _make_synth_detector(path: Path) -> None:
     lbl = msp.add_text("应急广播扬声器", height=200, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (7000, 2600)
 
-    # ── 9. VENT — 通风口（P-B Phase 4 新增，DIST-027 需空调出口实体）──────
+    # ── 9. VENT — 通风口（Phase 4，DIST-027 需空调出口实体）───────────────────
     # 用矩形多段线模拟送风口符号
     vent_pts = [(1500, 2500), (2500, 2500), (2500, 2700), (1500, 2700), (1500, 2500)]
     msp.add_lwpolyline(vent_pts, close=True, dxfattribs={"layer": "VENT"})
     lbl = msp.add_text("送风风口", height=200, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (1500, 2750)
 
+    # ── Row 2: Phase 5 新实体 ──────────────────────────────────────────────
+    # 10. SMOKE_SENSOR — 烟感传感器（EXIST-100, DIST-029 所需）
+    msp.add_circle(center=(1000, 4000), radius=50, dxfattribs={"layer": "SMOKE_SENSOR"})
+    lbl = msp.add_text("烟感传感器", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (1000, 4100)
+
+    # 11. LIGHT_ALARM — 声光报警器（EXIST-103, DIST-031 所需）
+    msp.add_circle(center=(3000, 4000), radius=50, dxfattribs={"layer": "LIGHT_ALARM"})
+    lbl = msp.add_text("声光报警器", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (3000, 4100)
+
+    # 12. ALARM_DEVICE — 报警装置（EXIST-102, DIST-031 所需）
+    msp.add_circle(center=(5000, 4000), radius=50, dxfattribs={"layer": "ALARM_DEVICE"})
+    lbl = msp.add_text("报警装置", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (5000, 4100)
+
+    # 13. SOUNDER — 警笛（DIST-031 所需，p70_tail 已有映射 → sounder）
+    msp.add_circle(center=(7000, 4000), radius=50, dxfattribs={"layer": "SOUNDER"})
+    lbl = msp.add_text("警笛", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (7000, 4100)
+
     # ── 参考背景墙体（WALL 层）─────────────────────────────────────────────
-    wall_pts = [(0, 0), (9000, 0), (9000, 3000), (0, 3000), (0, 0)]
+    wall_pts = [(0, 0), (9000, 0), (9000, 4500), (0, 4500), (0, 0)]
     msp.add_lwpolyline(wall_pts, close=True, dxfattribs={"layer": "WALL"})
 
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 9 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 13 种实体图层)")
 
 
 if __name__ == "__main__":
