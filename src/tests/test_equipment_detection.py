@@ -24,7 +24,8 @@ class TestEquipmentDetection:
         """测试烟感图层识别"""
         assert self.analyzer._classify_by_layer("VESDA") == "smoke_detector"
         assert self.analyzer._classify_by_layer("烟感") == "smoke_detector"
-        assert self.analyzer._classify_by_layer("温感") == "smoke_detector"
+        assert self.analyzer._classify_by_layer("SD") == "smoke_detector"  # P-B
+        assert self.analyzer._classify_by_layer("温感") == "heat_detector"  # P-B: 修正错误断言
 
     def test_fire_extinguisher_layer(self):
         """测试灭火器图层识别"""

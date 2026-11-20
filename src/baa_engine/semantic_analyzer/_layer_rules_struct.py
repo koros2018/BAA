@@ -37,7 +37,7 @@ LAYER_RULES_STRUCT = {
     "灭火器": "fire_extinguisher",  # 灭火器设备
     "喷淋": "sprinkler",  # 喷淋设备
     "烟感": "smoke_detector",  # 烟感探测器
-    "温感": "smoke_detector",  # 温感探测器
+    "温感": "heat_detector",  # 温感探测器（修正：原误标为 smoke_detector，会与 p74 冲突）
     "报警": "alarm_device",  # 报警设备
     "广播": "alarm_device",  # 广播设备
     "疏散指示": "alarm_device",  # 疏散指示设备

@@ -914,6 +914,8 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
             "烟感" in text or "烟雾探测" in text or "探测器" in text or "SMOKE" in text_upper
         ):  # check: membership test
             return "smoke_detector"
+        if "温感" in text or "热探测" in text or "THERMAL" in text_upper:  # P-B: heat detector
+            return "heat_detector"
         if "报警" in text or "ALARM" in text_upper:  # check: membership test
             return "fire_alarm"
         if "消防水箱" in text or "水箱" in text:  # check: membership test

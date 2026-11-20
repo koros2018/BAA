@@ -20,7 +20,7 @@ SHORT_LAYER_RULES = {
     "SB": "door",  # 水消防设备层门标记
     "DB": "equipment_room",  # 电井
     "FG": "hvac_equipment",  # 暖通设备
-    "SD": "other",
+    "SD": "smoke_detector",  # P-B: Smoke Detector 常见缩写（real drawings 使用）
     "TH": "other",
     "HT": "other",
     "PM": "other",
