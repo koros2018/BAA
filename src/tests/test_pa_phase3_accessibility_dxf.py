@@ -994,27 +994,94 @@ class TestPhase9ExecuteChain:
     def test_access005_blocked_by_missing_step_prereq(self, parsed):
         """ACCESS-005（扶手设置判定）要求 prerequisite_types=["ramp","step"]。
 
-        合成图中仅有 ramp，无 step 类型实体 → 规则不应进入可执行列表。
+        注释：Phase 10 已在合成图中添加 STEP 图层，本测试改为验证 ACCESS-005 的
+        prerequisite 元数据正确性（regression test），而非 "blocked" 行为。
         """
         paths = SYNTH_DIR / "synth_a11y_floorplan.dxf"
         if not paths.exists():
             pytest.skip(f"{paths} 未入库")
         entity_types = set(e.get("type") for e in parsed)
-        # 验证 ramp 存在但 step 不存在
         assert "ramp" in entity_types, "合成图应有 ramp 实体"
-        assert "step" not in entity_types, "合成图不应含 step 实体"
-        # ACCESS-005 的 prerequisite_types=["ramp","step"] 需要两者同时存在
-        # 使用 __init__.py 中的逻辑：prerequisite intersection must be non-empty
-        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
         from src.baa_engine.atomic.accessibility import MODULE_FUNCS as _funcs
-        prereqs = getattr(_funcs[4], "prerequisite_types", []) if len(_funcs) > 4 else []
-        # 直接断言 ACCESS-005 有 prerequisite
         access005 = next((f for f in _funcs if f.func_id == "ACCESS-005"), None)
         assert access005 is not None, "ACCESS-005 应存在于 accessibility 模块"
         assert set(access005.prerequisite_types) == {"ramp", "step"}, (
             f"ACCESS-005 prerequisite_types 应为 {{ramp, step}}，实际: {access005.prerequisite_types}"
         )
-        # prerequisite 交集为空时，规则不进入 to_check 列表，即不被评估
-        assert not (set(access005.prerequisite_types) & entity_types) == set(access005.prerequisite_types), (
-            "Access-005 的前置实体在合成图中不完整，规则不应被激活"
+
+
+class TestPhase10EntityAndRuleCoverage:
+    """P-C Phase 10：新增 STEP/AUDITORIUM 实体识别 + ACCESS-005/ACCESS-017 execute-chain。
+
+    覆盖图层关键词映射和端到端 synth_a11y_floorplan.dxf 解析。
+    目标规则：
+      - ACCESS-005（扶手设置判定）→ prerequisite_types=["ramp","step"]；step 实体存在后 rules applicable+PASS
+      - ACCESS-017（无障碍观众席数量判定）→ target={"seat","auditorium","theater"}
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase10_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    def test_step_entity_exists(self, parsed):
+        """STEP 层 CIRCLE ×6 → type=step（相邻圆可能合并，但至少 2 个独立 step）。"""
+        steps = [e for e in parsed if e.get("type") == "step"]
+        assert len(steps) >= 2, f"应有 ≥2 个 step 实体，当前找到 {len(steps)}，types={set(e.get('type') for e in parsed)}"
+
+    def test_auditorium_entity_exists(self, parsed):
+        """AUDITORIUM 层 LWPOLYLINE → type=auditorium（通过新加图层规则识别）。"""
+        audits = [e for e in parsed if e.get("type") == "auditorium"]
+        assert len(audits) >= 1, f"缺少 auditorium 实体，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_access005_applicable_on_handrail_with_prereq(self, parsed):
+        """ACCESS-005（扶手设置判定）在 handrail 上 applicable；
+        合成图同时含 ramp + step → prerequisite 门禁通过，规则进入 to_check。"""
+        ramps = [e for e in parsed if e.get("type") == "ramp"]
+        steps = [e for e in parsed if e.get("type") == "step"]
+        hrs = [e for e in parsed if e.get("type") == "handrail"]
+        assert len(ramps) >= 1 and len(steps) >= 2 and len(hrs) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("ACCESS-005")
+        matched = sum(1 for e in hrs if func.matches(e))
+        assert matched >= 1, "ACCESS-005 应在 handrail 实体上命中"
+
+    def test_access005_pass_on_handrail(self, parsed):
+        """ACCESS-005 在 handrail 实体上 execute PASS（_test_value=1.0 ≥ exist）。"""
+        hrs = [e for e in parsed if e.get("type") == "handrail"]
+        assert len(hrs) >= 1
+        hrs[0]["properties"]["_test_value"] = 1.0
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("ACCESS-005")
+        result = func.execute(hrs[0])
+        assert result is not None and result.result == "PASS", (
+            f"ACCESS-005 期望 PASS，实际: {result.result if result else 'None'}"
         )
+
+    def test_access017_applicable_on_auditorium(self, parsed):
+        """ACCESS-017（无障碍观众席数量判定）在 auditorium 实体上 applicable。"""
+        audits = [e for e in parsed if e.get("type") == "auditorium"]
+        assert len(audits) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("ACCESS-017")
+        matched = sum(1 for e in audits if func.matches(e))
+        assert matched >= 1, "ACCESS-017 应在 auditorium 实体上命中"
+
+    def test_no_false_positive_on_drawing52_phase10_types(self, parser, analyzer):
+        """drawing-52 v5 不产生 step/auditorium false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_phase10_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        bad_types = {"step", "auditorium"}
+        found = [(e["type"], e.get("layer")) for e in entities if e.get("type") in bad_types]
+        assert not found, f"drawing-52 v5 不应含 Phase 10 误报: {found}"

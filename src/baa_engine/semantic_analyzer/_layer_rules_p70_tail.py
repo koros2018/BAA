@@ -49,6 +49,10 @@ LAYER_RULES_P70_TAIL = {
     "洗手盆": "washbasin",
     "SEAT": "seat",  # 座椅
     "座椅": "seat",
+    "STEP": "step",  # 台阶（CIRCLE/ARC，用于 ACCESS-005 prerequisite_types=["ramp","step"]）
+    "台阶": "step",
+    "AUDITORIUM": "auditorium",  # 观众厅（LWPOLYLINE 闭合集，用于 ACCESS-017）
+    "观众厅": "auditorium",
     "STORE": "store",  # 商店
     "商店": "store",
     "FACTORY": "factory",  # 厂房

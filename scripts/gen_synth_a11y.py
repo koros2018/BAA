@@ -33,6 +33,8 @@
   Phase 4：wheelchair_space diameter 属性存在且 ≥ 1000mm；accessible_toilet ≥ 1。
   Phase 5：landing ≥ 1、curb_ramp ≥ 1、accessible_sign ≥ 1。
   Phase 7：staircase ≥ 1（支持 ACCESS-014/015 applicable）、hotel_room ≥ 1（支持 ACCESS-016 applicable）。
+  Phase 10：step ≥ 1（激活 ACCESS-005 prerequisite ramp+step；ACCESS-005 execute PASS）、
+            auditorium ≥ 1（激活 ACCESS-017 applicable）、seat ≥ 1（同 ACCESS-017）。
   drawing-52 v5 不产生 ramp/tactile_guide false positive。
 """
 import sys
@@ -58,6 +60,7 @@ def _make_synth_a11y(path: Path) -> None:
       Row 3（Phase 3 新增）：无障碍通道(ACCESSIBLE_PATH)、盲道砖(TACTILE_PAVING)、无障碍房间(ACCESSIBLE_ROOM)
       Row 4（Phase 5 新增）：休息平台(LANDING)、缘石坡道(CURB_RAMP)、无障碍标识(ACCESSIBLE_SIGN)
       Row 5（Phase 7 新增）：楼梯(STAIRCASE)、酒店客房(HOTEL_ROOM)
+      Row 6（Phase 10 新增）：台阶(STEP)、观众厅(AUDITORIUM)
     """
     doc = ezdxf.new("R2010")
     msp = doc.modelspace()
@@ -188,6 +191,23 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("酒店客房", height=300, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (17000, 9700)
 
+    # ── Row 6：Phase 10 新增实体 ─────────────────────────────────────
+    # 1. STEP → type=step（CIRCLE r=150mm 代表台阶立面，共 6 个）
+    #    用于激活 ACCESS-005 prerequisite_types=["ramp","step"] 中的 step 部分，
+    #    使 ACCESS-005 从 blocked 变为 pass_on_applicable。
+    for i in range(6):
+        cx = 20500 + i * 350
+        msp.add_circle(center=(cx, 7800), radius=150, dxfattribs={"layer": "STEP"})
+    lbl = msp.add_text("台阶", height=300, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (20300, 8000)
+
+    # 2. AUDITORIUM → type=auditorium（LWPOLYLINE 闭合集，面积≥9㎡）
+    #    用于激活 ACCESS-017（无障碍观众席数量判定）
+    audit_pts = [(20500, 2000), (24500, 2000), (24500, 5500), (20500, 5500)]
+    msp.add_lwpolyline(audit_pts, close=True, dxfattribs={"layer": "AUDITORIUM"})
+    lbl = msp.add_text("观众厅", height=300, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (22000, 5700)
+
     # ── 参考背景墙体（WALL 层，模拟真实场景不引入误报）────────────
     wall_pts = [
         (0, 0), (35000, 0), (35000, 10500), (0, 10500), (0, 0),
@@ -196,7 +216,7 @@ def _make_synth_a11y(path: Path) -> None:
 
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 18 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 20 种实体图层)")
 
 
 if __name__ == "__main__":
