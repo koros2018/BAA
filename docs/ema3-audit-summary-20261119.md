@@ -220,7 +220,6 @@
 0946d9c feat(P-B): 探测器图层关键词扩展——SD→smoke_detector/温感→heat_detector/热探测→heat_detector，synth_detector.dxf + 12条测试通过，全量3361 passed
 b3c5fb9 feat(P-A phase3-DIM): DIM-035~037 容量水位判定 + COUNT-007 水泵数量判定——注入 effective_volume_m3/pump count，synth_fire_water.dxf 14条测试通过；全量3347 passed
 b0c8db6 test(P-A phase3): 补全 COUNT-009/005 applicable 测试——siamese_connection 计数下限 + DIM-035 依赖抑制逻辑验证，全量3349 passed
-0946d9c feat(P-B): 探测器图层关键词扩展——SD→smoke_detector/温感→heat_detector/热探测→heat_detector，synth_detector.dxf + 12条测试通过，全量3361 passed
 f5f17f4 feat(P-A phase3-P-A2): 消防水系统合成图纸synth_fire_water.dxf + 9条端到端测试——water_tank/siamese_connection/water_reservoir 正确识别，EXIST-008/014/COUNT-006 applicable；drawing-52 v5 无回归
 f13b55a fix(classify): ACCESSIBLE_DOOR/WHEELCHAIR 实体识别修复——最长匹配优先+几何守卫，消除子串误判，全量3333 passed
 ece40e8 feat(P-A phase3): 无障碍合成图纸解析验证——synth_a11y_floorplan.dxf 生成+9条端到端测试，ramp/tactile_guide 正确识别，drawing-52 v5 无回归
