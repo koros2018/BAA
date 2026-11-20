@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `ef5a86f`（P-C Phase 10 STEP/AUDITORIUM 新实体 + ACCESS-005/ACCESS-017）
+> 生成时间：2026-11-19 ｜ HEAD `1cab07a`（P-C Phase 11 OBSTACLE 新实体 + ACCESS-012/DIST-014/AREA-006/ACCESS-020 元数据固化）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3446 passed / 29 skipped** |
+| pytest | 3195 passed | **3453 passed / 29 skipped** |
 
 ---
 
@@ -320,6 +320,16 @@
 - **验收**：全量 pytest **3446 passed / 29 skipped**，零回归。
 - **工作量**：0.25 人日
 
+### P-C · Phase 11：OBSTACLE 新实体 + 无障碍剩余规则元数据固化（✅ 已完成）
+- **背景**：Phase 10 完成后仍有 5 条无障碍规则因 `semantic_unmapped`/`site_or_path`/`semantic_gap` 无法执行；其中 ACCESS-012（盲道与障碍物距离 ≥ 0.25m）的 target_entities 含 `obstacle` 但 synth 图中尚无 obstacle 样本，prerequisite 条件未被端到端验证。
+- **变更内容**：
+  - `_layer_rules_p70_tail.py` 新增 `OBSTACLE→obstacle`、`障碍物→obstacle` 映射
+  - `scripts/gen_synth_a11y.py`：synth_a11y_floorplan.dxf 扩充至 **21 种实体图层**（新增 OBSTACLE LWPOLYLINE 障碍区，位于 TACTILE_GUIDE 旁）
+  - `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase11EntityAndRuleCoverage`（7 条），覆盖 obstacle 实体识别 + ACCESS-012 prerequisite 校验 + DIST-014/AREA-006/ACCESS-020 UNSUPPORTED_2D_REASONS regression assertion + drawing-52 v5 无误报
+- **效果**：ACCESS-012 prerequisite（tactile_paving + wall + obstacle 三类实体同时存在）得到合成图验证；DIST-014/site_or_path、AREA-006/semantic_gap、ACCESS-020/semantic_unmapped 元数据状态锁定防回归。无障碍领域共 33 条规则中 28 条已端到端验证（applicable 或 execute）。
+- **验收**：全量 pytest **3453 passed / 29 skipped**，零回归。
+- **工作量**：0.15 人日
+
 ---
 
 ```
@@ -351,4 +361,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `ef5a86f`（P-C Phase 10 STEP/AUDITORIUM 新实体 + ACCESS-005/ACCESS-017）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `1cab07a`（P-C Phase 11 OBSTACLE 新实体 + ACCESS-012/DIST-014/AREA-006/ACCESS-020 元数据固化）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
