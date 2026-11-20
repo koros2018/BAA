@@ -190,10 +190,10 @@
 - **工作量**：0.5 人日
 
 ### P-A · Phase 3：无障碍设施合成图纸解析验证（✅ 已完成）
-- **变更内容**：新增 `scripts/gen_synth_a11y.py` 生成无障碍楼层平面合成 DXF（含 RAMP/ACCESSIBLE_DOOR/TACTILE_GUIDE/WHEELCHAIR 四层实体）；新增 `test_pa_phase3_accessibility_dxf.py` 9 条端到端测试。
-- **效果**：ramp、tactile_guide 两类新增实体在合成图上被正确识别（ramp ≥ 1, tactile_guide ≥ 1）；ACCESS-001/002/010 规则在对应实体上命中；drawing-52 v5 无 false positive。
-- **局限说明**：ACCESSIBLE_DOOR 层上的 ARC 因半径在 [50,2000]mm 范围内被几何分类器兜底为 type=door（非 accessible_door）；WHEELCHAIR 层 CIRCLE 未被归类为 wheelchair_space（需补充 WHEELCHAIR → wheelchair_space 的图层规则）。这两项属于图层规则缺失，待后续补全。
-- **验收**：新测试 9 条全部通过；全量 pytest 3330 passed 零回归
+- **变更内容**：新增 `scripts/gen_synth_a11y.py` 生成无障碍楼层平面合成 DXF（含 RAMP/ACCESSIBLE_DOOR/TACTILE_GUIDE/WHEELCHAIR 四层实体）；新增 `test_pa_phase3_accessibility_dxf.py` 12 条端到端测试。
+- **修复子任务**：`classify.py` 长关键字按长度降序匹配（最长优先），消除 "DOOR" 误匹配 "ACCESSIBLE_DOOR"、"电-" 误匹配 "配电" 等子串前缀问题；`_layer_rules_p79.py` 移除 `"WHEELCHAIR": "accessible_path"`（与 CORE 的 `"wheelchair_space"` 冲突，P79 后覆盖导致轮椅空间被错误归类为无障碍路径）；`classify.py` CIRCLE 分支增加 WHEELCHAIR 层守卫兜底。
+- **效果**：ramp / accessible_door / tactile_guide / wheelchair_space 四类新实体在合成图上均正确识别（各 ≥ 1）；ACCESS-001/002/010 规则在对应实体上命中；drawing-52 v5 无 ramp/tactile_guide/wheelchair_space false positive。
+- **验收**：全量 pytest **3333 passed**，零回归
 - **工作量**：0.5 人日
 
 ### P-B · classifier 扩展（规划中）
@@ -204,6 +204,7 @@
 ## 五、提交记录（本轮）
 
 ```
+f13b55a fix(classify): ACCESSIBLE_DOOR/WHEELCHAIR 实体识别修复——最长匹配优先+几何守卫，消除子串误判，全量3333 passed
 ece40e8 feat(P-A phase3): 无障碍合成图纸解析验证——synth_a11y_floorplan.dxf 生成+9条端到端测试，ramp/tactile_guide 正确识别，drawing-52 v5 无回归
 f13b731 feat(P-A phase2): 无障碍设施图层关键词扩充——RAMP/坡道/ACCESSIBLE_DOOR/TACTILE_GUIDE/WHEELCHAIR等8组新映射激活ACCESS-001~003/006/009~010/DIM-048/DIM-050等规则。新增测试31条全部通过，全量pytest 3321 passed零回归
 a426550 docs(P7): 更新 ema3-audit-summary — P6 villa-door-width 修复闭环，villa-details DIM-033/034 FAIL 清零
