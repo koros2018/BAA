@@ -30,7 +30,7 @@ def registry():
         ("无障碍门", "accessible_door"),
         ("TACTILE_GUIDE", "tactile_guide"),
         ("导盲砖", "tactile_guide"),
-        ("WHEELCHAIR", "accessible_path"),  # 已有映射，非 wheelchair_space
+        ("WHEELCHAIR", "wheelchair_space"),  # P-A Phase 3 fix: 覆盖 p79 错误映射（原为 accessible_path）
         ("无障碍车位", "wheelchair_space"),
         # 原有规则不应受影响
         ("DOOR", "door"),

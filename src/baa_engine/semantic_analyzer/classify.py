@@ -623,13 +623,16 @@ def _classify_by_layer(self, layer: str) -> str:
         if kw in layer_upper:
             return etype
 
-    # 长关键字：子串匹配。ASCII 关键字须 ≥3 字符（1–2 字符短词一律走短表
-    # 全词匹配，防止 "C" 命中 "01 - DWGFREE.com" 这类层名）；中文关键字
-    # 语义上就是子串匹配（如 "楼梯间"），不受该长度限制。
-    for keyword, entity_type in LAYER_RULES.items():  # 循环
-        if not is_substring_keyword(keyword):
-            continue
-        if keyword in layer_upper:  # check: membership test
+    # 长关键字：子串匹配，按长度降序排列（最长优先），避免短词先命中长层名。
+    # 例：若 "DOOR" 排在 "ACCESSIBLE_DOOR" 之前，则 "ACCESSIBLE_DOOR" 层会被误判为 door。
+    # ASCII 关键字须 ≥3 字符（1–2 字符短词一律走短表全词匹配）；中文关键字不受长度限制。
+    _sorted_long_rules = sorted(
+        ((k, v) for k, v in LAYER_RULES.items() if is_substring_keyword(k)),
+        key=lambda kv: len(kv[0]),
+        reverse=True,
+    )
+    for keyword, entity_type in _sorted_long_rules:
+        if keyword in layer_upper:
             return entity_type
 
     # 短关键字：全词匹配（含 1–2 字符 ASCII 代码与中文短词）
@@ -792,6 +795,9 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
 
     if dxf_type == "CIRCLE":  # condition: dxf_type == "CIRCLE":
         radius = props.get("radius", 0)
+        # P-A Phase 3: WHEELCHAIR 层无论半径均识别为轮椅回转空间（无障碍设计规范 GB/T 50763）
+        if "WHEELCHAIR" in prim.layer.upper() or "无障碍车位" in prim.layer:
+            return "wheelchair_space"
         if radius > 3000:  # check: numeric comparison
             return "stair"
         elif radius > 1000:  # 条件分支

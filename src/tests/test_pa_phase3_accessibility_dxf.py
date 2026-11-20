@@ -1,8 +1,8 @@
 ﻿"""P-A Phase 3 · 无障碍设施合成图纸解析与实体识别验证。
 
 验收标准（摘自 ema3-unreachable-rules-expansion-plan §3.1.1）：
-  - synth_a11y_floorplan.dxf 解析后 ramp/tactile_guide ≥ 各 1（已实现）
-  - drawing-52 v5 不产生 ramp/tactile_guide false positive
+  - synth_a11y_floorplan.dxf 解析后 ramp/tactile_guide/wheelchair_space/accessible_door ≥ 各 1
+  - drawing-52 v5 不产生 ramp/tactile_guide/wheelchair_space false positive
   - 全量 pytest ≥ 3321 passed
 """
 import os
@@ -60,9 +60,20 @@ class TestSynthA11yEntityRecognition:
     def test_wall_and_door_entities_present(self, parsed):
         """背景墙体和门应正常识别，不受新规则影响。"""
         walls = [e for e in parsed if e.get("type") == "wall"]
+        # ACCESSIBLE_DOOR 层 ARC → 图层规则直接映射为 accessible_door（非几何兜底 door）
         doors = [e for e in parsed if e.get("type") in ("door", "accessible_door", "accessible_path")]
         assert len(walls) >= 1, "应有 WALL 层墙体"
-        assert len(doors) >= 1, "应有门实体（ACCESSIBLE_DOOR 层的 ARC 被几何分类为 door）"
+        assert len(doors) >= 1, "应有门实体"
+
+    def test_accessible_door_entity_exists(self, parsed):
+        """ACCESSIBLE_DOOR 层 ARC → type=accessible_door（通过图层规则识别）。"""
+        ad = [e for e in parsed if e.get("type") == "accessible_door"]
+        assert len(ad) >= 1, f"缺少 accessible_door 实体，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_wheelchair_space_entity_exists(self, parsed):
+        """WHEELCHAIR 层 CIRCLE radius=750mm → type=wheelchair_space（几何守卫补全）。"""
+        wc = [e for e in parsed if e.get("type") == "wheelchair_space"]
+        assert len(wc) >= 1, f"缺少 wheelchair_space 实体，当前 types={set(e.get('type') for e in parsed)}"
 
     def test_no_false_positive_stairs_in_synth(self, parsed):
         """合成图中不应出现 stair 类假阳性。"""
@@ -95,6 +106,18 @@ class TestDrawing52V5NoRegression:
         tactiles = [e for e in entities if e.get("type") == "tactile_guide"]
         assert not tactiles, (
             f"drawing-52 v5 不应产生 tactile_guide false positive，发现 {len(tactiles)} 个"
+        )
+
+    def test_drawing52_v5_no_wheelchair_space_entities(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "drawing52_v5_regression_wc")
+        assert result.success
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        entities = semantic["entities"]
+        wcs = [e for e in entities if e.get("type") == "wheelchair_space"]
+        assert not wcs, (
+            f"drawing-52 v5 不应产生 wheelchair_space false positive，发现 {len(wcs)} 个"
         )
 
 

@@ -127,7 +127,6 @@ LAYER_RULES_P79 = {
     "扶手": "handrail",
     "ACCESSIBLE": "accessible_path",
     "无障碍": "accessible_path",
-    "WHEELCHAIR": "accessible_path",
     "TACTILE": "tactile_guide",
     "盲道": "tactile_guide",
     "PARKING": "parking_space",
