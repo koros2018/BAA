@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `e87a204`（P2 归档后基线快照：HEAD `3c62679`）  
+> 生成时间：2026-11-19 ｜ HEAD `f13b55a`（P-A Phase 3 ACCESSIBLE_DOOR/WHEELCHAIR 识别修复）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3232 passed / 28 skipped** |
+| pytest | 3195 passed | **3333 passed / 28 skipped** |
 
 ---
 
@@ -218,4 +218,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `661b507`（post-P6 villa-door-width fix）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `f13b55a`（post-P-A Phase3 ACCESSIBLE_DOOR/WHEELCHAIR fix）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
