@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `4aaec76`（P-C Phase 5 无障碍休息平台/缘石坡道/标识新实体）
+> 生成时间：2026-11-19 ｜ HEAD `d7e638a`（P-C Phase 5 无障碍休息平台/缘石坡道/标识新实体）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -282,4 +282,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `4aaec76`（P-C Phase 5 LANDING/CURB_RAMP/ACCESSIBLE_SIGN 新实体）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `d7e638a`（P-C Phase 5 LANDING/CURB_RAMP/ACCESSIBLE_SIGN 新实体）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
