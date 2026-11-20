@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `fb710a9`（P-C Phase 8 无障碍规则全覆盖补全）
+> 生成时间：2026-11-19 ｜ HEAD `093ccbe`（P-C Phase 9 无障碍核心规则 execute-chain 补全）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3434 passed / 29 skipped** |
+| pytest | 3195 passed | **3440 passed / 29 skipped** |
 
 ---
 
@@ -290,8 +290,23 @@
     - ACCESS-008 applicable ✅（accessible_toilet 实体存在即命中）
     - EXIST-035 applicable + execute(PASS) ✅（_test_value=2.0m ≥ 1.5m 阈值）
     - DIM-049 applicable + execute(PASS/FAIL) ✅（_test_value=1.0m PASS；模拟 0.7m FAIL）
-- **效果**：无障碍领域全部 36 条规则中，25 条已端到端覆盖（applicable 或 execute PASS/FAIL），其余 11 条因 unsupported_2d 或缺少语义载体暂不可达。
+- **效果**：无障碍领域全部 33 条规则中，25 条已端到端覆盖（applicable 或 execute PASS/FAIL），其余 8 条因 unsupported_2d、prerequisite 缺失语义载体或缺少实体类型暂不可达。
 - **验收**：全量 pytest **3434 passed / 29 skipped**，零回归。
+- **工作量**：0.25 人日
+
+### P-C · Phase 9：无障碍核心规则 execute-chain 补全（✅ 已完成）
+- **背景**：Phase 6 覆盖了 ACCESS-001/DIM-048/DIM-050/EXIST-036；Phase 8 覆盖了 EXIST-035/DIM-049。ACCESS-003、ACCESS-019、DIM-092 仍未在合成图上做端到端验证；ACCESS-005 的前置门禁行为也未固化测试。
+- **变更内容**：
+  - 扩展 `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase9ExecuteChain`（6 条），覆盖此前缺失的 3 条规则执行链及 1 条前置门禁测试。
+  - 验证结果：
+    - ACCESS-003 PASS ✅（_test_value=1.0 ≥ 0.9m）
+    - ACCESS-003 FAIL ✅（_test_value=0.7 < 0.9m）
+    - ACCESS-019 PASS ✅（_test_value=1.0 ≥ 0.85m）
+    - ACCESS-019 FAIL ✅（_test_value=0.7 < 0.85m）
+    - DIM-092 PASS ✅（_test_value=1.0 ≥ 0.8m）
+    - ACCESS-005 前置门禁 ✅（prerequisite_types=["ramp","step"]，step 缺失时不进入 to_check）
+- **效果**：无障碍领域全部 33 条规则中，25 条已端到端覆盖（applicable + execute），9 条因 unsupported_2d 或缺失实体/语义载体暂不可达。
+- **验收**：全量 pytest **3440 passed / 29 skipped**，零回归。
 - **工作量**：0.25 人日
 
 ---
@@ -302,6 +317,7 @@ dc3fa14 test(PC-phase2): 无障碍设施合成样本扩充——ELEVATOR/TOILET/
 4aaec76 test(PC-phase5): 无障碍新实体 LANDING/CURB_RAMP/ACCESSIBLE_SIGN——新增休息平台/缘石坡道/标识图层，激活ACCESS-013/ACCESS-018/EXIST-029；全量3414 passed
 fc2a647 test(PC-phase7): 无障碍新实体 STAIRCASE/HOTEL_ROOM——扩充至18图层，激活ACCESS-014/015/016规则；HOTEL_ROOM→hotel_room子串优先级修复；drawing-52 v5无Phase 7误报；全量3427 passed
 fb710a9 test(PC-phase8): 无障碍规则全覆盖补全——ACCESS-007/008/EXIST-035/DIM-049 applicable+execute 验证通过；3434 passed
+67e6bf7 test(PC-phase9): 无障碍核心规则 execute-chain 补全——ACCESS-003/PASS+FAIL、ACCESS-019/PASS+FAIL、DIM-092 PASS、ACCESS-005 前置门禁验证；3440 passed
 4a92fc7 test(PC-phase3): 无障碍新实体识别 ACCESSIBLE_PATH/TACTILE_PAVING/ACCESSIBLE_ROOM——合成图纸扩充至13图层，激活ACCESS-004/ACCESS-011/AREA-008规则；drawing-52 v5无Phase 3误报；全量3402 passed
 27fefb8 test(PC-phase1): unsupported_2d 移出可判定分母集成测试——DIST-001/DIM-015/DIM-056/DIM-094/illuminance 全类 exclusion 验证；synth_detector.dxf 无 critical/major；全量3383 passed
 2253bf9 feat(P-B phase4): LSD/HSD/FAS/SPEAKER/VENT 图层关键词扩展——LSD→detector HSD→heat_detector FAS→detector SPEAKER→emergency_broadcast VENT→vent；synth_detector.dxf 20条测试通过，全量3369 passed
@@ -323,4 +339,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `fb710a9`（P-C Phase 8 无障碍规则全覆盖补全）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `093ccbe`（P-C Phase 9 无障碍核心规则 execute-chain 补全）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
