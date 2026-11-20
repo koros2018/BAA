@@ -1,7 +1,7 @@
-"""生成无障碍设施合成 DXF（P-A Phase 3 / P-C Phase 2）。
+"""生成无障碍设施合成 DXF（P-A Phase 3 / P-C Phase 2 / P-C Phase 3）。
 
 产出：synth_a11y_floorplan.dxf，包含以下实体类型：
-  Row 1（Phase 3）：
+  Row 1（Phase 3 已有）：
     - RAMP         → type=ramp        （坡道 LWPOLYLINE）
     - ACCESSIBLE_DOOR → type=accessible_door  （无障碍门 ARC）
     - TACTILE_GUIDE → type=tactile_guide  （导盲砖 LINE/LWPOLYLINE 区域）
@@ -13,11 +13,16 @@
     - HANDRAIL     → type=handrail            （EXIST-028）
     - EMERGENCY_CALL → type=emergency_call    （EXIST-036 与 TOILET 配对）
     - SIDEWALK     → type=sidewalk            （p70_tail 映射，实体识别验证）
+  Row 3（Phase 3，新增）：
+    - ACCESSIBLE_PATH → type=accessible_path （LWPOLYLINE 通道，激活 ACCESS-004）
+    - TACTILE_PAVING  → type=tactile_paving  （LWPOLYLINE 宽≥0.3m，激活 ACCESS-011）
+    - ACCESSIBLE_ROOM → type=accessible_room （LWPOLYLINE ≥ 3×3m，激活 AREA-008）
 
 验收标准：
-  Phase 3：ramp ≥ 1、accessible_door ≥ 1、tactile_guide ≥ 1、wheelchair_space ≥ 1。
+  Phase 3（已有）：ramp ≥ 1、accessible_door ≥ 1、tactile_guide ≥ 1、wheelchair_space ≥ 1。
   Phase 2：accessible_elevator ≥ 1、accessible_toilet ≥ 1、parking_space ≥ 1、
            handrail ≥ 1、emergency_call ≥ 1、sidewalk ≥ 1。
+  Phase 3（新增）：accessible_path ≥ 1、tactile_paving ≥ 1、accessible_room ≥ 1。
   drawing-52 v5 不产生 ramp/tactile_guide false positive。
 """
 import sys
@@ -39,7 +44,8 @@ def _make_synth_a11y(path: Path) -> None:
 
     模拟 GB/T 50763-2012《无障碍设计规范》示例节点布局：
       Row 1（已有）：入口坡道、无障碍门、导盲砖、轮椅回转空间
-      Row 2（新增）：无障碍电梯、无障碍卫生间、无障碍车位、扶手、紧急呼叫按钮、人行道
+      Row 2（Phase 2 新增）：无障碍电梯、无障碍卫生间、无障碍车位、扶手、紧急呼叫按钮、人行道
+      Row 3（Phase 3 新增）：无障碍通道(ACCESSIBLE_PATH)、盲道砖(TACTILE_PAVING)、无障碍房间(ACCESSIBLE_ROOM)
     """
     doc = ezdxf.new("R2010")
     msp = doc.modelspace()
@@ -111,6 +117,28 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("人行道", height=250, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (2500, 8050)
 
+    # ── Row 3：Phase 3 新增实体 ──────────────────────────────────────
+    # 1. ACCESSIBLE_PATH → accessible_path（LWPOLYLINE 通道，宽≥1.2m）
+    #    用于激活 ACCESS-004（通道净宽 ≥ 1.2m）
+    path_pts = [(6000, 600), (34000, 600), (34000, 2000), (6000, 2000)]
+    msp.add_lwpolyline(path_pts, close=True, dxfattribs={"layer": "ACCESSIBLE_PATH"})
+    lbl = msp.add_text("无障碍通道", height=300, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (15000, 1400)
+
+    # 2. TACTILE_PAVING → tactile_paving（LWPOLYLINE 盲道砖区域，宽≥0.3m）
+    #    用于激活 ACCESS-011（盲道宽度 ≥ 0.3m）
+    paving_pts = [(6000, 2500), (20000, 2500), (20000, 3000), (6000, 3000)]
+    msp.add_lwpolyline(paving_pts, close=True, dxfattribs={"layer": "TACTILE_PAVING"})
+    lbl = msp.add_text("盲道砖", height=300, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (11000, 2300)
+
+    # 3. ACCESSIBLE_ROOM → accessible_room（LWPOLYLINE 闭合集，面积 ≥ 9㎡）
+    #    用于激活 AREA-008（无障碍住房卧室面积 ≥ 9㎡）
+    room_pts = [(22000, 2500), (25000, 2500), (25000, 5500), (22000, 5500)]
+    msp.add_lwpolyline(room_pts, close=True, dxfattribs={"layer": "ACCESSIBLE_ROOM"})
+    lbl = msp.add_text("无障碍房间", height=300, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (23000, 5800)
+
     # ── 参考背景墙体（WALL 层，模拟真实场景不引入误报）────────────
     wall_pts = [
         (0, 0), (35000, 0), (35000, 10500), (0, 10500), (0, 0),
@@ -119,7 +147,7 @@ def _make_synth_a11y(path: Path) -> None:
 
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 10 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 13 种实体图层)")
 
 
 if __name__ == "__main__":
