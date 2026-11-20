@@ -784,3 +784,112 @@ class TestPhase6RulesExecute:
         assert result is not None and result.result == "PASS", (
             f"EXIST-036 期望 PASS，实际: {result.result if result else 'None'}"
         )
+
+
+class TestPhase8EntityAndRuleCoverage:
+    """P-C Phase 8：验证尚未覆盖的规则在合成图上的 applicable 与 execute。
+
+    目标规则（此前未被任何 Phase 测试覆盖）：
+      - ACCESS-007（无障碍停车位判定）→ target={"parking_space"}
+      - ACCESS-008（无障碍卫生间判定）→ target={"accessible_toilet","toilet","restroom"}
+      - EXIST-035（电梯轿厢深度≥1.5m）→ target={"accessible_elevator","elevator"}
+      - DIM-049（电梯门洞宽≥0.9m）   → target={"accessible_elevator","elevator","elevator_door"}
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase8_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    def test_access007_applicable_on_parking_space(self, parsed):
+        """ACCESS-007（无障碍停车位应有明显标志）在 parking_space 实体上 applicable。"""
+        parks = [e for e in parsed if e.get("type") == "parking_space"]
+        assert len(parks) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("ACCESS-007")
+        matched = sum(1 for e in parks if func.matches(e))
+        assert matched >= 1, "ACCESS-007 应在 parking_space 实体上命中"
+
+    def test_access008_applicable_on_accessible_toilet(self, parsed):
+        """ACCESS-008（无障碍卫生间应设于首层等低区）在 accessible_toilet 实体上 applicable。"""
+        toilets = [e for e in parsed if e.get("type") == "accessible_toilet"]
+        assert len(toilets) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("ACCESS-008")
+        matched = sum(1 for e in toilets if func.matches(e))
+        assert matched >= 1, "ACCESS-008 应在 accessible_toilet 实体上命中"
+
+    def test_exist035_applicable_on_accessible_elevator(self, parsed):
+        """EXIST-035（电梯轿厢深度≥1.5m）在 accessible_elevator 实体上 applicable。"""
+        elevs = [e for e in parsed if e.get("type") == "accessible_elevator"]
+        assert len(elevs) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("EXIST-035")
+        matched = sum(1 for e in elevs if func.matches(e))
+        assert matched >= 1, "EXIST-035 应在 accessible_elevator 实体上命中"
+
+    def test_dim049_applicable_on_accessible_elevator(self, parsed):
+        """DIM-049（无障碍电梯门洞宽≥0.9m）在 accessible_elevator 实体上 applicable。"""
+        elevs = [e for e in parsed if e.get("type") == "accessible_elevator"]
+        assert len(elevs) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("DIM-049")
+        matched = sum(1 for e in elevs if func.matches(e))
+        assert matched >= 1, "DIM-049 应在 accessible_elevator 实体上命中"
+
+    def test_exist035_execute_pass_on_accessible_elevator(self, parsed):
+        """EXIST-035（电梯轿厢深度≥1.5m）在 accessible_elevator 上 PASS。
+
+        accessible_elevator 无 width/clear_width 属性，注入 _test_value=2.0m 绕过。
+        """
+        elevs = [e for e in parsed if e.get("type") == "accessible_elevator"]
+        assert len(elevs) >= 1
+        elevs[0]["properties"]["_test_value"] = 2.0
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("EXIST-035")
+        result = func.execute(elevs[0])
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-035 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim049_execute_pass_on_accessible_elevator(self, parsed):
+        """DIM-049（电梯门洞宽≥0.9m）在 accessible_elevator 上 PASS。
+
+        accessible_elevator 无 width/clear_width 属性，注入 _test_value=1.0m 绕过。
+        """
+        elevs = [e for e in parsed if e.get("type") == "accessible_elevator"]
+        assert len(elevs) >= 1
+        elevs[0]["properties"]["_test_value"] = 1.0
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("DIM-049")
+        result = func.execute(elevs[0])
+        assert result is not None and result.result == "PASS", (
+            f"DIM-049 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim049_execute_fail_on_small_elevator(self):
+        """DIM-049 在 door width=0.7m < 0.9m 时 FAIL（模拟小尺寸电梯门）。"""
+        small_elev = {
+            "id": "sim_elev_001",
+            "type": "elevator",
+            "properties": {"_test_value": 0.7},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("DIM-049")
+        result = func.execute(small_elev)
+        assert result is not None and result.result == "FAIL", (
+            f"DIM-049 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
