@@ -1085,3 +1085,81 @@ class TestPhase10EntityAndRuleCoverage:
         bad_types = {"step", "auditorium"}
         found = [(e["type"], e.get("layer")) for e in entities if e.get("type") in bad_types]
         assert not found, f"drawing-52 v5 不应含 Phase 10 误报: {found}"
+
+
+class TestPhase11EntityAndRuleCoverage:
+    """P-C Phase 11：新增 OBSTACLE 实体识别，固化无障碍领域剩余规则元数据。
+
+    目标：
+      - OBSTACLE 层 LWPOLYLINE → type=obstacle（_layer_rules_p70_tail 新增映射）
+      - ACCESS-012（盲道与障碍物距离 ≥ 0.25m）→ target 含 obstacle；prerequisite 校验（tactile_paving+wall 存在）
+      - DIST-014 / AREA-006 / ACCESS-020 → regression assertion 锁定 UNSUPPORTED_2D_REASONS 状态
+      - drawing-52 v5 不产生 obstacle false positive
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase11_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    def test_obstacle_entity_exists(self, parsed):
+        """OBSTACLE 层 LWPOLYLINE → type=obstacle（通过新加图层规则识别）。"""
+        obs = [e for e in parsed if e.get("type") == "obstacle"]
+        assert len(obs) >= 1, f"缺少 obstacle 实体，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_access012_target_contains_obstacle(self):
+        """ACCESS-012 target_entities 应包含 obstacle/tactile_paving/wall。"""
+        from src.baa_engine.atomic.accessibility import MODULE_FUNCS as funcs
+        func = next((f for f in funcs if f.func_id == "ACCESS-012"), None)
+        assert func is not None, "ACCESS-012 应存在于 accessibility 模块"
+        targets = set(getattr(func, "target_entities", []))
+        assert "obstacle" in targets, f"ACCESS-012 target_entities 应含 obstacle，实际: {targets}"
+        assert "tactile_paving" in targets, f"ACCESS-012 target_entities 应含 tactile_paving，实际: {targets}"
+        assert "wall" in targets, f"ACCESS-012 target_entities 应含 wall，实际: {targets}"
+
+    def test_access012_applicable_prereq_entities_present(self, parsed):
+        """ACCESS-012 prerequisite 所需实体类型均存在于 synth 图中。"""
+        entity_types = set(e.get("type") for e in parsed)
+        expected = {"obstacle", "tactile_paving", "wall"}
+        missing = expected - entity_types
+        assert not missing, f"缺少 ACCESS-012 所需的实体类型: {missing}，现有 types={entity_types}"
+
+    def test_dist014_unsupported_site_or_path(self):
+        """DIST-014 应在 UNSUPPORTED_2D_REASONS 中标记为 site_or_path（regression）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "DIST-014" in UNSUPPORTED_2D_REASONS, "DIST-014 应被标记为 unsupported"
+        assert UNSUPPORTED_2D_REASONS["DIST-014"] == "site_or_path", (
+            f"DIST-014 reason 应为 site_or_path，实际: {UNSUPPORTED_2D_REASONS['DIST-014']}"
+        )
+
+    def test_area006_unsupported_semantic_gap(self):
+        """AREA-006 应在 UNSUPPORTED_2D_REASONS 中标记为 semantic_gap（regression）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "AREA-006" in UNSUPPORTED_2D_REASONS, "AREA-006 应被标记为 unsupported"
+        assert UNSUPPORTED_2D_REASONS["AREA-006"] == "semantic_gap", (
+            f"AREA-006 reason 应为 semantic_gap，实际: {UNSUPPORTED_2D_REASONS['AREA-006']}"
+        )
+
+    def test_access020_targets_metadata(self):
+        """ACCESS-020 target_entities 应包含 sink/washbasin/accessible_toilet（regression）。"""
+        from src.baa_engine.atomic.accessibility import MODULE_FUNCS as funcs
+        func = next((f for f in funcs if f.func_id == "ACCESS-020"), None)
+        assert func is not None, "ACCESS-020 应存在于 accessibility 模块"
+        targets = set(getattr(func, "target_entities", []))
+        assert "sink" in targets, f"ACCESS-020 target_entities 应含 sink，实际: {targets}"
+        assert "washbasin" in targets, f"ACCESS-020 target_entities 应含 washbasin，实际: {targets}"
+
+    def test_no_false_positive_obstacle_on_drawing52(self, parser, analyzer):
+        """drawing-52 v5 不产生 obstacle false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_phase11_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e["type"] for e in entities if e.get("type") == "obstacle"]
+        assert not found, f"drawing-52 v5 不应含 obstacle false positive，发现: {found}"

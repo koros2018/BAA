@@ -208,6 +208,14 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("观众厅", height=300, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (22000, 5700)
 
+    # ── Row 7：Phase 11 新增实体 ─────────────────────────────────────
+    # OBSTACLE → type=obstacle（ACCESS-012 target：盲道与障碍物距离 ≥ 0.25m）
+    # 用方形线框表示障碍区域，放置在 TACTILE_GUIDE 旁
+    obst_pts = [(32000, 2200), (32800, 2200), (32800, 2500), (32000, 2500)]
+    msp.add_lwpolyline(obst_pts, close=True, dxfattribs={"layer": "OBSTACLE"})
+    lbl = msp.add_text("障碍物", height=250, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (32100, 2550)
+
     # ── 参考背景墙体（WALL 层，模拟真实场景不引入误报）────────────
     wall_pts = [
         (0, 0), (35000, 0), (35000, 10500), (0, 10500), (0, 0),
@@ -216,7 +224,7 @@ def _make_synth_a11y(path: Path) -> None:
 
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 20 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 21 种实体图层)")
 
 
 if __name__ == "__main__":

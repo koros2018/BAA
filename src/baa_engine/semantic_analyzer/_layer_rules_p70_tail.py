@@ -240,4 +240,6 @@ LAYER_RULES_P70_TAIL = {
     "FLOOR_SLAB": "floor_slab",  # 楼板（补充）
     "BLOCK": "block",  # 区块
     "分区": "block",
+    "OBSTACLE": "obstacle",  # 障碍物（用于 ACCESS-012 盲道与障碍物距离判定）
+    "障碍物": "obstacle",
 }
