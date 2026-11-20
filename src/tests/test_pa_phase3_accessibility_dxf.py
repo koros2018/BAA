@@ -587,6 +587,99 @@ class TestPhase5RulesApplicable:
         assert matched >= 1, "EXIST-029 应在 accessible_sign 实体上命中"
 
 
+class TestPhase7EntityRecognition:
+    """P-C Phase 7：Phase 7 新增两类无障碍实体识别验证。
+
+    覆盖图层关键词映射和端到端 synth_a11y_floorplan.dxf 解析。
+    新增实体类型：staircase（支撑 ACCESS-014/015）、hotel_room（支撑 ACCESS-016）。
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase7_a11y_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    def test_staircase_entity_exists(self, parsed):
+        """STAIRCASE 层 LWPOLYLINE → type=staircase（通过长表子串匹配识别）。"""
+        stairs = [e for e in parsed if e.get("type") == "staircase"]
+        assert len(stairs) >= 1, f"缺少 staircase 实体，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_hotel_room_entity_exists(self, parsed):
+        """HOTEL_ROOM 层 LWPOLYLINE → type=hotel_room（优先于 HOTEL→hotel 子串匹配）。"""
+        rooms = [e for e in parsed if e.get("type") == "hotel_room"]
+        assert len(rooms) >= 1, f"缺少 hotel_room 实体"
+
+    def test_no_scanner_stair_false_positive_in_synth(self, parsed):
+        """合成图不应出现 ST→stair 误报（仅 STAIRCASE→staircase）。"""
+        st = [e for e in parsed if e.get("type") in ("stair", "scissor_stair")]
+        assert not st, f"合成图中不应出现 stair/scissor_stair 实体: {[(e['type'], e.get('layer')) for e in st]}"
+
+    def test_no_false_positive_on_drawing52_phase7_types(self, parser, analyzer):
+        """drawing-52 v5 不产生 staircase/hotel_room false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_phase7_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        bad_types = {"staircase", "hotel_room"}
+        found = [(e["type"], e.get("layer")) for e in entities if e.get("type") in bad_types]
+        assert not found, f"drawing-52 v5 不应含 Phase 7 误报: {found}"
+
+
+class TestPhase7RulesApplicable:
+    """P-C Phase 7：Phase 7 新实体激活的可达规则 applicable 验证。
+
+    目标规则：
+      - ACCESS-014（楼梯踏步宽度≥0.28m）→ target={"stair","staircase","step"}
+      - ACCESS-015（楼梯踏步高度≤0.17m）→ target={"stair","staircase","step"}
+      - ACCESS-016（无障碍客房数量判定）  → target={"hotel_room","accessible_room","hotel"}
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase7_rules_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    def test_access014_applicable_on_staircase(self, parsed):
+        """ACCESS-014（踏步宽≥0.28m）在 staircase 实体上 applicable。"""
+        stairs = [e for e in parsed if e.get("type") == "staircase"]
+        assert len(stairs) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("ACCESS-014")
+        matched = sum(1 for e in stairs if func.matches(e))
+        assert matched >= 1, "ACCESS-014 应在 staircase 实体上命中"
+
+    def test_access015_applicable_on_staircase(self, parsed):
+        """ACCESS-015（踏步高≤0.17m）在 staircase 实体上 applicable。"""
+        stairs = [e for e in parsed if e.get("type") == "staircase"]
+        assert len(stairs) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("ACCESS-015")
+        matched = sum(1 for e in stairs if func.matches(e))
+        assert matched >= 1, "ACCESS-015 应在 staircase 实体上命中"
+
+    def test_access016_applicable_on_hotel_room(self, parsed):
+        """ACCESS-016（无障碍客房数量判定）在 hotel_room 实体上 applicable。"""
+        hrooms = [e for e in parsed if e.get("type") == "hotel_room"]
+        assert len(hrooms) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("ACCESS-016")
+        matched = sum(1 for e in hrooms if func.matches(e))
+        assert matched >= 1, "ACCESS-016 应在 hotel_room 实体上命中"
+
+
 class TestPhase6RulesExecute:
     """P-C Phase 6：无障碍规则端到端 execute 链验证（PASS/FAIL）。
 

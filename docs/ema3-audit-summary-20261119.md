@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `d6d2af2`（P-C Phase 6 无障碍规则端到端 execute 链验证）
+> 生成时间：2026-11-19 ｜ HEAD `6c4a5e7`（P-C Phase 7 无障碍楼梯/酒店客房新实体）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3420 passed / 29 skipped** |
+| pytest | 3195 passed | **3427 passed / 29 skipped** |
 
 ---
 
@@ -270,12 +270,24 @@
 - **验收**：全量 pytest **3420 passed / 29 skipped**，零回归。
 - **工作量**：0.25 人日
 
+### P-C · Phase 7：无障碍新实体识别——STAIRCASE/HOTEL_ROOM（✅ 已完成）
+- **背景**：Phase 6 完成后，ACCESS-014/015（楼梯踏步）、ACCESS-016（无障碍客房数量）仍无合成样本覆盖。
+- **变更内容**：
+  - `_layer_rules_p70_tail.py` 新增 `HOTEL_ROOM→hotel_room`（优先于 `HOTEL→hotel` 子串匹配），同步修正已有 HOTLRM 层分类
+  - 扩展 `scripts/gen_synth_a11y.py`：synth_a11y_floorplan.dxf 扩充至 **18 种实体图层**（新增 STAIRCASE 1500×3000mm 楼梯、HOTEL_ROOM 30×30m 酒店客房）
+  - 扩展 `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase7EntityRecognition`（4 条）+ `TestPhase7RulesApplicable`（3 条），共 7 条测试。
+  - 验证规则：ACCESS-014/015（在 staircase 上 applicable ≥ 1）、ACCESS-016（在 hotel_room 上 applicable ≥ 1）；drawing-52 v5 无 staircase/hotel_room false positive。
+- **效果**：staircase / hotel_room 两类新实体在合成图上均正确识别；对应三条无障碍规则全部可用。
+- **验收**：全量 pytest **3427 passed / 29 skipped**，零回归。
+- **工作量**：0.25 人日
+
 ---
 
 ```
 b8a05d5 feat(P-B phase5): smoke_sensor/light_alarm/alarm_device/sounder 图层关键词补全——SOUNDER=SHORT_LAYER_RULES+CORE防御; synth_detector.dxf 13层扩展, Phase 5 规则(EXIST-103/DIST-029/031) applicable 验证通过; 全量3376 passed
 dc3fa14 test(PC-phase2): 无障碍设施合成样本扩充——ELEVATOR/TOILET/PARKING/HANDRAIL/EMERGENCY_CALL/SIDEWALK 六图层；ACCESS-006/COUNT-008/EXIST-028/EXIST-036 applicable 验证通过；全量3395 passed
 4aaec76 test(PC-phase5): 无障碍新实体 LANDING/CURB_RAMP/ACCESSIBLE_SIGN——新增休息平台/缘石坡道/标识图层，激活ACCESS-013/ACCESS-018/EXIST-029；全量3414 passed
+6c4a5e7 test(PC-phase7): 无障碍新实体 STAIRCASE/HOTEL_ROOM——扩充至18图层，激活ACCESS-014/015/016规则；HOTEL_ROOM→hotel_room子串优先级修复；drawing-52 v5无Phase 7误报；全量3427 passed
 4a92fc7 test(PC-phase3): 无障碍新实体识别 ACCESSIBLE_PATH/TACTILE_PAVING/ACCESSIBLE_ROOM——合成图纸扩充至13图层，激活ACCESS-004/ACCESS-011/AREA-008规则；drawing-52 v5无Phase 3误报；全量3402 passed
 27fefb8 test(PC-phase1): unsupported_2d 移出可判定分母集成测试——DIST-001/DIM-015/DIM-056/DIM-094/illuminance 全类 exclusion 验证；synth_detector.dxf 无 critical/major；全量3383 passed
 2253bf9 feat(P-B phase4): LSD/HSD/FAS/SPEAKER/VENT 图层关键词扩展——LSD→detector HSD→heat_detector FAS→detector SPEAKER→emergency_broadcast VENT→vent；synth_detector.dxf 20条测试通过，全量3369 passed
@@ -297,4 +309,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `d6d2af2`（P-C Phase 6 无障碍规则端到端 execute 链验证）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `6c4a5e7`（P-C Phase 7 STAIRCASE/HOTEL_ROOM 新实体）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*

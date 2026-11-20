@@ -53,7 +53,8 @@ LAYER_RULES_P70_TAIL = {
     "商店": "store",
     "FACTORY": "factory",  # 厂房
     "厂房": "factory",
-    "HOTEL": "hotel",  # 酒店
+    "HOTEL_ROOM": "hotel_room",  # 酒店客房（全词，优先于 HOTEL 子串匹配）
+    "HOTEL": "hotel",  # 酒店通用
     "酒店": "hotel",
     "OFFICE": "office",  # 办公室
     "办公室": "office",

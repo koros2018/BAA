@@ -21,6 +21,9 @@
     - LANDING         → type=landing          （休息平台 LWPOLYLINE 1500×1500mm，激活 ACCESS-013）
     - CURB_RAMP       → type=curb_ramp        （缘石坡道 LWPOLYLINE 5000×1800mm，激活 ACCESS-018）
     - ACCESSIBLE_SIGN → type=accessible_sign  （CIRCLE r=100mm 标志符号，激活 EXIST-029）
+  Row 5（Phase 7，新增）：
+    - STAIRCASE       → type=staircase        （楼梯 LWPOLYLINE，激活 ACCESS-014/015/EXIST-028 prerequisite）
+    - HOTEL_ROOM      → type=hotel_room       （LWPOLYLINE ≥ 9㎡，激活 ACCESS-016）
 
 验收标准：
   Phase 3（已有）：ramp ≥ 1、accessible_door ≥ 1、tactile_guide ≥ 1、wheelchair_space ≥ 1。
@@ -29,6 +32,7 @@
   Phase 3（新增）：accessible_path ≥ 1、tactile_paving ≥ 1、accessible_room ≥ 1。
   Phase 4：wheelchair_space diameter 属性存在且 ≥ 1000mm；accessible_toilet ≥ 1。
   Phase 5：landing ≥ 1、curb_ramp ≥ 1、accessible_sign ≥ 1。
+  Phase 7：staircase ≥ 1（支持 ACCESS-014/015 applicable）、hotel_room ≥ 1（支持 ACCESS-016 applicable）。
   drawing-52 v5 不产生 ramp/tactile_guide false positive。
 """
 import sys
@@ -53,6 +57,7 @@ def _make_synth_a11y(path: Path) -> None:
       Row 2（Phase 2 新增）：无障碍电梯、无障碍卫生间、无障碍车位、扶手、紧急呼叫按钮、人行道
       Row 3（Phase 3 新增）：无障碍通道(ACCESSIBLE_PATH)、盲道砖(TACTILE_PAVING)、无障碍房间(ACCESSIBLE_ROOM)
       Row 4（Phase 5 新增）：休息平台(LANDING)、缘石坡道(CURB_RAMP)、无障碍标识(ACCESSIBLE_SIGN)
+      Row 5（Phase 7 新增）：楼梯(STAIRCASE)、酒店客房(HOTEL_ROOM)
     """
     doc = ezdxf.new("R2010")
     msp = doc.modelspace()
@@ -167,6 +172,22 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("无障碍标志", height=250, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (9800, 9300)
 
+    # ── Row 5：Phase 7 新增实体 ──────────────────────────────────────
+    # 1. STAIRCASE → staircase（LWPOLYLINE 楼梯，宽 1500mm × 深 3000mm）
+    #    用于激活 ACCESS-014（踏步宽≥0.28m）、ACCESS-015（踏步高≤0.17m），
+    #    并为 ACCESS-005 prerequisite_types=["ramp","step"] 补充 step 实体。
+    stair_pts = [(14000, 6500), (15500, 6500), (15500, 9500), (14000, 9500)]
+    msp.add_lwpolyline(stair_pts, close=True, dxfattribs={"layer": "STAIRCASE"})
+    lbl = msp.add_text("楼梯间", height=300, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (14200, 9700)
+
+    # 2. HOTEL_ROOM → hotel_room（LWPOLYLINE 闭合集，面积 30×30m ≥ 9㎡）
+    #    用于激活 ACCESS-016（无障碍客房数量判定）
+    hotel_pts = [(16000, 6500), (19000, 6500), (19000, 9500), (16000, 9500)]
+    msp.add_lwpolyline(hotel_pts, close=True, dxfattribs={"layer": "HOTEL_ROOM"})
+    lbl = msp.add_text("酒店客房", height=300, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (17000, 9700)
+
     # ── 参考背景墙体（WALL 层，模拟真实场景不引入误报）────────────
     wall_pts = [
         (0, 0), (35000, 0), (35000, 10500), (0, 10500), (0, 0),
@@ -175,7 +196,7 @@ def _make_synth_a11y(path: Path) -> None:
 
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 16 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 18 种实体图层)")
 
 
 if __name__ == "__main__":
