@@ -585,3 +585,109 @@ class TestPhase5RulesApplicable:
         func = reg.get("EXIST-029")
         matched = sum(1 for e in signs if func.matches(e))
         assert matched >= 1, "EXIST-029 应在 accessible_sign 实体上命中"
+
+
+class TestPhase6RulesExecute:
+    """P-C Phase 6：无障碍规则端到端 execute 链验证（PASS/FAIL）。
+
+    目标规则均为 Phase 1–5 已通过 matches 可判定，但尚未在合成图纸上做
+    execute-chain 端到端验收；本类补全执行侧验证。同时固化 UNSUPPORTED_2D_REASONS
+    计数不变为 110 条的回归门禁。
+
+    覆盖规则（均使用 _test_value 注入精确取值，跳过几何属性缺失问题）：
+      - ACCESS-001  PASS：ramp slope ≤ 8.33%  →  _test_value=5.0
+      - DIM-048    PASS：accessible_door width ≥ 0.9m →  _test_value=1.0
+      - DIM-048    FAIL：door width < 0.9m      →  _test_value=0.7
+      - DIM-050    PASS：ramp length ≤ 9.0m     →  _test_value=8.0
+      - EXIST-036  PASS：emergency_call exist   →  _test_value=1.0
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase6_execute_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    def test_unsupported2d_count_remains_110(self):
+        """Unsupported_2d 数量未因 Phase 6 新增规则而改变（回归门禁）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 110, (
+            f"UNSUPPORTED_2D_REASONS 数量偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 110）"
+        )
+
+    def test_access001_pass_on_ramp(self, parsed):
+        """ACCESS-001（坡道坡度 ≤ 8.33%）在 ramp 上 PASS（_test_value=5.0 ≤ 8.33）。"""
+        ramps = [e for e in parsed if e.get("type") == "ramp"]
+        assert len(ramps) >= 1
+        ramps[0]["properties"]["_test_value"] = 5.0
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("ACCESS-001")
+        result = func.execute(ramps[0])
+        assert result is not None and result.result == "PASS", (
+            f"ACCESS-001 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim048_pass_on_accessible_door(self, parsed):
+        """DIM-048（无障碍门洞宽 ≥ 0.9m）在 accessible_door 上 PASS（_test_value=1.0 ≥ 0.9）。"""
+        doors = [e for e in parsed if e.get("type") == "accessible_door"]
+        assert len(doors) >= 1
+        doors[0]["properties"]["_test_value"] = 1.0
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("DIM-048")
+        result = func.execute(doors[0])
+        assert result is not None and result.result == "PASS", (
+            f"DIM-048 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim048_fail_on_small_door(self, parsed):
+        """DIM-048 在 door width=0.7m 时 FAIL（小于阈值 0.9m）。
+
+        合成图中无显式 DOOR 层实体，此用例使用 _test_value 直接注入小尺寸门属性
+        模拟 doorway/door 类型实体，验证执行链返回 FAIL。
+        """
+        # 通过手动构造小尺寸 door 实体进行模拟
+        small_door = {
+            "id": "sim_door_001",
+            "type": "door",
+            "properties": {"_test_value": 0.7},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("DIM-048")
+        result = func.execute(small_door)
+        assert result is not None and result.result == "FAIL", (
+            f"DIM-048 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim050_pass_on_ramp(self, parsed):
+        """DIM-050（坡道长度 ≤ 9.0m）在 ramp 上 PASS（_test_value=8.0 ≤ 9.0）。"""
+        ramps = [e for e in parsed if e.get("type") == "ramp"]
+        assert len(ramps) >= 1
+        ramps[0]["properties"]["_test_value"] = 8.0
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("DIM-050")
+        result = func.execute(ramps[0])
+        assert result is not None and result.result == "PASS", (
+            f"DIM-050 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist036_pass_on_emergency_call(self, parsed):
+        """EXIST-036（无障碍卫生间紧急呼叫按钮存在）在 emergency_call 上 PASS。"""
+        ecs = [e for e in parsed if e.get("type") == "emergency_call"]
+        assert len(ecs) >= 1
+        ecs[0]["properties"]["_test_value"] = 1.0
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("EXIST-036")
+        result = func.execute(ecs[0])
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-036 期望 PASS，实际: {result.result if result else 'None'}"
+        )
