@@ -24,9 +24,10 @@ LAYER_RULES_P70_FREQ = {
     # rescue_window（9 refs）：救援窗
     "救援窗": "rescue_window",
     "RESCUE_WIN": "rescue_window",
-    # speaker（8 refs）：扬声器/广播
+    # speaker（8 refs）：扬声器/广播 — P-B Phase 4: 提升为 emergency_broadcast，
+    # 与 EXIST-104/106、DIM-119/120 的 target_entities 完全兼容；保留中文映射不变。
     "扬声器": "speaker",
-    "SPEAKER": "speaker",
+    "SPEAKER": "emergency_broadcast",
     # road（11 refs）：道路（长关键字子串匹配，与"车道"不冲突）
     "道路": "road",
     "ROAD": "road",

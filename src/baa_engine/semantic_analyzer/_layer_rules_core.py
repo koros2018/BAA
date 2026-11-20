@@ -56,4 +56,12 @@ LAYER_RULES_CORE = {
     "WATER_TANK": "water_tank",           # 高位消防水箱轮廓层
     "WATER_RESERVOIR": "water_reservoir",  # 消防水池轮廓层
     "SIAMESE_CONNECTION": "siamese_connection",  # 水泵接合器层
+    # P-B Phase 4 · 探测器子类型 + 应急广播 + 通风（DIST-024~029/EXIST-104 激活所需）
+    "LSD": "detector",          # Lateral Smoke Detector（侧向烟感）
+    "HSD": "heat_detector",     # Heat Smoke Detector（温感烟感复合型）
+    "FAS": "detector",          # Fire Alarm System（火灾报警系统层，归入通用探测器）
+    "VENTILATION": "vent",      # 通风设备层
+    "VENT": "vent",             # 通风缩写层
+    "送风": "vent",             # 送风口/送风管层 → vent（DIST-027 需空调出口实体）
+    "排烟口": "smoke_exhaust",  # 排烟口层
 }
