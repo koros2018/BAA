@@ -174,3 +174,134 @@ class TestAccessRulesApplicable:
         func = reg.get("ACCESS-010")
         matched = sum(1 for e in guides if func.matches(e))
         assert matched >= 1, "ACCESS-010 应在 tactile_guide 实体上命中"
+
+
+class TestPhase2EntityRecognition:
+    """P-C Phase 2：Phase 2 新增六类无障碍实体识别验证。
+
+    覆盖图层关键词映射（_classify_by_layer）和端到端 synth_a11y_floorplan.dxf 解析。
+    新增实体类型：accessible_elevator、accessible_toilet、parking_space、
+                 handrail、emergency_call、sidewalk。
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase2_a11y_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    def test_accessible_elevator_exists(self, parsed):
+        """ELEVATOR 层 LWPOLYLINE → type=accessible_elevator（ACCESS-006/EXIST-035 所需）。"""
+        elevs = [e for e in parsed if e.get("type") == "accessible_elevator"]
+        assert len(elevs) >= 1, f"缺少 accessible_elevator，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_accessible_toilet_exists(self, parsed):
+        """TOILET 层 LWPOLYLINE → type=accessible_toilet（DIST-014 unsupported，仅识别验证）。"""
+        toilets = [e for e in parsed if e.get("type") == "accessible_toilet"]
+        assert len(toilets) >= 1, f"缺少 accessible_toilet"
+
+    def test_parking_space_exists(self, parsed):
+        """PARKING 层 LWPOLYLINE → type=parking_space（COUNT-008 所需）。"""
+        parks = [e for e in parsed if e.get("type") == "parking_space"]
+        assert len(parks) >= 1, f"缺少 parking_space"
+
+    def test_handrail_exists(self, parsed):
+        """HANDRAIL 层 LINE × 2 → type=handrail（EXIST-028 所需）。"""
+        hrs = [e for e in parsed if e.get("type") == "handrail"]
+        assert len(hrs) >= 1, f"缺少 handrail"
+
+    def test_emergency_call_exists(self, parsed):
+        """EMERGENCY_CALL 层 CIRCLE → type=emergency_call（EXIST-036 所需）。"""
+        ecs = [e for e in parsed if e.get("type") == "emergency_call"]
+        assert len(ecs) >= 1, f"缺少 emergency_call"
+
+    def test_sidewalk_exists(self, parsed):
+        """SIDEWALK 层 LINE → type=sidewalk（p70_tail 映射验证）。"""
+        sids = [e for e in parsed if e.get("type") == "sidewalk"]
+        assert len(sids) >= 1, f"缺少 sidewalk"
+
+    def test_phase3_entities_still_exist(self, parsed):
+        """Phase 3 四类旧实体不应被 Phase 2 改动影响（回归保护）。"""
+        from collections import Counter
+        types = Counter(e.get("type") for e in parsed)
+        assert types.get("ramp", 0) >= 1, "ramp 丢失（回归）"
+        assert types.get("accessible_door", 0) >= 1, "accessible_door 丢失"
+        assert types.get("tactile_guide", 0) >= 1, "tactile_guide 丢失"
+        assert types.get("wheelchair_space", 0) >= 1, "wheelchair_space 丢失"
+
+
+class TestPhase2RulesApplicable:
+    """P-C Phase 2：Phase 2 新实体激活的可达规则 applicable 验证。
+
+    目标规则：
+      - ACCESS-006（无障碍电梯设置判定）→ target=["accessible_elevator"]
+      - EXIST-035（电梯轿厢深度判定）→ target={"elevator"}  ← 注意 target 是 "elevator" 而非 "accessible_elevator"
+      - COUNT-008（无障碍停车位数量判定）→ target={"parking_space", "accessible_parking"}
+      - EXIST-028（楼梯扶手存在判定）→ target={"handrail", ...}
+      - EXIST-036（紧急呼叫按钮判定）→ target={"emergency_call", "alarm_button"}
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase2_rules_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    def test_access006_applicable_on_accessible_elevator(self, parsed):
+        """ACCESS-006（二层及以上应设无障碍电梯）在 accessible_elevator 实体上 applicable。"""
+        elevs = [e for e in parsed if e.get("type") == "accessible_elevator"]
+        assert len(elevs) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("ACCESS-006")
+        matched = sum(1 for e in elevs if func.matches(e))
+        assert matched >= 1, "ACCESS-006 应在 accessible_elevator 实体上命中"
+
+    def test_exist028_applicable_on_handrail(self, parsed):
+        """EXIST-028（疏散楼梯及坡道应设扶手）在 handrail 实体上 applicable。"""
+        hrs = [e for e in parsed if e.get("type") == "handrail"]
+        assert len(hrs) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("EXIST-028")
+        matched = sum(1 for e in hrs if func.matches(e))
+        assert matched >= 1, "EXIST-028 应在 handrail 实体上命中"
+
+    def test_count008_applicable_on_parking_space(self, parsed):
+        """COUNT-008（无障碍车位数量比例≥2%）在 parking_space 实体上 applicable。"""
+        parks = [e for e in parsed if e.get("type") == "parking_space"]
+        assert len(parks) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("COUNT-008")
+        matched = sum(1 for e in parks if func.matches(e))
+        assert matched >= 1, "COUNT-008 应在 parking_space 实体上命中"
+
+    def test_exist036_applicable_on_emergency_call(self, parsed):
+        """EXIST-036（轮椅位附近设紧急呼叫按钮）在 emergency_call 实体上 applicable。"""
+        ecs = [e for e in parsed if e.get("type") == "emergency_call"]
+        assert len(ecs) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("EXIST-036")
+        matched = sum(1 for e in ecs if func.matches(e))
+        assert matched >= 1, "EXIST-036 应在 emergency_call 实体上命中"
+
+    def test_no_false_positive_on_drawing52_phase2_types(self, parser, analyzer):
+        """drawing-52 v5 不产生 parking_space/handrail/sidewalk false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_phase2_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        bad_types = {"parking_space", "handrail", "sidewalk", "accessible_elevator",
+                     "accessible_toilet", "emergency_call"}
+        found = [(e["type"], e.get("layer")) for e in entities if e.get("type") in bad_types]
+        assert not found, f"drawing-52 v5 不应含 Phase 2 误报: {found}"
