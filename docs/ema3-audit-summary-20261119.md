@@ -204,7 +204,7 @@
 ## 五、提交记录（本轮）
 
 ```
-3a8be4f feat(P-A phase3): 无障碍合成图纸解析验证——synth_a11y_floorplan.dxf 生成+9条端到端测试，ramp/tactile_guide 正确识别，drawing-52 v5 无回归
+ece40e8 feat(P-A phase3): 无障碍合成图纸解析验证——synth_a11y_floorplan.dxf 生成+9条端到端测试，ramp/tactile_guide 正确识别，drawing-52 v5 无回归
 f13b731 feat(P-A phase2): 无障碍设施图层关键词扩充——RAMP/坡道/ACCESSIBLE_DOOR/TACTILE_GUIDE/WHEELCHAIR等8组新映射激活ACCESS-001~003/006/009~010/DIM-048/DIM-050等规则。新增测试31条全部通过，全量pytest 3321 passed零回归
 a426550 docs(P7): 更新 ema3-audit-summary — P6 villa-door-width 修复闭环，villa-details DIM-033/034 FAIL 清零
 661b507 feat(P6): villa-details 门宽误报专项修复 — classify/evacuation/atomic 三层守卫
