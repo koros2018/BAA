@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `a7b2e4c`（P-C Phase 15 消防 EXIST 执行链补全 + P-A EXIT_SIGN 实体扩展）
+> 生成时间：2026-11-19 ｜ HEAD `0c0831d`（P-C Phase 15 消防 EXIST 执行链补全 + P-A EXIT_SIGN 实体扩展）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -410,4 +410,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `a7b2e4c`（P-C Phase 15 消防 EXIST 执行链补全 + P-A EXIT_SIGN 实体扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `0c0831d`（P-C Phase 15 消防 EXIST 执行链补全 + P-A EXIT_SIGN 实体扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
