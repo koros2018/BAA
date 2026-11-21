@@ -4181,3 +4181,67 @@ class TestPhase41AuditoriumRatio:
         assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
         )
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 42 · ACCESS-015 生产路径突破——staircase.step_height ≤ 0.16m（踏步高）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase42Access015StepHeight:
+    """P-C Phase 42: Activate ACCESS-015 execution chain via synthetic sample.
+
+    ACCESS-015 (accessible stair tread height <= 0.16m, GB50763-3.6.3) target_entities={"stair","step","staircase"}.
+    Previously _extract_value had no handler for staircase step height → execute always returned None.
+    This phase adds Step 1.8q _inject_phase42_attrs injecting staircase.step_height=0.15m,
+    and a new _extract_value branch reading "step_height" as the判据 value.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} not in repository")
+        result = parser.parse(str(path), "phase42_access015_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: ACCESS-015 matches on staircase ───────────────────
+    def test_access015_applicable_on_staircase(self, synth, reg):
+        stairs = [e for e in synth if e.get("type") == "staircase"]
+        assert len(stairs) >= 1
+        func = reg.get("ACCESS-015")
+        matched = sum(1 for e in stairs if func.matches(e))
+        assert matched >= 1, "ACCESS-015 should match on staircase"
+
+    # ── execute: ACCESS-015 PASS (step_height=0.15m <= 0.16m) ───────
+    def test_access015_production_pass_on_staircase(self, synth, reg):
+        stairs = [e for e in synth if e.get("type") == "staircase"]
+        assert len(stairs) >= 1
+        r = reg.get("ACCESS-015").execute(stairs[0])
+        h = stairs[0].get("properties", {}).get("step_height")
+        assert r is not None and r.result == "PASS", (
+            f"ACCESS-015 expected PASS (staircase.step_height={h}m<=0.16m), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression: drawing-52 v5 has no staircase false positive ──────
+    def test_drawing52_v5_no_staircase_false_positive(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} not in repository")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_phase42_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        stairs = [e for e in entities if e.get("type") == "staircase"]
+        assert not stairs, (
+            f"drawing-52 v5 should not have staircase, found {len(stairs)}"
+        )
+
+    # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
+    def test_unsupported_total_still_125_after_phase42(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
+        )

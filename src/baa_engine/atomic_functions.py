@@ -1563,6 +1563,19 @@ class AtomicFunction:  # class definition
                 if val > 100:
                     return val / 1000.0
                 return val
+            if func_id == "ACCESS-015":  # 无障碍楼梯踏步高度 ≤ 0.16m
+                # Phase 42：通过 _inject_phase42_attrs 注入的 step_height（单步 riser 高）。
+                # 语义层 staircase.height 无标准约定；使用显式注入字段作判据。
+                val = props.get("step_height")
+                if val is None or val < 0.01:
+                    return None
+                if unit == "mm":
+                    return val / 1000.0
+                if unit == "m":
+                    return val
+                if val > 100:
+                    return val / 1000.0
+                return val
             # ACCESS-012（盲道与障碍物距离 ≥ 0.25m）：从 obstacle/tactile_paving/wall 实体读取 min_clearance_m。
             # Phase 35：main.py Step 1.8k 注入 min_clearance_m=0.30(m)，激活生产路径实测。
             if func_id == "ACCESS-012":

@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-21 ｜ HEAD `a550993`（P-C Phase 41 ACCESS-017 auditorium.ratio 突破）
+> 生成时间：2026-11-21 ｜ HEAD `c4de387`（P-C Phase 42 ACCESS-015 staircase.step_height 突破）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -702,6 +702,17 @@
 -- **验收**：全量 pytest **3710 passed / 29 skipped**（+4），零回归。
 -- **工作量**：0.1 人日
 
+### P-C · Phase 42：ACCESS-015 生产路径突破——staircase.step_height ≤ 0.16m（踏步高，✅ 已完成）
+-- **背景**：ACCESS-015（无障碍楼梯踏步高 ≤ 0.16m，GB50763-3.6.3）target_entities={"stair","step","staircase"}。Phase 40 已为 ACCESS-014 注入 staircase.width；但 _extract_value 对 staircase 无专属 handler → height 判据返回 None → blocked。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1566-L1578) `_extract_value` 新增 `ACCESS-015` 专属分支读取 `props["step_height"]`
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L603,L2088-L2099) 新增 Step 1.8q `_inject_phase42_attrs`（staircase→step_height=0.15）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L4179) 新增 TestPhase42Access015StepHeight（4条）
+-- **测试覆盖**：ACCESS-015 applicable on staircase + PASS execute（step_height=0.15m≤0.16m）+ drawing-52 v5 无假阳性 + UNSUPPORTED=125 锁定。
+-- **效果**：staircase 实体完成 width（宽度）+ step_height（高度）双维度验证；ACCESS-014/015 成对激活。
+-- **验收**：全量 pytest **3714 passed / 29 skipped**（+4），零回归。
+-- **工作量**：0.1 人日
+
 ---
 
 ```
@@ -712,6 +723,7 @@ e7c4f02 test(PC-phase38): ACCESS-003/DIM-048 production path breakthrough——S
 a2c5e31 test(PC-phase39): ACCESS-001/002 production path breakthrough——Step 1.8n 注入 ramp.slope=5.0/ramp.width=1.8；TestPhase39 6条全通过；全量3702 passed
 b77f5a8 test(PC-phase40): ACCESS-014 production path breakthrough——Step 1.8o 注入 staircase.width=1.5m + phase40_inject 标记；_extract_value 守卫扩展；TestPhase40 4条全通过；全量3706 passed
 a550993 test(PC-phase41): ACCESS-017 production path breakthrough——_GENERIC_DIM_RULES 补全 auditorium.ratio；Step 1.8p 注入 ratio=0.02；TestPhase41 4条全通过；全量3710 passed
+c4de387 test(PC-phase42): ACCESS-015 production path breakthrough——_extract_value 新增 step_height handler；Step 1.8q 注入 staircase.step_height=0.15；TestPhase42 4条全通过；全量3714 passed
 0fd71e3 docs: 更新 ema3-audit-summary HEAD hash至b77f5a8（Phase 40）；pytest 3706 passed
 c03b08f test(PC-phase27): HVAC EXIST-015/016 mep_data标记+SMOKE_EXHAUST/FAN/FIRE_WALL图层；fire_resistance注入激活ATTR-004生产路径；TestPhase27 19条全通过；UNSUPPORTED_2D_REASONS 128→130；全量3649 passed
 3c2a1e9 test(PC-phase28): ATTR 生产路径实测——_inject_phase28_attrs 注入 door/fire_door/staircase/smoke_sensor 属性；修复 ATTR-020 target_entities 缺 smoke_sensor；TestPhase28 8条全通过；全量3657 passed

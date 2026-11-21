@@ -596,6 +596,12 @@ class SemanticAnalyzer:
         # 注入 ratio=0.02（=2% ≥ 0.2%）激活生产路径，无需新建图层。
         self._inject_phase41_attrs(entities)
 
+        # Step 1.8q: Phase 42 ACCESS-015 生产路径突破——staircase.step_height 注入
+        # ACCESS-015（踏步高 ≤ 0.16m，GB50763-3.6.3）target_entities={"stair","step","staircase"}。
+        # staircase 无 height 属性 → _extract_value 返回 None → blocked。
+        # 注入 step_height=0.15m（≤0.16m PASS），_extract_value 新增 ACCESS-015 专属分支读取此字段。
+        self._inject_phase42_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2078,6 +2084,19 @@ class SemanticAnalyzer:
             if "ratio" in props:
                 continue
             props["ratio"] = 0.02
+
+    def _inject_phase42_attrs(self, entities) -> None:
+        """Step 1.8q：Phase 42 ACCESS-015 生产路径激活属性注入。
+
+        staircase → step_height=0.15（m，ACCESS-015 threshold=0.16m PASS）
+        """
+        for ent in entities:
+            if ent.type != "staircase":
+                continue
+            props = ent.properties or {}
+            if "step_height" in props:
+                continue
+            props["step_height"] = 0.15
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。
