@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `ef9c36d`（P-C Phase 20–22 ATTR批量 + DIM/DIST/EVAC 回归）
+> 生成时间：2026-11-19 ｜ HEAD `9365319`（P-C Phase 23 COUNT-007 execute-chain + HVAC EXIST 扩展）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3566 passed / 29 skipped** |
+| pytest | 3195 passed | **3582 passed / 29 skipped** |
 
 ---
 
@@ -60,7 +60,7 @@
 
 ---
 
-## 三、最终审计基线（HEAD `8f2b054`）
+## 三、最终审计基线（HEAD `9365319`）
 
 ### 3.1 样本构成
 
@@ -480,12 +480,26 @@
   - EVAC-004 无 evacuation_connected → None（handler guard 验证）✅
   - EVAC 规则仅在 polyline_room_* 实体上非 None（语义分析范围限制验证）✅
 - **效果**：三条 EVAC 规则元数据状态完整锁定；明确了 `_build_line_chains` 仅对 polyline_room_* 注入疏散属性的行为边界。
-- **验收**：全量 pytest **3566 passed / 29 skipped**，零回归。
+- **验收**：全量 pytest **3582 passed / 29 skipped**，零回归。
 - **工作量**：0.05 人日
+
+### P-C · Phase 23：COUNT-007 execute-chain + HVAC EXIST-016/017 扩展（✅ 已完成）
+- **背景**：COUNT-007（消防水泵数量≥2，target={fire_pump,pump}）无专属 `_extract_value` handler，生产路径返回 None；COUNT-027/028（探测器数量）UNSUPPORTED=mep_data 基线不变；HVAC 领域 EXIST-016（避难层）、EXIST-017（消防电梯）尚未验证执行链。
+- **代码变更**：[atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1839-L1848) 新增通用 COUNT 类别兜底 handler（读 count/exit_count/door_count 属性，缺失则返回 None）。
+- **测试变更**：新增 `TestPhase23CountExistHvac`（16 条）：
+  * COUNT-007 applicable + execute PASS(_test_value=2.0) + execute FAIL(生产路径 count=1<2) + MISSING→None ✅
+  * COUNT-027/028 UNSUPPORTED regression assertion ✅；via_test_value PASS/FAIL ✅
+  * EXIST-016 refuge_floor applicable + execute PASS ✅
+  * EXIST-017 fire_elevator applicable + execute PASS ✅
+  * drawing-52 v5 不产生 refuge_floor/fire_elevator false positive ✅
+  * UNSUPPORTED_2D_REASONS 总数锁定 108 ✅
+- **效果**：COUNT-007 补齐完整 execute-chain（PASS/FAIL/MISSING）；COUNT-027/028 执行逻辑经 _test_value bypass 验证；HVAC EXIST-016/017 适用性与执行链闭环；drawing-52 v5 无新假阳性。
+- **工作量**：0.1 人日
 
 ---
 
 ```
+9365319 test(PC-phase23): COUNT-007 execute-chain 补齐（通用COUNT兜底handler）+ EXIST-016/017 HVAC扩展；synth_detector/fire_water/refuge_floor/fire_elevator 16条测试，drawing-52 v5无新假阳性；全量3582 passed
 b8a05d5 feat(P-B phase5): smoke_sensor/light_alarm/alarm_device/sounder 图层关键词补全——SOUNDER=SHORT_LAYER_RULES+CORE防御; synth_detector.dxf 13层扩展, Phase 5 规则(EXIST-103/DIST-029/031) applicable 验证通过; 全量3376 passed
 dc3fa14 test(PC-phase2): 无障碍设施合成样本扩充——ELEVATOR/TOILET/PARKING/HANDRAIL/EMERGENCY_CALL/SIDEWALK 六图层；ACCESS-006/COUNT-008/EXIST-028/EXIST-036 applicable 验证通过；全量3395 passed
 4aaec76 test(PC-phase5): 无障碍新实体 LANDING/CURB_RAMP/ACCESSIBLE_SIGN——新增休息平台/缘石坡道/标识图层，激活ACCESS-013/ACCESS-018/EXIST-029；全量3414 passed
@@ -514,4 +528,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `ef9c36d`（P-C Phase 20–22 ATTR批量 + DIM/DIST/EVAC 回归）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `9365319`（P-C Phase 23 COUNT-007 execute-chain + HVAC EXIST 扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
