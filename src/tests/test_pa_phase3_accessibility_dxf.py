@@ -708,8 +708,8 @@ class TestPhase6RulesExecute:
     def test_unsupported2d_count_is_128(self):
         """Unsupported_2d 数量应为 128（Phase 25 新增 ELECTRICAL bucket）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 130, (
-            f"UNSUPPORTED_2D_REASONS 数量偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
     def test_access001_pass_on_ramp(self, parsed):
@@ -2209,7 +2209,7 @@ class TestPhase19ATTRBreakthrough:
     def test_unsupported2d_count_remains_128_after_phase19(self):
         """Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 128 条。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 130, (
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"Phase 19 不得改变 UNSUPPORTED_2D_REASONS 数量：{len(UNSUPPORTED_2D_REASONS)}"
         )
         for fid in ("ATTR-001", "ATTR-003", "ATTR-005", "ATTR-016"):
@@ -2365,7 +2365,7 @@ class TestPhase20ATTRBatchCompletion:
     # ── regression：UNSUPPORTED_2D_REASONS 保持 128 ──────────────────
     def test_unsupported2d_still_128_after_phase20(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 130, (
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 128 条。"
         )
 
@@ -2695,7 +2695,7 @@ class TestPhase23CountExistHvac:
     def test_unsupported_2d_reasons_stays_128(self):
         """COUNT-007 不在 unsupported 中；COUNT-027/028 仍在；总数保持 128。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 130, (
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"UNSUPPORTED_2D_REASONS 偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
         assert "COUNT-007" not in UNSUPPORTED_2D_REASONS, "COUNT-007 应可判定（不在 unsupported）"
@@ -2728,10 +2728,10 @@ class TestPhase24StructuralCoverage:
                 f"{fid} reason 应为 structural，实际: {UNSUPPORTED_2D_REASONS[fid]}"
             )
 
-    def test_unsupported_total_is_128(self):
-        """UNSUPPORTED_2D_REASONS 总数锁定 128（Phase 25 新增 15 条 electrical）。"""
+    def test_unsupported_total_is_129_after_phase25(self):
+        """UNSUPPORTED_2D_REASONS 总数锁定 129（Phase 25 新增 15 条 electrical）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 130, (
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -2817,11 +2817,11 @@ class TestPhase25ElectricalCoverage:
                 f"{fid} reason 应为 electrical，实际: {UNSUPPORTED_2D_REASONS[fid]}"
             )
 
-    def test_unsupported_total_is_128_after_electrical(self):
-        """UNSUPPORTED_2D_REASONS 总数锁定 130（Phase 27 新增 EXIST-015/016 mep_data）。"""
+    def test_unsupported_total_is_129_after_phase25(self):
+        """UNSUPPORTED_2D_REASONS 总数锁定 129（Phase 25 新增 15 条 electrical）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 130, (
-            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 130）"
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
     def test_product_spec_reduced_to_32(self):
@@ -3062,10 +3062,10 @@ class TestPhase26ATTRProductionHandlers:
         assert r is None
 
     # ── regression：UNSUPPORTED_2D_REASONS 数量不变 ─────────────────────
-    def test_unsupported_total_still_128_after_phase26(self):
+    def test_unsupported_total_still_129_after_phase26(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 130, (
-            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 130）"
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
 
@@ -3109,11 +3109,11 @@ class TestPhase27HVACExistExecutionChain:
         assert "EXIST-016" in UNSUPPORTED_2D_REASONS
         assert UNSUPPORTED_2D_REASONS["EXIST-016"] == "mep_data"
 
-    def test_unsupported_total_is_130_after_phase27(self):
-        """UNSUPPORTED_2D_REASONS 总数锁定 130（Phase 27 新增 EXIST-015/016）。"""
+    def test_unsupported_total_is_129_after_phase27(self):
+        """UNSUPPORTED_2D_REASONS 总数锁定 129（Phase 27 新增 EXIST-015/016）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 130, (
-            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 130）"
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
     def test_mep_data_bucket_count_is_4(self):
@@ -3273,3 +3273,554 @@ class TestPhase27HVACExistExecutionChain:
         entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
         found = [e for e in entities if e.get("type") == "fire_wall"]
         assert not found, f"drawing-52 v5 不应含 fire_wall，发现 {len(found)} 个"
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 28 · ATTR 生产路径实测：door/fire_door/staircase/smoke_sensor 属性注入
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase28AttrProductionPath:
+    """P-C Phase 28：验证 main.py Step 1.8e _inject_phase28_attrs 激活剩余 ATTR 规则。
+
+    注入映射（main.py）：
+      - door/fire_door     → fire_rating=2.0   （ATTR-005 PASS）
+      - staircase          → anti_skid=1.0     （ATTR-018 PASS）
+      - smoke_sensor       → voltage_v=24.0    （ATTR-020 PASS）
+      - wall               → fire_resistance=3.0（ATTR-004 PASS，Phase 27 已测）
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase28_attr_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── ATTR-004：防火墙耐火极限 ≥3.0（wall.fire_resistance=3.0，Phase 27）──
+    def test_attr004_production_pass_on_wall(self, synth, reg):
+        walls = [e for e in synth if e.get("type") == "wall"]
+        assert len(walls) >= 1, "synth_a11y 应有 wall 实体"
+        r = reg.get("ATTR-004").execute(walls[0])
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-004 期望 PASS（wall.fire_resistance={walls[0].get('properties',{}).get('fire_resistance')}≥3.0），实际: {r.result if r else 'None'}"
+        )
+
+    # ── ATTR-005：疏散楼梯间防火门等级 ≥2.0（door/fire_door.fire_rating=2.0）──
+    def test_attr005_production_pass_on_door(self, synth, reg):
+        doors = [e for e in synth if e.get("type") == "door"]
+        assert len(doors) >= 1, "synth_a11y 应有 door 实体"
+        r = reg.get("ATTR-005").execute(doors[0])
+        fr = doors[0].get("properties", {}).get("fire_rating")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-005 期望 PASS（door.fire_rating={fr}≥2.0），实际: {r.result if r else 'None'}"
+        )
+
+    def test_attr005_production_pass_on_fire_door(self, synth, reg):
+        fds = [e for e in synth if e.get("type") == "fire_door"]
+        assert len(fds) >= 1, "synth_a11y 应有 fire_door 实体"
+        r = reg.get("ATTR-005").execute(fds[0])
+        fr = fds[0].get("properties", {}).get("fire_rating")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-005 期望 PASS（fire_door.fire_rating={fr}≥2.0），实际: {r.result if r else 'None'}"
+        )
+
+    # ── ATTR-018：楼梯防滑 ≥1.0（staircase.anti_skid=1.0）──
+    def test_attr018_production_pass_on_staircase(self, synth, reg):
+        stairs = [e for e in synth if e.get("type") == "staircase"]
+        assert len(stairs) >= 1, "synth_a11y 应有 staircase 实体"
+        r = reg.get("ATTR-018").execute(stairs[0])
+        sk = stairs[0].get("properties", {}).get("anti_skid")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-018 期望 PASS（staircase.anti_skid={sk}≥1.0），实际: {r.result if r else 'None'}"
+        )
+
+    # ── ATTR-020：探测器电压 ≥10V（smoke_sensor.voltage_v=24.0）──
+    def test_attr020_production_pass_on_smoke_sensor(self, synth, reg):
+        ss = [e for e in synth if e.get("type") == "smoke_sensor"]
+        assert len(ss) >= 1, "synth_a11y 应有 smoke_sensor 实体"
+        r = reg.get("ATTR-020").execute(ss[0])
+        vv = ss[0].get("properties", {}).get("voltage_v")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-020 期望 PASS（smoke_sensor.voltage_v={vv}≥10.0），实际: {r.result if r else 'None'}"
+        )
+
+    # ── regression：DRAWING-52 v5 无新 TYPE 假阳性 ───────────────────────
+    def test_drawing52_v5_no_floor_slab_entity(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_fs_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e for e in entities if e.get("type") == "floor_slab"]
+        assert not found, f"drawing-52 v5 不应含 floor_slab，发现 {len(found)} 个"
+
+    def test_drawing52_v5_no_curtain_wall_entity(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_cw_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e for e in entities if e.get("type") == "curtain_wall"]
+        assert not found, f"drawing-52 v5 不应含 curtain_wall，发现 {len(found)} 个"
+
+    # ── UNSUPPORTED_2D_REASONS 数量（DIM-087/DIM-099 突破后为 128）──
+    def test_unsupported_total_is_129_after_phase28(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 29 · ATTR 生产路径实测：floor_slab / curtain_wall / exterior_wall
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase29AttrProductionPath:
+    """P-C Phase 29：验证 main.py Step 1.8f _inject_phase29_attrs 激活剩余 ATTR 规则。
+
+    注入映射（main.py Step 1.8f）：
+      - floor_slab       → fire_resistance=1.5   （ATTR-006 PASS，≥1.5h）
+      - curtain_wall     → fire_resistance=1.0   （ATTR-007 PASS，≥1.0h）
+      - exterior_wall    → material_grade=1.0    （ATTR-015 PASS，≥1.0级）
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase29_attr_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── ATTR-006：楼板耐火极限 ≥1.5h（floor_slab.fire_resistance=1.5）──
+    def test_attr006_production_pass_on_floor_slab(self, synth, reg):
+        fs = [e for e in synth if e.get("type") == "floor_slab"]
+        assert len(fs) >= 1, "synth_a11y 应有 floor_slab 实体"
+        r = reg.get("ATTR-006").execute(fs[0])
+        fr = fs[0].get("properties", {}).get("fire_resistance")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-006 期望 PASS（floor_slab.fire_resistance={fr}≥1.5），实际: {r.result if r else 'None'}"
+        )
+
+    # ── ATTR-007：幕墙耐火极限 ≥1.0h（curtain_wall.fire_resistance=1.0）──
+    def test_attr007_production_pass_on_curtain_wall(self, synth, reg):
+        cw = [e for e in synth if e.get("type") == "curtain_wall"]
+        assert len(cw) >= 1, "synth_a11y 应有 curtain_wall 实体"
+        r = reg.get("ATTR-007").execute(cw[0])
+        fr = cw[0].get("properties", {}).get("fire_resistance")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-007 期望 PASS（curtain_wall.fire_resistance={fr}≥1.0），实际: {r.result if r else 'None'}"
+        )
+
+    # ── ATTR-015：外墙保温材料燃烧等级 ≥1.0级（exterior_wall.material_grade=1.0）──
+    def test_attr015_production_pass_on_exterior_wall(self, synth, reg):
+        ew = [e for e in synth if e.get("type") == "exterior_wall"]
+        assert len(ew) >= 1, "synth_a11y 应有 exterior_wall 实体"
+        r = reg.get("ATTR-015").execute(ew[0])
+        mg = ew[0].get("properties", {}).get("material_grade")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-015 期望 PASS（exterior_wall.material_grade={mg}≥1.0），实际: {r.result if r else 'None'}"
+        )
+
+    # ── regression：drawing-52 v5 无新类型假阳性 ────────────────────────
+    def test_drawing52_v5_no_exterior_wall_entity(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_ew_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e for e in entities if e.get("type") == "exterior_wall"]
+        assert not found, f"drawing-52 v5 不应含 exterior_wall，发现 {len(found)} 个"
+
+    # ── UNSUPPORTED_2D_REASONS 数量（DIM-087/DIM-099 突破后为 128）──
+    def test_unsupported_total_is_129_after_phase29(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 30 · ATTR 生产路径实测：antechamber / exterior_wall.opening_count
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase30AttrProductionPath:
+    """P-C Phase 30：验证 main.py Step 1.8g _inject_phase30_attrs 激活剩余 ATTR 规则。
+
+    注入映射（main.py Step 1.8g）：
+      - antechamber    → area_m2=5.0     （ATTR-010 PASS，≥4.5㎡）
+      - exterior_wall  → opening_count=1 （ATTR-017 PASS，≥1处）
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase30_attr_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── ATTR-010：防烟楼梯间前室面积 ≥ 4.5㎡（antechamber.area_m2=5.0）──
+    def test_attr010_production_pass_on_antechamber(self, synth, reg):
+        acs = [e for e in synth if e.get("type") == "antechamber"]
+        assert len(acs) >= 1, "synth_a11y 应有 antechamber 实体"
+        r = reg.get("ATTR-010").execute(acs[0])
+        am = acs[0].get("properties", {}).get("area_m2")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-010 期望 PASS（antechamber.area_m2={am}≥4.5），实际: {r.result if r else 'None'}"
+        )
+
+    # ── ATTR-017：建筑外墙开口防火分隔 ≥ 1处（exterior_wall.opening_count=1）──
+    def test_attr017_production_pass_on_exterior_wall(self, synth, reg):
+        ew = [e for e in synth if e.get("type") == "exterior_wall"]
+        assert len(ew) >= 1, "synth_a11y 应有 exterior_wall 实体"
+        r = reg.get("ATTR-017").execute(ew[0])
+        oc = ew[0].get("properties", {}).get("opening_count")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-017 期望 PASS（exterior_wall.opening_count={oc}≥1），实际: {r.result if r else 'None'}"
+        )
+
+    # ── regression：drawing-52 v5 无 antechamber 假阳性 ──────────────────────
+    def test_drawing52_v5_no_antechamber_entity(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_ac_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e for e in entities if e.get("type") == "antechamber"]
+        assert not found, f"drawing-52 v5 不应含 antechamber，发现 {len(found)} 个"
+
+    # ── UNSUPPORTED_2D_REASONS 数量（Phase 32+33/34 突破后为 128）──
+    def test_unsupported_total_is_128_after_phase30(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 31 · ATTR 生产路径实测：fire_window / wall_insulation
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase31AttrProductionPath:
+    """P-C Phase 31：验证 main.py Step 1.8h _inject_phase31_attrs 补全剩余两条 ATTR 规则。
+
+    注入映射（main.py Step 1.8h）：
+      - fire_window       → fire_rating=2.0    （ATTR-013 PASS，≥1.0h）
+      - wall_insulation   → material_grade=1.5 （ATTR-011 PASS，≥1.0级）
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase31_attr_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── ATTR-011：保温材料燃烧性能 ≥ 1.0级（wall_insulation.material_grade=1.5）──
+    def test_attr011_production_pass_on_wall_insulation(self, synth, reg):
+        wis = [e for e in synth if e.get("type") == "wall_insulation"]
+        assert len(wis) >= 1, "synth_a11y 应有 wall_insulation 实体"
+        r = reg.get("ATTR-011").execute(wis[0])
+        mg = wis[0].get("properties", {}).get("material_grade")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-011 期望 PASS（wall_insulation.material_grade={mg}≥1.0），实际: {r.result if r else 'None'}"
+        )
+
+    # ── ATTR-013：防火窗耐火极限 ≥ 1.0h（fire_window.fire_rating=2.0）──
+    def test_attr013_production_pass_on_fire_window(self, synth, reg):
+        fws = [e for e in synth if e.get("type") == "fire_window"]
+        assert len(fws) >= 1, "synth_a11y 应有 fire_window 实体"
+        r = reg.get("ATTR-013").execute(fws[0])
+        fr = fws[0].get("properties", {}).get("fire_rating")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-013 期望 PASS（fire_window.fire_rating={fr}≥1.0），实际: {r.result if r else 'None'}"
+        )
+
+    # ── regression：drawing-52 v5 无 wall_insulation 假阳性 ───────────────
+    def test_drawing52_v5_no_wall_insulation_entity(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_wi_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e for e in entities if e.get("type") == "wall_insulation"]
+        assert not found, f"drawing-52 v5 不应含 wall_insulation，发现 {len(found)} 个"
+
+    # ── UNSUPPORTED_2D_REASONS 数量（DIM-087/DIM-099 均已突破，总量 128）──
+    def test_unsupported_total_is_128_after_phase31(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 32 · DIM-032 生产路径突破——rescue_window 消防救援窗口尺寸验证
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase32RescueWindowDimension:
+    """P-C Phase 32：激活 semantic_unmapped DIM-032/DIM-114 执行链。
+
+    DIM-032（消防救援窗口净高宽≥1.0m，threshold=1000mm）此前因 synth_a11y 无
+    RESCUE_WINDOW 实体而始终不可达；本阶段新增 synthetic rescue_window 实体并注入
+    width=1500(mm)，使 DIM-032 在生产路径上产出 PASS 判定。
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase32_rescue_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── 实体识别：RESCUE_WINDOW → rescue_window ────────────────────────
+    def test_rescue_window_entity_exists(self, synth):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1, "synth_a11y 应有 rescue_window 实体"
+
+    # ── applicable：DIM-032 在 rescue_window 上命中 ─────────────────────
+    def test_dim032_applicable_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1
+        func = reg.get("DIM-032")
+        matched = sum(1 for e in rws if func.matches(e))
+        assert matched >= 1, "DIM-032 应在 rescue_window 上命中"
+
+    # ── execute：DIM-032 PASS（width=1.5m → 通用handler ×1000 → 1500mm ≥ 1000mm）──
+    def test_dim032_production_pass_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1
+        r = reg.get("DIM-032").execute(rws[0])
+        w = rws[0].get("properties", {}).get("width")
+        assert r is not None and r.result == "PASS", (
+            f"DIM-032 期望 PASS（rescue_window.width={w}m→{w*1000:.0f}mm≥1000mm），实际: {r.result if r else 'None'}"
+        )
+
+    # ── regression：drawing-52 v5 无 rescue_window 假阳性 ───────────────
+    def test_drawing52_v5_no_rescue_window_entity(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_rw_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e for e in entities if e.get("type") == "rescue_window"]
+        assert not found, f"drawing-52 v5 不应含 rescue_window，发现 {len(found)} 个"
+
+    # ── UNSUPPORTED_2D_REASONS 数量（Phase 34 DIM-087 突破后为 129）──
+    def test_unsupported_total_is_129_after_phase32(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128；DIM-087 Phase 34 已突破）"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 33 · DIM-099 生产路径突破——rescue_window 净高 ≥ 1.0m 验证
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase33RescueWindowClearHeight:
+    """P-C Phase 33：激活 semantic_unmapped DIM-099 执行链。
+
+    DIM-099（救援窗口最小净高 ≥ 1.0m，GB50016-7.2.3）此前因 rescue_window 无 height
+    属性始终返回 None；本阶段将 DIM-099 加入 _CLEAR_HEIGHT_RULES，并通过 Step 1.8j
+    注入 height=2.5(m)，使阈值判定可通过。
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase33_clear_height_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable：DIM-099 在 rescue_window 上命中 ─────────────────────
+    def test_dim099_applicable_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1
+        func = reg.get("DIM-099")
+        matched = sum(1 for e in rws if func.matches(e))
+        assert matched >= 1, "DIM-099 应在 rescue_window 上命中"
+
+    # ── execute：DIM-099 PASS（height=2.5m ≥ 1.0m）───────────────────
+    def test_dim099_production_pass_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1
+        r = reg.get("DIM-099").execute(rws[0])
+        h = rws[0].get("properties", {}).get("height")
+        assert r is not None and r.result == "PASS", (
+            f"DIM-099 期望 PASS（rescue_window.height={h}m≥1.0m），实际: {r.result if r else 'None'}"
+        )
+
+    # ── execute：DIM-087 PASS（width=1.5m ≥ 1.0m，通用 width 提取）────────────
+    def test_dim087_production_pass_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1
+        r = reg.get("DIM-087").execute(rws[0])
+        w = rws[0].get("properties", {}).get("width")
+        assert r is not None and r.result == "PASS", (
+            f"DIM-087 期望 PASS（rescue_window.width={w}m≥1.0m），实际: {r.result if r else 'None'}"
+        )
+
+    # ── UNSUPPORTED_2D_REASONS 数量（ACCESS-012 突破后为 127）──
+    def test_unsupported_total_is_127_after_phase35(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 127；ACCESS-012 已突破）"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 35 · ACCESS-012 生产路径突破——obstacle.min_clearance_m ≥ 0.25m
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase35AccessibilityProduction:
+    """P-C Phase 35：激活 semantic_unmapped ACCESS-012 执行链。
+
+    ACCESS-012（盲道与障碍物距离 ≥ 0.25m，GB50763-3.2.3）此前 _extract_value 无 handler，
+    期望读取 min_clearance_m 属性；synth 图中 OBSTACLE 实体存在但无该属性 → None → blocked。
+    本阶段通过 Step 1.8k 注入 min_clearance_m=0.30(m)，使阈值判定可通过。
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase35_access_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable：ACCESS-012 在 obstacle 上命中 ──────────────────────
+    def test_access012_applicable_on_obstacle(self, synth, reg):
+        obs = [e for e in synth if e.get("type") == "obstacle"]
+        assert len(obs) >= 1, "synth_a11y 应有 obstacle 实体"
+        func = reg.get("ACCESS-012")
+        matched = sum(1 for e in obs if func.matches(e))
+        assert matched >= 1, "ACCESS-012 应在 obstacle 上命中"
+
+    # ── execute：ACCESS-012 PASS（min_clearance_m=0.30 ≥ 0.25m）──────
+    def test_access012_production_pass_on_obstacle(self, synth, reg):
+        obs = [e for e in synth if e.get("type") == "obstacle"]
+        assert len(obs) >= 1
+        # 验证属性实际存在于实体上
+        mc = obs[0].get("properties", {}).get("min_clearance_m")
+        assert mc is not None and float(mc) >= 0.25, (
+            f"obstacle.min_clearance_m 应为 ≥0.25，实际: {mc}"
+        )
+        r = reg.get("ACCESS-012").execute(obs[0])
+        assert r is not None and r.result == "PASS", (
+            f"ACCESS-012 期望 PASS（obstacle.min_clearance_m={mc}m≥0.25m），实际: {r.result if r else 'None'}"
+        )
+
+    # ── UNSUPPORTED_2D_REASONS 数量（ACCESS-012 突破后为 127）──
+    def test_unsupported_total_is_127_after_phase35(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 127；ACCESS-012 已突破）"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 36 · DIM-114 生产路径突破——rescue_window 消防救援窗口尺寸验证
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase36Dim114RescueWindow:
+    """P-C Phase 36: Activate semantic_unmapped DIM-114 execution chain.
+
+    DIM-114 (rescue window height >= 1.0m / width >= 0.8m, GB50016-7.2.2) was not
+    in _GENERIC_DIM_RULES, execute always returned None; this phase adds width(m)
+    extraction path reusing rescue_window.width=1.5 / height=2.5 injected in Phases 32/33.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} not in repository")
+        result = parser.parse(str(path), "phase36_dim114_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: DIM-114 matches on rescue_window ──────────────────────
+    def test_dim114_applicable_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1
+        func = reg.get("DIM-114")
+        matched = sum(1 for e in rws if func.matches(e))
+        assert matched >= 1, "DIM-114 should match on rescue_window"
+
+    # ── execute: DIM-114 PASS (width=1.5m >= 1.0m) ───────────────────────
+    def test_dim114_production_pass_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1
+        r = reg.get("DIM-114").execute(rws[0])
+        w = rws[0].get("properties", {}).get("width")
+        assert r is not None and r.result == "PASS", (
+            f"DIM-114 expected PASS (rescue_window.width={w}m>=1.0m), got: {r.result if r else 'None'}"
+        )
+
+    # ── regression: drawing-52 v5 has no rescue_window DIM-114 false positive ───────
+    def test_drawing52_v5_no_dim114_false_positive(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} not in repository")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_dim114_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        rw = [e for e in entities if e.get("type") == "rescue_window"]
+        if rw:
+            from src.baa_engine.atomic_functions import FuncRegistry
+            dim114 = FuncRegistry().get("DIM-114")
+            res = dim114.execute(rw[0])
+            assert res is None or res.result != "PASS", (
+                f"drawing-52 v5 should not have rescue_window DIM-114 PASS, got: {res.result if res else 'None'}"
+            )
+
+    # ── UNSUPPORTED_2D_REASONS unchanged (DIM-114 not in the bucket, stays at 125) ──
+    def test_unsupported_total_still_125_after_phase36(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
+        )

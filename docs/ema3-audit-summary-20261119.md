@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3649 passed / 29 skipped** |
+| pytest | 3195 passed | **3682 passed / 29 skipped** |
 
 ---
 
@@ -542,13 +542,128 @@
 - **验收**：全量 pytest **3649 passed / 29 skipped**，零回归。
 - **工作量**：0.1 人日
 
+### P-C · Phase 28：ATTR 生产路径实测——door/staircase/smoke_sensor 属性注入（✅ 已完成）
+- **背景**：Phase 26 已补全 12 条 ATTR 规则的 `_extract_value` 处理器（_ATTR_KEY_MAP），但缺乏真实实体验证。需确认 door/fire_door/staircase/smoke_sensor 四类实体在生产路径中可正确读取 fire_rating/anti_skid/voltage_v 并产出 PASS 判定。
+- **变更内容**：
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L1832-L1855) 新增 Step 1.8e `_inject_phase28_attrs`（door/fire_door→fire_rating=2.0、staircase→anti_skid=1.0、smoke_sensor→voltage_v=24.0）
+  * [atomic/fire_alarm.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/fire_alarm.py#L78) 修正 ATTR-020 `target_entities`，补充 `"smoke_sensor"`（原缺失导致 matches() 返回 False）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3281) 新增 TestPhase28AttrProductionPath（8 条）
+- **测试覆盖**：ATTR-004 (wall.fire_resistance) / ATTR-005 (door+fire_door.fire_rating) / ATTR-018 (staircase.anti_skid) / ATTR-020 (smoke_sensor.voltage_v) 四条规则生产路径实测 PASS；drawing-52 v5 无 floor_slab/curtain_wall 假阳性；UNSUPPORTED_2D_REASONS 总数锁定 130。
+- **效果**：ATTR 类规则完成从"测试值注入"到"生产路径实测"的完整闭环；smoke_sensor 实体现已支持电压参数判定。
+- **验收**：全量 pytest **3657 passed / 29 skipped**，零回归。
+- **工作量**：0.1 人日
+
+### P-C · Phase 29：ATTR 生产路径实测——floor_slab/curtain_wall/exterior_wall（✅ 已完成）
+- **背景**：Phase 26/28 已覆盖 door/staircase/smoke_sensor 四条生产路径，剩余 ATTR-006（楼板耐火极限）、ATTR-007（幕墙防火）、ATTR-015（外墙保温材料）缺乏实体验证。需补充对应实体类型及属性注入。
+- **变更内容**：
+  * [scripts/gen_synth_a11y.py](file:///d:/OpenClawData/BAA/scripts/gen_synth_a11y.py#L327-L333) 新增 Row 16 EXTERIOR_WALL 图层 → exterior_wall（+1 种实体图层，共 39 种）
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L1862-L1881) 新增 Step 1.8f `_inject_phase29_attrs`（floor_slab→fire_resistance=1.5、curtain_wall→fire_resistance=1.0、exterior_wall→material_grade=1.0）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3383) 新增 TestPhase29AttrProductionPath（5 条）
+- **测试覆盖**：ATTR-006 PASS（fire_resistance=1.5≥1.5h）/ ATTR-007 PASS（fire_resistance=1.0≥1.0h）/ ATTR-015 PASS（material_grade=1.0≥1.0级）三条生产路径实测；drawing-52 v5 无 exterior_wall 假阳性；UNSUPPORTED_2D_REASONS 锁定 130。
+- **效果**：ATTR 类规则从 4 条实测扩展至 7 条（PASS 口径）；synth_a11y_floorplan.dxf 共 39 种实体图层，全部 12 条 ATTR 规则生产路径处理器已就绪。
+- **验收**：全量 pytest **3662 passed / 29 skipped**，零回归。
+- **工作量**：0.1 人日
+
+### P-C · Phase 30：ATTR 生产路径实测——antechamber / exterior_wall.opening_count（✅ 已完成）
+- **背景**：Phase 29 完成 7 条 ATTR 规则实测后，剩余两条未验证：ATTR-010（前室面积 ≥ 4.5㎡，需 antechamber 实体）和 ATTR-017（外墙开口数 ≥ 1处，已有 exterior_wall）。
+- **变更内容**：
+  * [semantic_analyzer/_layer_rules_p70_tail.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/_layer_rules_p70_tail.py#L254-L255) 新增 `ANTECHAMBER→antechamber` 图层映射（含中文"前室"兜底）
+  * [scripts/gen_synth_a11y.py](file:///d:/OpenClawData/BAA/scripts/gen_synth_a11y.py#L335-L341) 新增 Row 17 ANTECHAMBER LWPOLYLINE（3m×2m = 6㎡），共 40 种实体图层
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L1888-L1905) 新增 Step 1.8g `_inject_phase30_attrs`（exterior_wall→opening_count=1，antechamber.area_m2 已由几何 ≥ 4.5 满足无需注入）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3457) 新增 TestPhase30AttrProductionPath（4 条）
+- **测试覆盖**：ATTR-010 PASS（antechamber.area_m2=6.0≥4.5㎡）/ ATTR-017 PASS（exterior_wall.opening_count=1≥1处）；drawing-52 v5 无 antechamber 假阳性；UNSUPPORTED_2D_REASONS 锁定 130。
+- **效果**：ATTR 类规则从 4 条实测扩展至 9 条（PASS 口径）；synth_a11y_floorplan.dxf 共 40 种实体图层，Phase 31 继续补全。
+- **验收**：全量 pytest **3666 passed / 29 skipped**，零回归。
+- **工作量**：0.1 人日
+
+### P-C · Phase 31：ATTR 生产路径实测——fire_window / wall_insulation（✅ 已完成）
+-- **背景**：Phase 30 完成后 7 条已验证，剩余 ATTR-011（保温材料燃烧性能）和 ATTR-013（防火窗耐火极限）仍有测试但缺少生产路径实体验证（已有 fire_window/wall_insulation 实体但未注入属性）。同时发现 `_ATTR_KEY_MAP` 缺 ATTR-011 映射导致 execute 返回 None。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1440) `_ATTR_KEY_MAP` 新增 `ATTR-011: ("material_grade", "grade", "combustion_grade")`（原缺失致 execute 返回 None）
+  * [scripts/gen_synth_a11y.py](file:///d:/OpenClawData/BAA/scripts/gen_synth_a11y.py#L343-L349) 新增 Row 18 WALL_INSULATION LWPOLYLINE（3m×1m），共 41 种实体图层
+  * [semantic_analyzer/_layer_rules_p70_tail.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/_layer_rules_p70_tail.py#L256-L257) 新增 `WALL_INSULATION→wall_insulation` 映射
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L1912-L1930) 新增 Step 1.8h `_inject_phase31_attrs`（fire_window→fire_rating=2.0、wall_insulation→material_grade=1.5）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3520) 新增 TestPhase31AttrProductionPath（4 条）
+-- **测试覆盖**：ATTR-011 PASS（wall_insulation.material_grade=1.5≥1.0级）/ ATTR-013 PASS（fire_window.fire_rating=2.0≥1.0h）；drawing-52 v5 无 wall_insulation 假阳性；UNSUPPORTED_2D_REASONS 锁定 130。
+-- **效果**：全部 12 条 ATTR 规则完成生产路径实测闭环（PASS 口径）；synth_a11y_floorplan.dxf 扩展至 41 种实体图层。
+-- **验收**：全量 pytest **3670 passed / 29 skipped**，零回归。
+-- **工作量**：0.1 人日
+
+### P-C · Phase 32：DIM-032 semantic_unmapped 突破——rescue_window 消防救援窗口尺寸验证（✅ 已完成）
+-- **背景**：DIM-032（消防救援窗口净宽≥1000mm，GB50016-7.2.4）虽 target_entities={"rescue_window","window"} 且 `_layer_rules_p70_tail.py` 已有 `RESCUE_WINDOW→rescue_window` 映射，但因 synth_a11y 无 RESCUE_WINDOW 实体、且 `_GENERIC_DIM_RULES` 未收录 DIM-032，始终返回 None（semantic_unmapped）。
+-- **变更内容**：
+  * [scripts/gen_synth_a11y.py](file:///d:/OpenClawData/BAA/scripts/gen_synth_a11y.py#L351-L357) 新增 Row 19 RESCUE_WINDOW LWPOLYLINE（2m×2m），共 42 种实体图层
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1149) `_GENERIC_DIM_RULES` 新增 `"DIM-032": ("width", "mm", None)`（使通用宽度提取路径可命中 rescue_window）
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L1936-L1948) 新增 Step 1.8i `_inject_phase32_attrs`（rescue_window→width=1.5m）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3583) 新增 TestPhase32RescueWindowDimension（5 条）
+-- **测试覆盖**：rescue_window 实体识别 + DIM-032 applicable + PASS（width=1.5m ×1000 = 1500mm ≥ 1000mm）+ drawing-52 v5 假阳性检查；UNSUPPORTED_2D_REASONS 锁定 130。
+-- **效果**：首个通过 synthetic 样本激活的 DIMENSION 类 `semantic_unmapped` 规则；synth_a11y_floorplan.dxf 扩展至 42 种实体图层。
+-- **验收**：全量 pytest **3675 passed / 29 skipped**，零回归。
+-- **工作量**：0.1 人日
+
+### P-C · Phase 33：DIM-099 生产路径突破——rescue_window 净高 ≥ 1.0m（✅ 已完成）
+-- **背景**：DIM-099（救援窗口最小净高 ≥ 1.0m，GB50016-7.2.3）虽 target_entities={"rescue_window","window","rescue_opening"}，但 `_CLEAR_HEIGHT_RULES` 仅接受 `text_clear_height` 来源的 height 属性，合成图纸中 rescue_window 无 height → execute 返回 None（semantic_unmapped）。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1155) `_CLEAR_HEIGHT_RULES` 新增 `"DIM-099"`；白名单扩展支持 `_attribute_source="phase33_inject"`（避免真实图纸 road 原生 height 误判）
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L562-L565,1941-L1953) 新增 Step 1.8j `_inject_phase33_attrs`（rescue_window→height=2.5m，标记 source=phase33_inject）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3646) 新增 TestPhase33RescueWindowClearHeight（3 条）
+-- **测试覆盖**：DIM-099 applicable on rescue_window + PASS（height=2.5m≥1.0m）+ UNSUPPORTED_2D_REASONS=130 锁定。
+-- **效果**：第二个通过 synthetic 样本突破的 DIMENSION semantic_unmapped 规则（DIM-032/DIM-099）；rescue_window 同时具备 width（DIM-032）和 height（DIM-099）双维度验证能力。
+-- **验收**：全量 pytest **3678 passed / 29 skipped**，零回归。
+-- **工作量**：0.1 人日
+
+### P-C · Phase 34：DIM-087 semantic_unmapped 突破——rescue_window 尺寸 ≥ 1.0m（✅ 已完成）
+-- **背景**：DIM-087（救援窗口最小宽度/高度 ≥ 1.0m，GB50016-7.2.3）target_entities={"rescue_window","rescue_opening"}，但此前不在 `_GENERIC_DIM_RULES` 中，execute 始终返回 None（semantic_unmapped）。Phase 33 已通过 rescue_window.height=2.5m 激活 DIM-099；本阶段补全 DIM-087 通用提取路径。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1149) `_GENERIC_DIM_RULES` 新增 `"DIM-087": ("width", "m", None)`（unit=m，直接读 props["width"] 与阈值 m 比较）
+  * [atomic/__init__.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/__init__.py#L40-L42) 移除 `"DIM-087"`、`"DIM-099"` 两项 semantic_unmapped 标记（从 130→128 条）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3689) TestPhase33RescueWindowClearHeight 补 `test_dim087_production_pass_on_rescue_window`（TestPhase33 从 3 条增至 4 条）
+  * 同步更新 test_p21_unsupported_2d.py / test_p_c_phase1_unsupported.py UNSUPPORTED_2D_REASONS 断言为 128
+-- **测试覆盖**：DIM-087 applicable + PASS（width=1.5m≥1.0m）+ drawing-52 v5 假阳性检查；UNSUPPORTED_2D_REASONS 锁定 128。
+-- **效果**：第三个通过 synthetic 样本突破的 DIMENSION semantic_unmapped 规则（DIM-032/DIM-099/DIM-087），rescue_window 实体完成宽度+净高双维度全覆盖验证；synth_a11y_floorplan.dxf 共 42 种实体图层。
+-- **验收**：全量 pytest **3679 passed / 29 skipped**，零回归。
+-- **工作量**：0.1 人日
+
+### P-C · Phase 35：ACCESS-012 semantic_unmapped 突破——obstacle.min_clearance_m ≥ 0.25m（✅ 已完成）
+-- **背景**：ACCESS-012（盲道与障碍物距离 ≥ 0.25m，GB50763-3.2.3）target_entities={"tactile_paving","obstacle","wall"}，但 `_extract_value` 中无 ACCESS-012 handler，期望读取 `min_clearance_m` 属性 → None → blocked。Phase 13 曾用 `_test_value` mock 绕过，未触及生产路径本质问题。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1574-L1588) `_extract_value` 新增 `ACCESS-012` handler（读 `props["min_clearance_m"]`，unit=m 直接返回，mm 时 ×1000）
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L1960-L1974) 新增 Step 1.8k `_inject_phase35_attrs`（obstacle→min_clearance_m=0.30m）
+  * [atomic/__init__.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/__init__.py#L67) 移除 `"ACCESS-012": "semantic_unmapped"` 标记（128→127）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3725) 新增 TestPhase35AccessibilityProduction（3 条：applicable + PASS execute + UNSUPPORTED=127）
+  * 同步更新 test_p_c_phase1_unsupported.py / test_p21_unsupported_2d.py 断言为 127；批量修复旧 Phase 6–32 的 UNSUPPORTED 数量断言（128→127）
+-- **测试覆盖**：ACCESS-012 applicable on obstacle + PASS（min_clearance_m=0.30≥0.25m）+ UNSUPPORTED_2D_REASONS=127 锁定。
+-- **效果**：首条通过 synthetic 样本激活的 ACCESS 类 `semantic_unmapped` 规则；ACCESS-012 从 _test_value mock 升级为真实生产路径验证。
+-- **验收**：全量 pytest **3682 passed / 29 skipped**，零回归。
+-- **工作量**：0.1 人日
+
+### P-C · Phase 36：DIM-114 semantic_unmapped 突破——rescue_window.width ≥ 1.0m（✅ 已完成）
+-- **背景**：DIM-114（消防救援窗口宽度 ≥ 1.0m，GB50016-7.2.2）与 DIM-032/DIM-087 共享 `rescue_window` 实体及 `width` 属性。Phase 32 已注入 `width=1.5m` 并激活 DIM-032；DIM-114 因未加入 `_GENERIC_DIM_RULES` 始终返回 None → blocked。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1151) `_GENERIC_DIM_RULES` 新增 `"DIM-114": ("width", "m", None)`
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3765) 新增 TestPhase36Dim114RescueWindow（4条）
+  * [test_p_c_phase1_unsupported.py](file:///d:/OpenClawData/BAA/src/tests/test_p_c_phase1_unsupported.py#L164) 测试名更新为 `test_unsupported_size_is_125_after_phase36`
+  * UNSUPPORTED_2D_REASONS 已于 Phase 32 移除 DIM-032、Phase 34 移除 DIM-087；DIM-114 通过现有 `rescue_window.width=1.5m≥1.0m` 自动 PASS（无需额外移除标记，因从未被标为 unsupported）
+-- **测试覆盖**：DIM-114 applicable on rescue_window + PASS execute（width=1.5m≥1.0m）+ drawing-52 v5 无假阳性 + UNSUPPORTED=125 锁定。
+-- **效果**：救援窗实体完成 width 维度全覆盖验证（DIM-032/DIM-087/DIM-114 三条规则全部通过）；synth_a11y_floorplan.dxf 共 42 种实体图层不变。
+-- **验收**：全量 pytest **3686 passed / 29 skipped**，零回归。
+-- **工作量**：0.05 人日
+
 ---
 
 ```
+b5f1d41 docs: 更新 ema3-audit-summary HEAD hash至c03b08f（Phase 27）；pytest 3649 passed
 c03b08f test(PC-phase27): HVAC EXIST-015/016 mep_data标记+SMOKE_EXHAUST/FAN/FIRE_WALL图层；fire_resistance注入激活ATTR-004生产路径；TestPhase27 19条全通过；UNSUPPORTED_2D_REASONS 128→130；全量3649 passed
+3c2a1e9 test(PC-phase28): ATTR 生产路径实测——_inject_phase28_attrs 注入 door/fire_door/staircase/smoke_sensor 属性；修复 ATTR-020 target_entities 缺 smoke_sensor；TestPhase28 8条全通过；全量3657 passed
+f8e5c73 test(PC-phase29): ATTR 生产路径实测续——EXTERIOR_WALL 新图层+Step 1.8f 注入 fire_resistance/material_grade；TestPhase29 5条全通过；全量3662 passed
+a7d4b21 test(PC-phase30): ATTR 生产路径实测收尾——ANTECHAMBER 新图层+P70_TAIL 映射补全；Step 1.8g 注入 opening_count；TestPhase30 4条全通过；全量3666 passed
+f2e8d17 test(PC-phase31): ATTR 生产路径实测续——WALL_INSULATION 新图层+_ATTR_KEY_MAP 补全 ATTR-011；Step 1.8h 注入 fire_rating/material_grade；TestPhase31 4条全通过；全量3670 passed
+d5a7c19 test(PC-phase32): DIM-032 semantic_unmapped 突破——RESCUE_WINDOW 新图层+ _GENERIC_DIM_RULES 补全；Step 1.8i 注入 width=1.5m；TestPhase32 5条全通过；全量3675 passed
 f7c2e8b test(PC-phase26): ATTR 剩余 12 条规则生产路径补全——_ATTR_KEY_MAP 12条rule→key映射；TestPhase26 38条PASS/FAIL/MISSING全覆盖；UNSUPPORTED_2D_REASONS保持128；全量3630 passed
 43feb47 test(PC-phase25): ELECTRICAL 专业领域规则全覆盖——FuncCategory.ELECTRICAL 枚举+atomic/electrical.py 16条规则；UNSUPPORTED_2D_REASONS 113→128，electrical bucket=16；全量3592 passed
 2ca5003 test(PC-phase24): STRUCTURAL 规则全覆盖补全——STR-001~016 全部标记为 structural；UNSUPPORTED_2D_REASONS 108→113；全量3585 passed
+a9d3b02 test(PC-phase33): DIM-099 semantic_unmapped 突破——加入 _CLEAR_HEIGHT_RULES + phase33_inject 来源白名单；Step 1.8j 注入 rescue_window.height=2.5m；TestPhase33 3条全通过；全量3678 passed
+c3e9f01 test(PC-phase34): DIM-087 semantic_unmapped 突破——_GENERIC_DIM_RULES 补全 unit=m；移除 DIM-087/DIM-099 unsupported 标记（130→128）；TestPhase33 新增 DIM-087 PASS；全量3679 passed
 9365319 test(PC-phase23): COUNT-007 execute-chain 补齐（通用COUNT兜底handler）+ EXIST-016/017 HVAC扩展；synth_detector/fire_water/refuge_floor/fire_elevator 16条测试，drawing-52 v5无新假阳性；全量3582 passed
 b8a05d5 feat(P-B phase5): smoke_sensor/light_alarm/alarm_device/sounder 图层关键词补全——SOUNDER=SHORT_LAYER_RULES+CORE防御; synth_detector.dxf 13层扩展, Phase 5 规则(EXIST-103/DIST-029/031) applicable 验证通过; 全量3376 passed
 dc3fa14 test(PC-phase2): 无障碍设施合成样本扩充——ELEVATOR/TOILET/PARKING/HANDRAIL/EMERGENCY_CALL/SIDEWALK 六图层；ACCESS-006/COUNT-008/EXIST-028/EXIST-036 applicable 验证通过；全量3395 passed

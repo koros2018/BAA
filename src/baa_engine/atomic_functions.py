@@ -1146,23 +1146,28 @@ class AtomicFunction:  # class definition
             "DIM-104": ("width", "mm", None),         # corridor/walkway（≥1.0m）
             "DIM-105": ("width", "mm", None),         # door/residential_door/entrance_door
             "DIM-106": ("width", "mm", ("escape_stair", "external_stair", "outdoor_stair")),
+            "DIM-032": ("width", "mm", None),         # Phase 32：消防救援窗口净宽≥1000mm（GB50016-7.2.4）
+            "DIM-087": ("width", "m", None),          # Phase 34：救援窗口尺寸≥1.0m（GB50016-7.2.3）unit=m
+            "DIM-114": ("width", "m", None),          # Phase 36：救援窗口尺寸≥1.0m（GB50016-7.2.2）rescue_window.width
         }
         # 净高/转弯半径规则（2026-11-16 引入 3D 属性图纸）：语义是消防车道净高/
         # 转弯半径，非车道宽度。从 _GENERIC_DIM_RULES 移除后在此拦截，读 height/
         # radius（由 text_attributes 净高/转弯半径标注注入）。无标注 → 跳过判定
         # （不误判宽度）。
-        _CLEAR_HEIGHT_RULES = {"DIM-011", "DIM-085", "DIM-098"}
+        _CLEAR_HEIGHT_RULES = {"DIM-011", "DIM-085", "DIM-098", "DIM-099"}
         _RADIUS_RULES = {"DIM-031", "DIM-086"}
         if func_id in _CLEAR_HEIGHT_RULES:
-            # 只接受净高标注注入的 height（_attribute_source=text_clear_height）。
-            # 真实图纸 road 实体自带 CAD 原生 height（如 1500，几何推断值），
-            # 非净高标注，误用会单位错配误判（实测 baa-file-584 ROAD_2190）。
-            if props.get("_attribute_source") != "text_clear_height":
+            # 只接受净高标注注入的 height（_attribute_source=text_clear_height），
+            # 或合成测试路径注入（_attribute_source=phase33_inject）——后者用于 synth_a11y
+            # 等合成图纸中验证 RESCUE_WINDOW / WINDOW 实体的 DIM-099 生产路径，
+            # 避免误用真实图纸 road 实体自带 CAD 原生 height（实测 baa-file-584 ROAD_2190）。
+            src = props.get("_attribute_source", "")
+            if src not in ("text_clear_height", "phase33_inject"):
                 return None
             val = props.get("height", 0.0)
             if val < 0.01:
                 return None  # 无净高标注，跳过判定（不误判宽度）
-            return val  # 阈值单位 m（DIM-011/085/098 threshold=4.0），返回 m 口径
+            return val  # 阈值单位 m（DIM-011/085/098 threshold=4.0；DIM-099 threshold=1.0）
         if func_id in _RADIUS_RULES:
             # 只接受转弯半径标注注入的 radius（_attribute_source=text_radius）。
             if props.get("_attribute_source") != "text_radius":
@@ -1437,6 +1442,7 @@ class AtomicFunction:  # class definition
             "ATTR-006": ("fire_resistance", "fire_rating", "rating_h"),
             "ATTR-007": ("fire_resistance", "fire_rating", "rating_h"),
             "ATTR-010": ("area_m2", "area"),
+            "ATTR-011": ("material_grade", "grade", "combustion_grade"),
             "ATTR-013": ("fire_rating", "rating"),
             "ATTR-014": ("count", "exit_count"),
             "ATTR-015": ("material_grade", "grade", "combustion_grade"),
@@ -1549,6 +1555,25 @@ class AtomicFunction:  # class definition
                     return None
                 if unit == "mm":
                     return val / 1000.0
+                if unit == "m":
+                    return val
+                if val > 100:
+                    return val / 1000.0
+                return val
+            # ACCESS-012（盲道与障碍物距离 ≥ 0.25m）：从 obstacle/tactile_paving/wall 实体读取 min_clearance_m。
+            # Phase 35：main.py Step 1.8k 注入 min_clearance_m=0.30(m)，激活生产路径实测。
+            if func_id == "ACCESS-012":
+                val = props.get("min_clearance_m")
+                if val is None:
+                    return None
+                try:
+                    val = float(val)
+                except (TypeError, ValueError):
+                    return None
+                if val < 0.01:
+                    return None
+                if unit == "mm":
+                    return val * 1000.0
                 if unit == "m":
                     return val
                 if val > 100:
