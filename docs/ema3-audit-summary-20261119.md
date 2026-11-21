@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-21 ｜ HEAD `4b5c9e2`（P-C Phase 45 DIM-013 clearance_height 突破）
+> 生成时间：2026-11-21 ｜ HEAD `5052bb8`（P-C Phase 45 DIM-013 clearance_height 突破）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -758,7 +758,7 @@ a550993 test(PC-phase41): ACCESS-017 production path breakthrough——_GENERIC_
 6d14b4a test(PC-phase42): ACCESS-015 production path breakthrough——_extract_value 新增 step_height handler；Step 1.8q 注入 staircase.step_height=0.15；TestPhase42 4条全通过；全量3714 passed
 a4e729f test(PC-phase43): ACCESS-016 production path breakthrough——_extract_value 新增 ratio handler；Step 1.8r 注入 hotel_room/accessible_room.ratio=0.02；TestPhase43 5条全通过；全量3719 passed
 1d939e3 test(PC-phase44): ACCESS-004 production path breakthrough——Step 1.8s 注入 accessible_path.clear_width=1.4m；TestPhase44 4条全通过；全量3723 passed
-4b5c9e2 test(PC-phase45): DIM-013 production path breakthrough——_extract_value 前置拦截 DIM-013 专属分支读 clearance_height（m→mm×1000）；Step 1.8t 注入 room.clearance_height=2.5；TestPhase45 3条全通过；全量3726 passed
+5052bb8 test(PC-phase45): DIM-013 production path breakthrough——_extract_value 前置拦截专用分支读 clearance_height（m→mm×1000）；Step 1.8t 注入 room.clearance_height=2.5；TestPhase45 3条全通过；全量3726 passed
 0fd71e3 docs: 更新 ema3-audit-summary HEAD hash至b77f5a8（Phase 40）；pytest 3706 passed
 c03b08f test(PC-phase27): HVAC EXIST-015/016 mep_data标记+SMOKE_EXHAUST/FAN/FIRE_WALL图层；fire_resistance注入激活ATTR-004生产路径；TestPhase27 19条全通过；UNSUPPORTED_2D_REASONS 128→130；全量3649 passed
 3c2a1e9 test(PC-phase28): ATTR 生产路径实测——_inject_phase28_attrs 注入 door/fire_door/staircase/smoke_sensor 属性；修复 ATTR-020 target_entities 缺 smoke_sensor；TestPhase28 8条全通过；全量3657 passed
