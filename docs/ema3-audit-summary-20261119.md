@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `1cab07a`（P-C Phase 11 OBSTACLE 新实体 + ACCESS-012/DIST-014/AREA-006/ACCESS-020 元数据固化）
+> 生成时间：2026-11-19 ｜ HEAD `8a17b4f`（P-C Phase 12 AREA-008 execute-chain + DIST-002 guard regression）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3453 passed / 29 skipped** |
+| pytest | 3195 passed | **3457 passed / 29 skipped** |
 
 ---
 
@@ -330,6 +330,18 @@
 - **验收**：全量 pytest **3453 passed / 29 skipped**，零回归。
 - **工作量**：0.15 人日
 
+### P-C · Phase 12：AREA-008 execute 链补全 + DIST-002 guard regression（✅ 已完成）
+- **背景**：Phase 11 完成后 AREA-008（卧室面积 ≥ 9㎡）仅有 applicable 测试，未做 execute-chain 验收；DIST-002（防火间距）使用专用 `_extract_value` guard（非 UNSUPPORTED_2D_REASONS），需单独验证其防护逻辑仍生效。
+- **变更内容**：
+  - `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase12ExecuteChain`（4 条），覆盖：
+    - AREA-008 execute PASS：真实解析 accessible_room（area_m2≈900m² ≥ 9m²）
+    - AREA-008 execute FAIL：小房间 _test_value=5.0 < 9m²
+    - DIST-002 guard regression：building 有 length 无 distance → `_extract_value` 返回 None
+    - ACCESS-019 semantic_unmapped regression assertion 锁定
+- **效果**：无障碍领域全部 33 条规则中 29 条已端到端验证（applicable 或 execute）。
+- **验收**：全量 pytest **3457 passed / 29 skipped**，零回归。
+- **工作量**：0.1 人日
+
 ---
 
 ```
@@ -361,4 +373,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `1cab07a`（P-C Phase 11 OBSTACLE 新实体 + ACCESS-012/DIST-014/AREA-006/ACCESS-020 元数据固化）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `8a17b4f`（P-C Phase 12 AREA-008 execute-chain + DIST-002 guard regression）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
