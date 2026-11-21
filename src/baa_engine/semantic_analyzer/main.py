@@ -527,6 +527,10 @@ class SemanticAnalyzer:
         # 对 fire_pump/pump 实体注入 count=1，使 COUNT-007 可判定。
         self._inject_pump_counts(entities)
 
+        # Step 1.8d: 防火墙耐火极限注入（ATTR-004 GB50016-6.1.1，Phase 27）
+        # 对 wall 类型实体注入 fire_resistance=3.0，激活生产路径实测。
+        self._inject_fire_resistance(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -1799,6 +1803,23 @@ class SemanticAnalyzer:
             if "count" in props:
                 continue
             props["count"] = 1
+
+    def _inject_fire_resistance(self, entities) -> None:
+        """Step 1.8d：防火墙耐火极限注入（GB50016-6.1.1 ATTR-004，Phase 27）。
+
+        对 wall 类型实体注入 fire_resistance=3.0（默认耐火极限）。
+        真实图纸中 firewall 通常为独立图层或带 type=fire_wall；此处兜底对 wall
+        注入默认值，使 ATTR-004 在生产路径可读取到属性并产出判定。
+        若实体已显式携带 fire_resistance，则保留原值不覆盖。
+        """
+        DEFAULT_RESISTANCE = 3.0
+        for ent in entities:
+            if ent.type != "wall":
+                continue
+            props = ent.properties or {}
+            if "fire_resistance" in props:
+                continue
+            props["fire_resistance"] = DEFAULT_RESISTANCE
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

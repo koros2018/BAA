@@ -23,8 +23,8 @@ class TestUnsupported2dFlag:
         # + 电气 16（EXIST-024/026/042/045/077/078/079/DIM-112/108/109/117/120/121/122/123/124，Phase 25；
         #            DIM-124 原属 product_spec，迁移至 electrical，product_spec 同步减少）
         # （原 110 剔除 ACCESS-019/020：Phase 14 新增 _extract_value handler）
-        assert len(UNSUPPORTED_2D_REASONS) == 128
-        assert len(set(UNSUPPORTED_2D_REASONS)) == 128
+        assert len(UNSUPPORTED_2D_REASONS) == 130
+        assert len(set(UNSUPPORTED_2D_REASONS)) == 130
 
     def test_every_id_exists_in_registry(self):
         known = {f.func_id for f in ATOMIC_FUNCTIONS}
@@ -66,6 +66,7 @@ class TestUnsupported2dFlag:
         assert counts["structural"] == 16  # STR-001~016 全标记为 structural（Phase 24 补全）
         assert counts["electrical"] == 16  # EXIST-024/026/042/045/077/078/079/DIM-112/108/109/117/120/124/121/122/123（Phase 25）
         assert counts["product_spec"] == 32  # 原33，DIM-124移至electrical bucket（Phase 25）
+        assert counts["mep_data"] == 4  # COUNT-027/028 + EXIST-015/016 HVAC排烟/避难层
 
     def test_flag_does_not_change_matching(self):
         """标记前后 matches() 结果一致：标记不是判据门禁。"""

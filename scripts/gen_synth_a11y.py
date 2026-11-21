@@ -292,9 +292,27 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("防火窗", height=180, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (14700, 2300)
 
+    # ── Row 14：Phase 27 HVAC EXIST + ATTR 生产路径注入 ─────────────────
+    # 1. SMOKE_EXHAUST → smoke_exhaust（EXIST-015 target，排烟设备）
+    msp.add_circle(center=(25000, 2000), radius=100, dxfattribs={"layer": "SMOKE_EXHAUST"})
+    lbl = msp.add_text("排烟设备", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (24700, 2300)
+
+    # 2. FAN → fan（EXIST-015 target，风机/排烟风机）
+    msp.add_circle(center=(28000, 2000), radius=100, dxfattribs={"layer": "FAN"})
+    lbl = msp.add_text("排烟风机", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (27700, 2300)
+
+    # 3. FIRE_WALL → fire_wall（ATTR-004 target，防火墙耐火极限）
+    # LWPOLYLINE 闭合多边形模拟防火墙截面，area_m2 由几何自动推算
+    fw_pts = [(5000, 1000), (6000, 1000), (6000, 2500), (5000, 2500), (5000, 1000)]
+    msp.add_lwpolyline(fw_pts, close=True, dxfattribs={"layer": "FIRE_WALL"})
+    lbl = msp.add_text("防火墙", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (4800, 2800)
+
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 33 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 36 种实体图层)")
 
 
 if __name__ == "__main__":

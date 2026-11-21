@@ -189,6 +189,9 @@ UNSUPPORTED_2D_REASONS = {
     "EXIST-121": "electrical",  # 消防报警系统双电源（GB50116-7.1.1）
     "EXIST-122": "electrical",  # 消防报警系统布线保护（GB50116-7.2.1）
     "EXIST-123": "electrical",  # 消防报警系统防雷接地（GB50116-7.3.1）
+    # ── HVAC EXIST 规则（Phase 27：需 MEP 设计数据，2D 无载体）──
+    "EXIST-015": "mep_data",  # 排烟设备（GB50016-8.5.3）
+    "EXIST-016": "mep_data",  # 避难层消防设施（GB50016-5.5.23）
     # ── 设备流体参数规则（2026-11-16 机电图评估补齐）──
     # DIM-038 稳压泵流量 ≥1.0L/s：需流量参数，2D 无载体
     # DIM-041 消防水泵流量 ≥20L/s：需流量参数，2D 无载体

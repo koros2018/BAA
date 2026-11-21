@@ -26,6 +26,9 @@ LAYER_RULES_P70_TAIL = {
     "SMOKE_PROOF_STAIR": "smoke_proof_stair",  # 防烟楼梯
     "防烟楼梯": "smoke_proof_stair",
     "SMOKE_SENSOR": "smoke_sensor",  # 烟感传感器
+    "SMOKE_EXHAUST": "smoke_exhaust",  # 排烟设备（Phase 27）
+    "EXHAUST_FAN": "fan",             # 排烟风机（Phase 27）
+    "FAN": "fan",                     # 风机缩写（Phase 27）
     "STAIR_HANDRAIL": "stair_handrail",  # 楼梯扶手
     "楼梯扶手": "stair_handrail",
     "START_BUTTON": "start_button",  # 启动按钮

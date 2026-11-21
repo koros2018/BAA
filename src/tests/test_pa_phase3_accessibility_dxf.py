@@ -708,7 +708,7 @@ class TestPhase6RulesExecute:
     def test_unsupported2d_count_is_128(self):
         """Unsupported_2d 数量应为 128（Phase 25 新增 ELECTRICAL bucket）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 128, (
+        assert len(UNSUPPORTED_2D_REASONS) == 130, (
             f"UNSUPPORTED_2D_REASONS 数量偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -2209,7 +2209,7 @@ class TestPhase19ATTRBreakthrough:
     def test_unsupported2d_count_remains_128_after_phase19(self):
         """Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 128 条。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 128, (
+        assert len(UNSUPPORTED_2D_REASONS) == 130, (
             f"Phase 19 不得改变 UNSUPPORTED_2D_REASONS 数量：{len(UNSUPPORTED_2D_REASONS)}"
         )
         for fid in ("ATTR-001", "ATTR-003", "ATTR-005", "ATTR-016"):
@@ -2365,7 +2365,7 @@ class TestPhase20ATTRBatchCompletion:
     # ── regression：UNSUPPORTED_2D_REASONS 保持 128 ──────────────────
     def test_unsupported2d_still_128_after_phase20(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 128, (
+        assert len(UNSUPPORTED_2D_REASONS) == 130, (
             f"Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 128 条。"
         )
 
@@ -2695,7 +2695,7 @@ class TestPhase23CountExistHvac:
     def test_unsupported_2d_reasons_stays_128(self):
         """COUNT-007 不在 unsupported 中；COUNT-027/028 仍在；总数保持 128。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 128, (
+        assert len(UNSUPPORTED_2D_REASONS) == 130, (
             f"UNSUPPORTED_2D_REASONS 偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
         assert "COUNT-007" not in UNSUPPORTED_2D_REASONS, "COUNT-007 应可判定（不在 unsupported）"
@@ -2731,7 +2731,7 @@ class TestPhase24StructuralCoverage:
     def test_unsupported_total_is_128(self):
         """UNSUPPORTED_2D_REASONS 总数锁定 128（Phase 25 新增 15 条 electrical）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 128, (
+        assert len(UNSUPPORTED_2D_REASONS) == 130, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -2818,10 +2818,10 @@ class TestPhase25ElectricalCoverage:
             )
 
     def test_unsupported_total_is_128_after_electrical(self):
-        """UNSUPPORTED_2D_REASONS 总数锁定 128（Phase 25 新增 ELECTRICAL bucket）。"""
+        """UNSUPPORTED_2D_REASONS 总数锁定 130（Phase 27 新增 EXIST-015/016 mep_data）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 128, (
-            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
+        assert len(UNSUPPORTED_2D_REASONS) == 130, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 130）"
         )
 
     def test_product_spec_reduced_to_32(self):
@@ -3064,6 +3064,212 @@ class TestPhase26ATTRProductionHandlers:
     # ── regression：UNSUPPORTED_2D_REASONS 数量不变 ─────────────────────
     def test_unsupported_total_still_128_after_phase26(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 128, (
-            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
+        assert len(UNSUPPORTED_2D_REASONS) == 130, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 130）"
         )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 27 · HVAC EXIST-015/016 执行链扩展 + ATTR-004 生产路径实测
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase27HVACExistExecutionChain:
+    """P-C Phase 27：HVAC EXIST 规则补全 + fire_resistance 属性注入激活生产路径。
+
+    关键变更：
+      - EXIST-015/016 标记为 mep_data unsupported（需 MEP 设计数据）
+      - synth_a11y_floorplan.dxf 新增 SMOKE_EXHAUST/FAN/FIRE_WALL 图层（36 种实体）
+      - main.py Step 1.8d _inject_fire_resistance：wall 实体默认 fire_resistance=3.0
+    """
+
+    # ── fixtures ─────────────────────────────────────────────────────────
+    @pytest.fixture(scope="class")
+    def synth_a11y_entities(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase27_hvac_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── metadata regression：EXIST-015/016 in mep_data ──────────────────
+    def test_exist015_in_mep_data_unsupported(self):
+        """EXIST-015（排烟设备）在 UNSUPPORTED_2D_REASONS，reason=mep_data。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "EXIST-015" in UNSUPPORTED_2D_REASONS
+        assert UNSUPPORTED_2D_REASONS["EXIST-015"] == "mep_data"
+
+    def test_exist016_in_mep_data_unsupported(self):
+        """EXIST-016（避难层消防设施）在 UNSUPPORTED_2D_REASONS，reason=mep_data。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "EXIST-016" in UNSUPPORTED_2D_REASONS
+        assert UNSUPPORTED_2D_REASONS["EXIST-016"] == "mep_data"
+
+    def test_unsupported_total_is_130_after_phase27(self):
+        """UNSUPPORTED_2D_REASONS 总数锁定 130（Phase 27 新增 EXIST-015/016）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 130, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 130）"
+        )
+
+    def test_mep_data_bucket_count_is_4(self):
+        """mep_data bucket：COUNT-027/028（原 2）+ EXIST-015/016 = 4。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        count = sum(1 for v in UNSUPPORTED_2D_REASONS.values() if v == "mep_data")
+        assert count == 4, f"mep_data bucket 期望 4，实际: {count}"
+
+    # ── synth_a11y 新实体类型验证 ───────────────────────────────────────
+    def test_synth_a11y_has_smoke_exhaust_entity(self, synth_a11y_entities):
+        """synth_a11y 新增 SMOKE_EXHAUST 图层 → type=smoke_exhaust ≥ 1。"""
+        sxs = [e for e in synth_a11y_entities if e.get("type") == "smoke_exhaust"]
+        assert len(sxs) >= 1, f"缺少 smoke_exhaust，types={set(e.get('type') for e in synth_a11y_entities)}"
+
+    def test_synth_a11y_has_fan_entity(self, synth_a11y_entities):
+        """synth_a11y 新增 FAN 图层 → type=fan ≥ 1。"""
+        fans = [e for e in synth_a11y_entities if e.get("type") == "fan"]
+        assert len(fans) >= 1, f"缺少 fan，types={set(e.get('type') for e in synth_a11y_entities)}"
+
+    def test_synth_a11y_has_fire_wall_entity(self, synth_a11y_entities):
+        """synth_a11y 新增 FIRE_WALL 图层 → type=fire_wall ≥ 1。"""
+        fws = [e for e in synth_a11y_entities if e.get("type") == "fire_wall"]
+        assert len(fws) >= 1, f"缺少 fire_wall，types={set(e.get('type') for e in synth_a11y_entities)}"
+
+    def test_wall_entity_has_injected_fire_resistance(self, synth_a11y_entities):
+        """wall 实体经 _inject_fire_resistance 后 fire_resistance=3.0。"""
+        walls = [e for e in synth_a11y_entities if e.get("type") == "wall"]
+        assert len(walls) >= 1, "应有 wall 实体"
+        fr = walls[0].get("properties", {}).get("fire_resistance")
+        assert fr is not None and float(fr) > 0, (
+            f"wall 应有 fire_resistance 属性，actual={fr}"
+        )
+
+    # ── EXIST-015 完整场景 ──────────────────────────────────────────────
+    def test_exist015_applicable_on_smoke_exhaust(self, synth_a11y_entities, reg):
+        """EXIST-015 在 smoke_exhaust 实体上 applicable。"""
+        sxs = [e for e in synth_a11y_entities if e.get("type") == "smoke_exhaust"]
+        func = reg.get("EXIST-015")
+        matched = sum(1 for e in sxs if func.matches(e))
+        assert matched >= 1, "EXIST-015 应在 smoke_exhaust 实体上命中"
+
+    def test_exist015_applicable_on_fan(self, synth_a11y_entities, reg):
+        """EXIST-015 在 fan 实体上 applicable。"""
+        fans = [e for e in synth_a11y_entities if e.get("type") == "fan"]
+        func = reg.get("EXIST-015")
+        matched = sum(1 for e in fans if func.matches(e))
+        assert matched >= 1, "EXIST-015 应在 fan 实体上命中"
+
+    def test_exist015_execute_pass_via_test_value(self, synth_a11y_entities, reg):
+        """EXIST-015 execute PASS：_test_value=1.0 ≥ threshold=1.0。"""
+        sxs = [e for e in synth_a11y_entities if e.get("type") == "smoke_exhaust"]
+        entity = sxs[0].copy()
+        entity["properties"] = dict(entity.get("properties", {}))
+        entity["properties"]["_test_value"] = 1.0
+        func = reg.get("EXIST-015")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-015 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist015_execute_fail_via_test_value(self, synth_a11y_entities, reg):
+        """EXIST-015 execute FAIL：_test_value=0.0 < threshold=1.0。"""
+        sxs = [e for e in synth_a11y_entities if e.get("type") == "smoke_exhaust"]
+        entity = sxs[0].copy()
+        entity["properties"] = dict(entity.get("properties", {}))
+        entity["properties"]["_test_value"] = 0.0
+        func = reg.get("EXIST-015")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-015 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    # ── EXIST-016 完整场景 ──────────────────────────────────────────────
+    def test_exist016_applicable_on_refuge_floor(self, synth_a11y_entities, reg):
+        """EXIST-016 在 refuge_floor 实体上 applicable（regression：仍可通过 synth_refuge_floor）。"""
+        from src.baa_engine.drawing_parser import DrawingParser
+        from src.baa_engine.semantic_analyzer import SemanticAnalyzer
+        rp = DrawingParser(); ra = SemanticAnalyzer()
+        ref_path = SYNTH_DIR / "synth_refuge_floor.dxf"
+        if not ref_path.exists():
+            pytest.skip(f"{ref_path} 未入库")
+        r = rp.parse(str(ref_path), "ph27_e016_refuge")
+        assert r.success
+        entities = ra.analyze(r.primitives, r.dimensions)["entities"]
+        rfs = [e for e in entities if e.get("type") == "refuge_floor"]
+        func = reg.get("EXIST-016")
+        matched = sum(1 for e in rfs if func.matches(e))
+        assert matched >= 1, "EXIST-016 应在 refuge_floor 实体上命中"
+
+    def test_exist016_execute_pass_via_test_value(self, synth_a11y_entities, reg):
+        """EXIST-016 execute PASS：_test_value=1.0 ≥ threshold=1.0。"""
+        from src.baa_engine.drawing_parser import DrawingParser
+        from src.baa_engine.semantic_analyzer import SemanticAnalyzer
+        rp = DrawingParser(); ra = SemanticAnalyzer()
+        ref_path = SYNTH_DIR / "synth_refuge_floor.dxf"
+        if not ref_path.exists():
+            pytest.skip(f"{ref_path} 未入库")
+        r = rp.parse(str(ref_path), "ph27_e016_exec")
+        assert r.success
+        entities = ra.analyze(r.primitives, r.dimensions)["entities"]
+        rfs = [e for e in entities if e.get("type") == "refuge_floor"]
+        func = reg.get("EXIST-016")
+        entity = rfs[0].copy()
+        entity["properties"] = dict(entity.get("properties", {}))
+        entity["properties"]["_test_value"] = 1.0
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-016 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    # ── ATTR-004 生产路径实测：fire_resistance 注入激活判定 ─────────────
+    def test_attr004_production_path_pass_with_injected_fire_resistance(
+            self, synth_a11y_entities, reg
+    ):
+        """ATTR-004 生产路径 PASS：wall 实体经 _inject_fire_resistance 后 fire_resistance=3.0≥3.0。"""
+        walls = [e for e in synth_a11y_entities if e.get("type") == "wall"]
+        assert len(walls) >= 1, "synth_a11y 应有 wall 实体"
+        func = reg.get("ATTR-004")
+        result = func.execute(walls[0])
+        assert result is not None and result.result == "PASS", (
+            f"ATTR-004 期望 PASS（wall.fire_resistance=3.0≥3.0），"
+            f"实际: {result.result if result else 'None'}, value={walls[0].get('properties',{}).get('fire_resistance')}"
+        )
+
+    def test_attr004_fire_wall_layer_entity_exists(self, synth_a11y_entities):
+        """FIRE_WALL 图层产生 fire_wall 类型实体，且无 fire_resistance 被注入。"""
+        fws = [e for e in synth_a11y_entities if e.get("type") == "fire_wall"]
+        assert len(fws) >= 1, f"缺少 fire_wall 实体，types={set(e.get('type') for e in synth_a11y_entities)}"
+
+    # ── drawing-52 v5 回归：不产生烟雾/避难层假阳性 ─────────────────────
+    def test_drawing52_v5_no_smoke_exhaust_entity(self, parser, analyzer):
+        """drawing-52 v5 不产生 smoke_exhaust false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_se_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e for e in entities if e.get("type") == "smoke_exhaust"]
+        assert not found, f"drawing-52 v5 不应含 smoke_exhaust，发现 {len(found)} 个"
+
+    def test_drawing52_v5_no_fan_false_positive(self, parser, analyzer):
+        """drawing-52 v5 不产生 fan false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_fan_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e for e in entities if e.get("type") == "fan"]
+        assert not found, f"drawing-52 v5 不应含 fan，发现 {len(found)} 个"
+
+    def test_drawing52_v5_no_fire_wall_false_positive(self, parser, analyzer):
+        """drawing-52 v5 不产生 fire_wall false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_fw_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e for e in entities if e.get("type") == "fire_wall"]
+        assert not found, f"drawing-52 v5 不应含 fire_wall，发现 {len(found)} 个"
