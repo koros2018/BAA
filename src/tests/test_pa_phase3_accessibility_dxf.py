@@ -1163,3 +1163,87 @@ class TestPhase11EntityAndRuleCoverage:
         entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
         found = [e["type"] for e in entities if e.get("type") == "obstacle"]
         assert not found, f"drawing-52 v5 不应含 obstacle false positive，发现: {found}"
+
+
+class TestPhase12ExecuteChain:
+    """P-C Phase 12：无障碍规则 execute 链补全（AREA-008）+ 剩余 unsupported 元数据锁定。
+
+    Phase 6/8/9/10 已覆盖 ACCESS-001/003/005/019/DIM-048/050/EXIST-035/036；
+    AREA-008（卧室面积≥9㎡）此前仅有 applicable 测试，未做 execute-chain 验收。
+
+    新增内容：
+      - AREA-008 execute PASS：accessible_room area_m2≈900m² ≥ 9m²（真实解析实体）
+      - AREA-008 execute FAIL：小房间 _test_value=5.0 < 9m²（模拟验证）
+      - DIST-002 regression：验证专用 guard（building 有 length 无 distance → None）
+      - ACCESS-019 regression：锁定 semantic_unmapped 状态
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase12_execute_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    def test_area008_execute_pass_on_accessible_room(self, parsed):
+        """AREA-008（卧室面积≥9㎡）在 accessible_room 上 PASS（area_m2≈900m² ≥ 9m²）。"""
+        rooms = [e for e in parsed if e.get("type") == "accessible_room"]
+        assert len(rooms) >= 1, f"缺少 accessible_room，当前 types={set(e.get('type') for e in parsed)}"
+        room = rooms[0]
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("AREA-008")
+        result = func.execute(room)
+        assert result is not None and result.result == "PASS", (
+            f"AREA-008 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_area008_execute_fail_on_small_room(self):
+        """AREA-008 在小房间（5㎡ < 9㎡）时 FAIL（模拟不足面积的卧室）。"""
+        small_room = {
+            "id": "sim_small_room_001",
+            "type": "accessible_room",
+            "properties": {"_test_value": 5.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("AREA-008")
+        result = func.execute(small_room)
+        assert result is not None and result.result == "FAIL", (
+            f"AREA-008 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_dist002_unsupported_site_or_path(self):
+        """DIST-002（防火间距）由专用 _extract_value guard 屏蔽（缺 distance 属性时返回 None）。
+
+        注意：DIST-002 不通过 UNSUPPORTED_2D_REASONS 管理——其逻辑在
+        atomic_functions.py:1304 独立实现，防止因 building.length 误作间距产生误报。
+        本测试验证该专用 guard 仍生效（regression）。
+        """
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        func = reg.get("DIST-002")
+        assert func is not None, "DIST-002 应存在于注册表"
+        # 模拟无 distance 属性的 building 实体：_extract_value 应返回 None
+        no_data_building = {
+            "id": "sim_building_no_dist",
+            "type": "building",
+            "properties": {"length": 11800},  # 有 length（mm），但无 distance（间距数据）
+            "bbox": {},
+        }
+        result = func._extract_value(no_data_building)
+        assert result is None, (
+            f"DIST-002 在无 distance 数据时应返回 None（防误报），实际: {result}"
+        )
+
+    def test_access019_semantic_unmapped_regression(self):
+        """ACCESS-019（扶手高度≥0.85m）应锁定 semantic_unmapped（regression，防误解除不支持）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "ACCESS-019" in UNSUPPORTED_2D_REASONS, "ACCESS-019 应被标记为 unsupported"
+        assert UNSUPPORTED_2D_REASONS["ACCESS-019"] == "semantic_unmapped", (
+            f"ACCESS-019 reason 应为 semantic_unmapped，实际: {UNSUPPORTED_2D_REASONS['ACCESS-019']}"
+        )
