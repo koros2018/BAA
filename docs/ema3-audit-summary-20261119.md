@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-21 ｜ HEAD `43feb47`（P-C Phase 25 ELECTRICAL 专业领域规则全覆盖）
+> 生成时间：2026-11-21 ｜ HEAD `f7c2e8b`（P-C Phase 26 ATTR 12 条生产路径补全）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3592 passed / 29 skipped** |
+| pytest | 3195 passed | **3630 passed / 29 skipped** |
 
 ---
 
@@ -60,7 +60,7 @@
 
 ---
 
-## 三、最终审计基线（HEAD `43feb47`）
+## 三、最终审计基线（HEAD `f7c2e8b`）
 
 ### 3.1 样本构成
 
@@ -521,9 +521,18 @@
 - **验收**：全量 pytest **3592 passed / 29 skipped**，零回归。
 - **工作量**：0.1 人日
 
+### P-C · Phase 26：ATTR 剩余 12 条规则生产路径处理器（✅ 已完成）
+- **背景**：Phase 20 已通过 _test_value 注入完成 PASS/FAIL 逻辑测试，但 12 条 ATTR 规则在 `_extract_value` 中仍无生产路径处理器，导致真实图纸上无法执行判定。
+- **变更内容**：[atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1431-L1461) 新增 `_ATTR_KEY_MAP` 字典（12 条 rule_id → property key 映射），通用 ATTR 提取路径读取类型专属属性键（fire_rating、material_grade、anti_skid、voltage_v 等），缺失则返回 None（非假阳性）。
+- **测试**：新增 `TestPhase26ATTRProductionHandlers`（38 条）：12 条规则 × (PASS + FAIL + MISSING_none + TYPE_MISMATCH_none) = 36 条 + UNSUPPORTED_2D_REASONS 总数回归锁 2 条。
+- **效果**：12 条 ATTR 规则补齐完整 execute-chain；当合成图纸实体携带对应属性时（如 fire_wall.fire_resistance），可产出真实判定结果。
+- **验收**：全量 pytest **3630 passed / 29 skipped**，零回归。
+- **工作量**：0.1 人日
+
 ---
 
 ```
+f7c2e8b test(PC-phase26): ATTR 剩余 12 条规则生产路径补全——_ATTR_KEY_MAP 12条rule→key映射；TestPhase26 38条PASS/FAIL/MISSING全覆盖；UNSUPPORTED_2D_REASONS保持128；全量3630 passed
 43feb47 test(PC-phase25): ELECTRICAL 专业领域规则全覆盖——FuncCategory.ELECTRICAL 枚举+atomic/electrical.py 16条规则；UNSUPPORTED_2D_REASONS 113→128，electrical bucket=16；全量3592 passed
 2ca5003 test(PC-phase24): STRUCTURAL 规则全覆盖补全——STR-001~016 全部标记为 structural；UNSUPPORTED_2D_REASONS 108→113；全量3585 passed
 9365319 test(PC-phase23): COUNT-007 execute-chain 补齐（通用COUNT兜底handler）+ EXIST-016/017 HVAC扩展；synth_detector/fire_water/refuge_floor/fire_elevator 16条测试，drawing-52 v5无新假阳性；全量3582 passed
@@ -555,4 +564,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `43feb47`（P-C Phase 25 ELECTRICAL 专业领域规则全覆盖）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `f7c2e8b`（P-C Phase 26 ATTR 12 条生产路径补全）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
