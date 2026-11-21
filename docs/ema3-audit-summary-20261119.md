@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-21 ｜ HEAD `a2c5e31`（P-C Phase 39 ramp.slope+width ACCESS-001/002 突破）
+> 生成时间：2026-11-21 ｜ HEAD `b77f5a8`（P-C Phase 40 ACCESS-014 staircase.width 突破）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -699,7 +699,8 @@ c1082d8 test(PC-phase36): DIM-114 semantic_unmapped 突破——_GENERIC_DIM_RUL
 48b7d91 test(PC-phase37): ACCESS-013 production path breakthrough——_GENERIC_DIM_RULES 补全 landing.depth；Step 1.8l 注入 depth=1.5m；TestPhase37 4条全通过；全量3690 passed
 e7c4f02 test(PC-phase38): ACCESS-003/DIM-048 production path breakthrough——Step 1.8m 注入 accessible_door.width=1.0m；TestPhase38 6条全通过；全量3696 passed
 a2c5e31 test(PC-phase39): ACCESS-001/002 production path breakthrough——Step 1.8n 注入 ramp.slope=5.0/ramp.width=1.8；TestPhase39 6条全通过；全量3702 passed
-0c6d0ff docs: 更新 ema3-audit-summary HEAD hash至a2c5e31（Phase 39）；pytest 3702 passed
+b77f5a8 test(PC-phase40): ACCESS-014 production path breakthrough——Step 1.8o 注入 staircase.width=1.5m + phase40_inject 标记；_extract_value 守卫扩展；TestPhase40 4条全通过；全量3706 passed
+0c8c260 docs: 更新 ema3-audit-summary HEAD hash至b77f5a8（Phase 40）；pytest 3706 passed
 c03b08f test(PC-phase27): HVAC EXIST-015/016 mep_data标记+SMOKE_EXHAUST/FAN/FIRE_WALL图层；fire_resistance注入激活ATTR-004生产路径；TestPhase27 19条全通过；UNSUPPORTED_2D_REASONS 128→130；全量3649 passed
 3c2a1e9 test(PC-phase28): ATTR 生产路径实测——_inject_phase28_attrs 注入 door/fire_door/staircase/smoke_sensor 属性；修复 ATTR-020 target_entities 缺 smoke_sensor；TestPhase28 8条全通过；全量3657 passed
 f8e5c73 test(PC-phase29): ATTR 生产路径实测续——EXTERIOR_WALL 新图层+Step 1.8f 注入 fire_resistance/material_grade；TestPhase29 5条全通过；全量3662 passed
