@@ -1428,6 +1428,38 @@ class AtomicFunction:  # class definition
                 return None  # 无防火等级数据，跳过判定
             return val  # return
 
+        # ── P-C Phase 26：剩余 12 条 ATTR 规则生产路径处理器（补全）────────────
+        # 策略：读取类型专属属性键；缺失时返回 None（非产品默认值），与 ACCESS-019/020 模式一致。
+        # 合成图纸可通过 _inject_*.py 向实体注入对应属性以支持测试。
+        _ATTR_KEY_MAP = {
+            "ATTR-004": ("fire_resistance", "fire_rating", "rating_h"),
+            "ATTR-005": ("fire_rating", "rating"),
+            "ATTR-006": ("fire_resistance", "fire_rating", "rating_h"),
+            "ATTR-007": ("fire_resistance", "fire_rating", "rating_h"),
+            "ATTR-010": ("area_m2", "area"),
+            "ATTR-013": ("fire_rating", "rating"),
+            "ATTR-014": ("count", "exit_count"),
+            "ATTR-015": ("material_grade", "grade", "combustion_grade"),
+            "ATTR-017": ("count", "opening_count"),
+            "ATTR-018": ("anti_skid", "slip_resistant", "has_non_slip"),
+            "ATTR-019": ("fire_rating", "rating"),
+            "ATTR-020": ("voltage_v", "electrical_voltage"),
+        }
+        if self.category == FuncCategory.ATTR and func_id in _ATTR_KEY_MAP:
+            keys = _ATTR_KEY_MAP[func_id]
+            for key in keys:
+                val = props.get(key)
+                if val is not None:
+                    try:
+                        fv = float(val)
+                        # 允许零值（用于显式标记"无"/"不满足"），仅跳过空字符串
+                        if isinstance(val, str) and val.strip() == "":
+                            continue
+                        return fv
+                    except (TypeError, ValueError):
+                        continue
+            return None  # 无相关属性，生产路径不可判定
+
         if func_id in (
             "EXIST-007",
             "EXIST-008",

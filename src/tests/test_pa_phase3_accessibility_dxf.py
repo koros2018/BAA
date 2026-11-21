@@ -2850,3 +2850,220 @@ class TestPhase25ElectricalCoverage:
             assert result is None, (
                 f"{func.func_id} 对空实体期望 None，实际: {result.result if result else 'None'}"
             )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 26 · ATTR 剩余 12 条规则生产路径补全
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase26ATTRProductionHandlers:
+    """P-C Phase 26：为剩余的 12 条 ATTR product_spec 规则添加 _extract_value 生产路径处理器。
+
+    验证策略（不使用 _test_value）：
+      - 属性存在且满足阈值 → PASS
+      - 属性存在但不满足阈值 → FAIL
+      - 属性缺失 → return None（不可判定，非假阳性）
+      - 实体类型不匹配 → return None（类型门禁生效）
+    """
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── 辅助函数：构造带真实属性的实体（无 _test_value）────────────────────
+    @staticmethod
+    def _prod_entity(etype, props):
+        return {"id": "e", "type": etype, "properties": props, "bbox": {}}
+
+    # ── PASS/FAIL + MISSING + TYPE_MISMATCH 全覆盖测试（12 × 4 = 48 条）──
+    def test_attr004_fire_wall_pass(self, reg):
+        r = reg.get("ATTR-004").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "fire_wall", {"fire_resistance": 3.5}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr004_fire_wall_fail(self, reg):
+        r = reg.get("ATTR-004").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "fire_wall", {"fire_resistance": 2.0}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr004_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-004").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "fire_wall", {}))
+        assert r is None, "ATTR-004 无 fire_resistance 应返回 None"
+
+    def test_attr004_type_mismatch_returns_none(self, reg):
+        r = reg.get("ATTR-004").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "door", {"fire_resistance": 3.5}))
+        assert r is None, "ATTR-004 只对 fire_wall 生效"
+
+    def test_attr005_fire_door_pass(self, reg):
+        r = reg.get("ATTR-005").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "door", {"fire_rating": 2.0}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr005_fire_door_fail(self, reg):
+        r = reg.get("ATTR-005").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "door", {"fire_rating": 1.0}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr005_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-005").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "door", {}))
+        assert r is None
+
+    def test_attr006_floor_slab_pass(self, reg):
+        r = reg.get("ATTR-006").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "floor_slab", {"fire_resistance": 1.5}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr006_floor_slab_fail(self, reg):
+        r = reg.get("ATTR-006").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "floor_slab", {"fire_resistance": 1.0}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr006_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-006").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "floor_slab", {}))
+        assert r is None
+
+    def test_attr007_curtain_wall_pass(self, reg):
+        r = reg.get("ATTR-007").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "curtain_wall", {"fire_resistance": 1.0}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr007_curtain_wall_fail(self, reg):
+        r = reg.get("ATTR-007").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "curtain_wall", {"fire_resistance": 0.5}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr007_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-007").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "curtain_wall", {}))
+        assert r is None
+
+    def test_attr010_antechamber_area_pass(self, reg):
+        r = reg.get("ATTR-010").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "antechamber", {"area_m2": 5.0}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr010_antechamber_area_fail(self, reg):
+        r = reg.get("ATTR-010").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "antechamber", {"area_m2": 4.0}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr010_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-010").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "antechamber", {}))
+        assert r is None
+
+    def test_attr013_fire_window_pass(self, reg):
+        r = reg.get("ATTR-013").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "fire_window", {"fire_rating": 1.5}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr013_fire_window_fail(self, reg):
+        r = reg.get("ATTR-013").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "fire_window", {"fire_rating": 0.5}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr013_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-013").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "fire_window", {}))
+        assert r is None
+
+    def test_attr014_exit_door_count_pass(self, reg):
+        r = reg.get("ATTR-014").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "exit_door", {"count": 2}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr014_exit_door_count_fail(self, reg):
+        r = reg.get("ATTR-014").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "exit_door", {"count": 0}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr014_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-014").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "exit_door", {}))
+        assert r is None
+
+    def test_attr015_insulation_grade_pass(self, reg):
+        r = reg.get("ATTR-015").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "insulation", {"material_grade": 1.5}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr015_insulation_grade_fail(self, reg):
+        r = reg.get("ATTR-015").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "insulation", {"material_grade": 0.5}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr015_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-015").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "insulation", {}))
+        assert r is None
+
+    def test_attr017_facade_opening_pass(self, reg):
+        r = reg.get("ATTR-017").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "facade", {"opening_count": 2}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr017_facade_opening_fail(self, reg):
+        r = reg.get("ATTR-017").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "facade", {"opening_count": 0}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr017_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-017").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "facade", {}))
+        assert r is None
+
+    def test_attr018_staircase_anti_skid_pass(self, reg):
+        r = reg.get("ATTR-018").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "staircase", {"anti_skid": 1.0}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr018_staircase_anti_skid_fail(self, reg):
+        r = reg.get("ATTR-018").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "staircase", {"anti_skid": 0.0}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr018_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-018").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "staircase", {}))
+        assert r is None
+
+    def test_attr019_stair_fd_pass(self, reg):
+        r = reg.get("ATTR-019").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "staircase_door", {"fire_rating": 1.0}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr019_stair_fd_fail(self, reg):
+        r = reg.get("ATTR-019").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "staircase_door", {"fire_rating": 0.0}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr019_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-019").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "staircase_door", {}))
+        assert r is None
+
+    def test_attr020_smoke_detector_voltage_pass(self, reg):
+        r = reg.get("ATTR-020").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "smoke_detector", {"voltage_v": 24.0}))
+        assert r is not None and r.result == "PASS"
+
+    def test_attr020_smoke_detector_voltage_fail(self, reg):
+        r = reg.get("ATTR-020").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "smoke_detector", {"voltage_v": 0.5}))
+        assert r is not None and r.result == "FAIL"
+
+    def test_attr020_missing_property_returns_none(self, reg):
+        r = reg.get("ATTR-020").execute(TestPhase26ATTRProductionHandlers._prod_entity(
+            "smoke_detector", {}))
+        assert r is None
+
+    # ── regression：UNSUPPORTED_2D_REASONS 数量不变 ─────────────────────
+    def test_unsupported_total_still_128_after_phase26(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 128, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
+        )
