@@ -104,12 +104,22 @@ UNSUPPORTED_2D_REASONS = {
     "DIST-018": "site_or_path",  # 多功能厅与泵房 6m
     "DIST-019": "site_or_path",  # 建筑与储水池 25m
     "DIST-020": "site_or_path",  # 车位与出口 45m
-    "STR-001": "structural",
-    "STR-002": "structural",
-    "STR-003": "structural",
+    "STR-001": "structural",  # 居住楼面活荷载（需结构荷载计算值）
+    "STR-002": "structural",  # 办公楼面活荷载（需结构荷载计算值）
+    "STR-003": "structural",  # 商业楼面活荷载（需结构荷载计算值）
+    "STR-004": "structural",  # 屋面活荷载（需设计图纸活荷载标注）
+    "STR-005": "structural",  # 梁最小配筋率（配筋率是结构计算值，2D 无载体）
     "STR-006": "structural",  # 柱配筋率
     "STR-007": "structural",  # 柱轴压比
+    "STR-008": "structural",  # 基础埋深（需剖面/地质信息）
+    "STR-009": "structural",  # 桩基础数量（需结构计算）
+    "STR-010": "structural",  # 剪力墙洞口面积比（需洞口面积/墙面积结构计算，2D 无载体）
+    "STR-011": "structural",  # 墙肢最小厚度（需墙肢厚度结构参数，2D 无载体）
+    "STR-012": "structural",  # 抗震设防烈度（需结构设计参数，2D 无载体）
+    "STR-013": "structural",  # 抗震等级存在（需结构设计标注，2D 无载体）
     "STR-014": "structural",  # 混凝土强度
+    "STR-015": "structural",  # 现浇楼板最小厚度（需楼板厚度结构参数，2D 无载体）
+    "STR-016": "structural",  # 梁截面最小高度（需跨度/截面尺寸结构参数）
     "AREA-020": "non_geometric",  # 避难区 5 人/m²（需人数）
     # ── 12 条语义缺口（需改判据语义，非补属性可解）──
     "AREA-004": "semantic_gap",
@@ -157,17 +167,7 @@ UNSUPPORTED_2D_REASONS = {
     "ATTR-008": "product_spec",
     "ATTR-009": "product_spec",
     "ATTR-012": "product_spec",
-    # ── 结构参数规则（2026-11-16 标记准确性补齐）──
-    # STR-010 剪力墙洞口面积比：需洞口面积/墙面积结构计算，2D 无载体
-    # STR-011 墙肢最小厚度：需墙肢厚度结构参数，2D 无载体
-    # STR-012 抗震设防烈度：需结构设计参数，2D 无载体
-    # STR-013 抗震等级存在：需结构设计标注，2D 无载体
-    # STR-015 现浇楼板最小厚度：需楼板厚度结构参数，2D 无载体
-    "STR-010": "structural",
-    "STR-011": "structural",
-    "STR-012": "structural",
-    "STR-013": "structural",
-    "STR-015": "structural",
+    # ── 结构参数规则（Phase 24：STR-001~016 全标记为 structural）──
     # ── 设备流体参数规则（2026-11-16 机电图评估补齐）──
     # DIM-038 稳压泵流量 ≥1.0L/s：需流量参数，2D 无载体
     # DIM-041 消防水泵流量 ≥20L/s：需流量参数，2D 无载体

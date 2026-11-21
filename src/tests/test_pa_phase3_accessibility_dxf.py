@@ -705,11 +705,11 @@ class TestPhase6RulesExecute:
         semantic = analyzer.analyze(result.primitives, result.dimensions)
         return semantic["entities"]
 
-    def test_unsupported2d_count_is_108(self):
-        """Unsupported_2d 数量应为 108（Phase 14 移除 ACCESS-019/020 后从 110→108）。"""
+    def test_unsupported2d_count_is_113(self):
+        """Unsupported_2d 数量应为 113（Phase 24 补齐 STR-004/005/008/009/016）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 108, (
-            f"UNSUPPORTED_2D_REASONS 数量偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 108）"
+        assert len(UNSUPPORTED_2D_REASONS) == 113, (
+            f"UNSUPPORTED_2D_REASONS 数量偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 113）"
         )
 
     def test_access001_pass_on_ramp(self, parsed):
@@ -2206,10 +2206,10 @@ class TestPhase19ATTRBreakthrough:
         )
 
     # ── regression assertions ──────────────────────────────────────────
-    def test_unsupported2d_count_remains_108_after_phase19(self):
-        """Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 108 条。"""
+    def test_unsupported2d_count_remains_113_after_phase19(self):
+        """Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 113 条。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 108, (
+        assert len(UNSUPPORTED_2D_REASONS) == 113, (
             f"Phase 19 不得改变 UNSUPPORTED_2D_REASONS 数量：{len(UNSUPPORTED_2D_REASONS)}"
         )
         for fid in ("ATTR-001", "ATTR-003", "ATTR-005", "ATTR-016"):
@@ -2362,10 +2362,10 @@ class TestPhase20ATTRBatchCompletion:
         r = self._exec("ATTR-020", self._entity("sd", "smoke_detector", 0.0))
         assert r.result == "FAIL"
 
-    # ── regression：UNSUPPORTED_2D_REASONS 保持 108 ──────────────────
-    def test_unsupported2d_still_108_after_phase20(self):
+    # ── regression：UNSUPPORTED_2D_REASONS 保持 113 ──────────────────
+    def test_unsupported2d_still_113_after_phase20(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 108
+        assert len(UNSUPPORTED_2D_REASONS) == 113
 
 
 class TestPhase21DimDistRegressionAssertions:
@@ -2690,10 +2690,58 @@ class TestPhase23CountExistHvac:
         assert not fes, f"drawing-52 v5 不应产生 fire_elevator false positive，发现 {len(fes)} 个"
 
     # ── UNSUPPORTED_2D_REASONS 数量回归锁 ──────────────────────────────────
-    def test_unsupported_2d_reasons_stays_108(self):
-        """COUNT-007 不在 unsupported 中；COUNT-027/028 仍在；总数保持 108。"""
+    def test_unsupported_2d_reasons_stays_113(self):
+        """COUNT-007 不在 unsupported 中；COUNT-027/028 仍在；总数保持 113。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 108, (
-            f"UNSUPPORTED_2D_REASONS 偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 108）"
+        assert len(UNSUPPORTED_2D_REASONS) == 113, (
+            f"UNSUPPORTED_2D_REASONS 偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 113）"
         )
         assert "COUNT-007" not in UNSUPPORTED_2D_REASONS, "COUNT-007 应可判定（不在 unsupported）"
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 24 · STRUCTURAL 规则全覆盖回归
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase24StructuralCoverage:
+    """P-C Phase 24：结构领域（STR-001~016）全量标记为 unsupported。
+
+    所有 STR-* 规则依赖结构计算值（活荷载、配筋率、混凝土强度等级、
+    抗震设防烈度等），2D 建筑平面图无载体，统一归入 structural bucket。
+
+    关键验证：
+      - 16 条 STR-* 全部在 UNSUPPORTED_2D_REASONS，reason = "structural"
+      - 总条目数锁定 113（regression assertion）
+      - 所有 STR-* execute() 返回 None（生产路径不可判定）
+    """
+
+    # ── 元数据回归断言 ───────────────────────────────────────────────────
+    def test_all_str_rules_in_unsupported(self):
+        """STR-001~STR-016 共 16 条全部在 UNSUPPORTED_2D_REASONS 中。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        str_ids = [f"STR-{i:03d}" for i in range(1, 17)]
+        missing = [fid for fid in str_ids if fid not in UNSUPPORTED_2D_REASONS]
+        assert not missing, f"以下 STR-* 缺失 unsupported 标记: {missing}"
+        for fid in str_ids:
+            assert UNSUPPORTED_2D_REASONS[fid] == "structural", (
+                f"{fid} reason 应为 structural，实际: {UNSUPPORTED_2D_REASONS[fid]}"
+            )
+
+    def test_unsupported_total_is_113(self):
+        """UNSUPPORTED_2D_REASONS 总数锁定 113（Phase 24 新增 5 条 structural）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 113, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 113）"
+        )
+
+    # ── execute 行为：所有 STR-* 在生产路径返回 None ────────────────────
+    def test_str_rules_execute_returns_none_for_empty_entity(self):
+        """所有 STR-* execute 对空实体返回 None（无 _extract_value handler → unsupported）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        registry = FuncRegistry()
+        for i in range(1, 17):
+            func = registry.get(f"STR-{i:03d}")
+            assert func is not None, f"STR-{i:03d} 应在注册表中"
+            result = func.execute({"id": "test", "type": "floor", "properties": {}})
+            assert result is None, (
+                f"STR-{i:03d} 对空实体期望 None（unsupported），实际: {result.result if result else 'None'}"
+            )
