@@ -16,13 +16,15 @@ from src.baa_engine.atomic_functions import FuncRegistry
 
 class TestUnsupported2dFlag:
     def test_mapping_size_and_unique(self):
-        # 113 条：C 桶 61 + 语义 12 + 依赖 2 + 路径 4（DIST-001/DIM-056/DIM-094/DIM-015）
+        # 128 条：C 桶 61 + 语义 12 + 依赖 2 + 路径 4（DIST-001/DIM-056/DIM-094/DIM-015）
         # + 净高 4（DIM-013/016/087/099）+ 产品选型 5（ATTR-001/003/008/009/012）
         # + 结构 16（STR-001~016 全部 structural，Phase 24 补齐剩余 5 条）
         # + 设备流体 17（DIM-038/041/042/043/044/045/052/053/054/055/100/116/118/119/120/123/124，2026-11-16）
+        # + 电气 16（EXIST-024/026/042/045/077/078/079/DIM-112/108/109/117/120/121/122/123/124，Phase 25；
+        #            DIM-124 原属 product_spec，迁移至 electrical，product_spec 同步减少）
         # （原 110 剔除 ACCESS-019/020：Phase 14 新增 _extract_value handler）
-        assert len(UNSUPPORTED_2D_REASONS) == 113
-        assert len(set(UNSUPPORTED_2D_REASONS)) == 113
+        assert len(UNSUPPORTED_2D_REASONS) == 128
+        assert len(set(UNSUPPORTED_2D_REASONS)) == 128
 
     def test_every_id_exists_in_registry(self):
         known = {f.func_id for f in ATOMIC_FUNCTIONS}
@@ -62,7 +64,8 @@ class TestUnsupported2dFlag:
         assert counts["illuminance"] == 9
         assert counts["thermal"] == 8
         assert counts["structural"] == 16  # STR-001~016 全标记为 structural（Phase 24 补全）
-        assert counts["product_spec"] == 33
+        assert counts["electrical"] == 16  # EXIST-024/026/042/045/077/078/079/DIM-112/108/109/117/120/124/121/122/123（Phase 25）
+        assert counts["product_spec"] == 32  # 原33，DIM-124移至electrical bucket（Phase 25）
 
     def test_flag_does_not_change_matching(self):
         """标记前后 matches() 结果一致：标记不是判据门禁。"""

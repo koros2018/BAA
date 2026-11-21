@@ -31,6 +31,7 @@ class FuncCategory(Enum):  # class definition
     LIGHT = "light"  # 照明/照度判定（P57 扩展）
     THERMAL = "thermal"  # 热工性能判定（P45 新增）
     STRUCTURAL = "structural"  # 结构荷载判定（P46 新增）
+    ELECTRICAL = "electrical"  # 电气系统设计判定（P67 新增，GB50016-10 / GB50116-6~8）
 
 
 class Severity(Enum):  # class definition

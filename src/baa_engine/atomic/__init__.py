@@ -13,6 +13,7 @@ from .fire_alarm import MODULE_FUNCS as _fire_alarm  # 火灾自动报警
 from .accessibility import MODULE_FUNCS as _accessibility  # 无障碍
 from .thermal import MODULE_FUNCS as _thermal  # 建筑热工 + 节能
 from .structural import MODULE_FUNCS as _structural  # 结构荷载
+from .electrical import MODULE_FUNCS as _electrical  # 电气系统设计（Phase 25）
 
 
 def _merge_modules(*modules):
@@ -32,6 +33,7 @@ ATOMIC_FUNCTIONS = _merge_modules(
     _accessibility,
     _thermal,
     _structural,
+    _electrical,  # Phase 25：电气专业覆盖（重新分类原有+新标记规则）
 )
 
 
@@ -42,6 +44,7 @@ ATOMIC_FUNCTIONS = _merge_modules(
 #   thermal            传热系数/保温层/遮阳/气密性（需材料热工参数）
 #   structural         荷载/配筋率/混凝土强度（需结构计算）
 #   illuminance        照度(lx)（需照明设计）
+#   electrical         消防电源/配电线路/接地防雷（需机电专业数据，2D 无载体）
 #   mep_data           探测器/消防电气设备数量（需机电专业数据）
 #   site_or_path       场地/室外设施定位、无障碍路线
 #   semantic_unmapped  2D 无图层/块约定的语义（救援窗、自然排烟口、前室形式）
@@ -168,6 +171,24 @@ UNSUPPORTED_2D_REASONS = {
     "ATTR-009": "product_spec",
     "ATTR-012": "product_spec",
     # ── 结构参数规则（Phase 24：STR-001~016 全标记为 structural）──
+    # STR-001~016 见上文 L109~L124
+    # ── 电气系统规则（Phase 25：16 条全部标记为 electrical）──
+    "EXIST-024": "electrical",  # 消防配电线路阻燃防火保护（GB50016-10.2.1）
+    "EXIST-026": "electrical",  # 消防水泵双电源（GB50974-11.0.4）
+    "EXIST-042": "electrical",  # 应急电源设置（GB50016-10.1.6）
+    "EXIST-045": "electrical",  # 配电箱防火判定（GB50016-10.2.3）
+    "EXIST-077": "electrical",  # 一类高层消防电源负荷等级（GB50016-10.1.6）
+    "EXIST-078": "electrical",  # 消防配电线路穿管保护（GB50016-10.2.1）
+    "EXIST-079": "electrical",  # 配电箱安装基材防火（GB50016-10.2.3）
+    "DIM-112": "electrical",    # 消防电源切换时间≤30s（GB50016-10.1.6）
+    "EXIST-108": "electrical",  # 消防控制室备用电源（GB50116-3.8.1）
+    "EXIST-109": "electrical",  # 消防控制室接地干线（GB50116-3.8.2）
+    "EXIST-117": "electrical",  # 非消防电源联动切断（GB50116-4.9.1）
+    "EXIST-120": "electrical",  # 消防控制室电缆保护（GB50116-6.6.1）
+    "DIM-124": "electrical",    # 消防系统接地电阻≤4Ω（GB50116-6.7.1）
+    "EXIST-121": "electrical",  # 消防报警系统双电源（GB50116-7.1.1）
+    "EXIST-122": "electrical",  # 消防报警系统布线保护（GB50116-7.2.1）
+    "EXIST-123": "electrical",  # 消防报警系统防雷接地（GB50116-7.3.1）
     # ── 设备流体参数规则（2026-11-16 机电图评估补齐）──
     # DIM-038 稳压泵流量 ≥1.0L/s：需流量参数，2D 无载体
     # DIM-041 消防水泵流量 ≥20L/s：需流量参数，2D 无载体
@@ -204,7 +225,7 @@ UNSUPPORTED_2D_REASONS = {
     "DIM-119": "product_spec",
     "DIM-120": "product_spec",
     "DIM-123": "product_spec",
-    "DIM-124": "product_spec",
+    # DIM-124 已在 electrical bucket（Phase 25）
 }
 
 # ── P2-1b: 执行门禁缺陷（不计入 unsupported_2d，留在可判定分母）──

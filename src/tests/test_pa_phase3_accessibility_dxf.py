@@ -705,11 +705,11 @@ class TestPhase6RulesExecute:
         semantic = analyzer.analyze(result.primitives, result.dimensions)
         return semantic["entities"]
 
-    def test_unsupported2d_count_is_113(self):
-        """Unsupported_2d 数量应为 113（Phase 24 补齐 STR-004/005/008/009/016）。"""
+    def test_unsupported2d_count_is_128(self):
+        """Unsupported_2d 数量应为 128（Phase 25 新增 ELECTRICAL bucket）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 113, (
-            f"UNSUPPORTED_2D_REASONS 数量偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 113）"
+        assert len(UNSUPPORTED_2D_REASONS) == 128, (
+            f"UNSUPPORTED_2D_REASONS 数量偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
     def test_access001_pass_on_ramp(self, parsed):
@@ -2206,10 +2206,10 @@ class TestPhase19ATTRBreakthrough:
         )
 
     # ── regression assertions ──────────────────────────────────────────
-    def test_unsupported2d_count_remains_113_after_phase19(self):
-        """Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 113 条。"""
+    def test_unsupported2d_count_remains_128_after_phase19(self):
+        """Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 128 条。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 113, (
+        assert len(UNSUPPORTED_2D_REASONS) == 128, (
             f"Phase 19 不得改变 UNSUPPORTED_2D_REASONS 数量：{len(UNSUPPORTED_2D_REASONS)}"
         )
         for fid in ("ATTR-001", "ATTR-003", "ATTR-005", "ATTR-016"):
@@ -2362,10 +2362,12 @@ class TestPhase20ATTRBatchCompletion:
         r = self._exec("ATTR-020", self._entity("sd", "smoke_detector", 0.0))
         assert r.result == "FAIL"
 
-    # ── regression：UNSUPPORTED_2D_REASONS 保持 113 ──────────────────
-    def test_unsupported2d_still_113_after_phase20(self):
+    # ── regression：UNSUPPORTED_2D_REASONS 保持 128 ──────────────────
+    def test_unsupported2d_still_128_after_phase20(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 113
+        assert len(UNSUPPORTED_2D_REASONS) == 128, (
+            f"Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 128 条。"
+        )
 
 
 class TestPhase21DimDistRegressionAssertions:
@@ -2690,11 +2692,11 @@ class TestPhase23CountExistHvac:
         assert not fes, f"drawing-52 v5 不应产生 fire_elevator false positive，发现 {len(fes)} 个"
 
     # ── UNSUPPORTED_2D_REASONS 数量回归锁 ──────────────────────────────────
-    def test_unsupported_2d_reasons_stays_113(self):
-        """COUNT-007 不在 unsupported 中；COUNT-027/028 仍在；总数保持 113。"""
+    def test_unsupported_2d_reasons_stays_128(self):
+        """COUNT-007 不在 unsupported 中；COUNT-027/028 仍在；总数保持 128。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 113, (
-            f"UNSUPPORTED_2D_REASONS 偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 113）"
+        assert len(UNSUPPORTED_2D_REASONS) == 128, (
+            f"UNSUPPORTED_2D_REASONS 偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
         assert "COUNT-007" not in UNSUPPORTED_2D_REASONS, "COUNT-007 应可判定（不在 unsupported）"
 
@@ -2710,7 +2712,7 @@ class TestPhase24StructuralCoverage:
 
     关键验证：
       - 16 条 STR-* 全部在 UNSUPPORTED_2D_REASONS，reason = "structural"
-      - 总条目数锁定 113（regression assertion）
+      - 总条目数锁定 128（regression assertion，Phase 25 ELECTRICAL）
       - 所有 STR-* execute() 返回 None（生产路径不可判定）
     """
 
@@ -2726,11 +2728,11 @@ class TestPhase24StructuralCoverage:
                 f"{fid} reason 应为 structural，实际: {UNSUPPORTED_2D_REASONS[fid]}"
             )
 
-    def test_unsupported_total_is_113(self):
-        """UNSUPPORTED_2D_REASONS 总数锁定 113（Phase 24 新增 5 条 structural）。"""
+    def test_unsupported_total_is_128(self):
+        """UNSUPPORTED_2D_REASONS 总数锁定 128（Phase 25 新增 15 条 electrical）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 113, (
-            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 113）"
+        assert len(UNSUPPORTED_2D_REASONS) == 128, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
     # ── execute 行为：所有 STR-* 在生产路径返回 None ────────────────────
@@ -2744,4 +2746,107 @@ class TestPhase24StructuralCoverage:
             result = func.execute({"id": "test", "type": "floor", "properties": {}})
             assert result is None, (
                 f"STR-{i:03d} 对空实体期望 None（unsupported），实际: {result.result if result else 'None'}"
+            )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 25 · ELECTRICAL 规则全覆盖回归
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase25ElectricalCoverage:
+    """P-C Phase 25：电气专业领域（16 条 ELECTRICAL 规则）全量回归。
+
+    涵盖：消防电源（EXIST-042/077/DIM-112）、配电线路保护（EXIST-024/078/120）、
+    配电箱防火（EXIST-045/079）、接地防雷（EXIST-109/123/DIM-124）、
+    备用电源（EXIST-108/121）、非消防电源切断（EXIST-117）、消防水泵双电源（EXIST-026）。
+
+    关键验证：
+      - 16 条 ELECTRICAL 全部在 UNSUPPORTED_2D_REASONS，reason = "electrical"
+      - 总条目数锁定 128（regression assertion）
+      - 所有 ELECTRICAL execute() 返回 None（生产路径不可判定）
+      - FuncCategory.ELECTRICAL 枚举存在
+    """
+
+    # ── 枚举与模块注册回归 ───────────────────────────────────────────────
+    def test_func_category_electrical_exists(self):
+        """FuncCategory.ELECTRICAL 枚举值存在且字符串为 'electrical'。"""
+        from src.baa_engine.atomic_functions import FuncCategory
+        assert hasattr(FuncCategory, "ELECTRICAL"), "FuncCategory 缺少 ELECTRICAL 枚举值"
+        assert FuncCategory.ELECTRICAL.value == "electrical"
+
+    def test_electrical_module_importable(self):
+        """atomic.electrical 模块可导入且导出 MODULE_FUNCS。"""
+        from src.baa_engine.atomic.electrical import MODULE_FUNCS
+        assert isinstance(MODULE_FUNCS, list), "MODULE_FUNCS 应为 list"
+        assert len(MODULE_FUNCS) >= 16, f"electrical.py 应至少含 16 条规则，实际: {len(MODULE_FUNCS)}"
+
+    def test_electrical_rules_registered_in_atomic_functions(self):
+        """所有 16 条 ELECTRICAL 规则在 ATOMIC_FUNCTIONS 中存在且 category=ELECTRICAL。"""
+        from src.baa_engine.atomic import ATOMIC_FUNCTIONS
+        from src.baa_engine.atomic_functions import FuncCategory
+        electrical_ids = [
+            "EXIST-024", "EXIST-026", "EXIST-042", "EXIST-045",
+            "EXIST-077", "EXIST-078", "EXIST-079", "DIM-112",
+            "EXIST-108", "EXIST-109", "EXIST-117", "EXIST-120",
+            "DIM-124", "EXIST-121", "EXIST-122", "EXIST-123",
+        ]
+        by_id = {f.func_id: f for f in ATOMIC_FUNCTIONS}
+        missing = [eid for eid in electrical_ids if eid not in by_id]
+        assert not missing, f"以下 ELECTRICAL 规则未注册: {missing}"
+        for eid in electrical_ids:
+            assert by_id[eid].category == FuncCategory.ELECTRICAL, (
+                f"{eid} category 应为 ELECTRICAL，实际: {by_id[eid].category}"
+            )
+            assert by_id[eid].unsupported_2d is True, (
+                f"{eid} unsupported_2d 应为 True"
+            )
+
+    # ── UNSUPPORTED_2D_REASONS 元数据回归 ───────────────────────────────
+    def test_all_electrical_rules_in_unsupported(self):
+        """16 条 ELECTRICAL 规则全部在 UNSUPPORTED_2D_REASONS 中，reason = 'electrical'。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        electrical_ids = [
+            "EXIST-024", "EXIST-026", "EXIST-042", "EXIST-045",
+            "EXIST-077", "EXIST-078", "EXIST-079", "DIM-112",
+            "EXIST-108", "EXIST-109", "EXIST-117", "EXIST-120",
+            "DIM-124", "EXIST-121", "EXIST-122", "EXIST-123",
+        ]
+        missing = [fid for fid in electrical_ids if fid not in UNSUPPORTED_2D_REASONS]
+        assert not missing, f"以下 ELECTRICAL 规则缺失 unsupported 标记: {missing}"
+        for fid in electrical_ids:
+            assert UNSUPPORTED_2D_REASONS[fid] == "electrical", (
+                f"{fid} reason 应为 electrical，实际: {UNSUPPORTED_2D_REASONS[fid]}"
+            )
+
+    def test_unsupported_total_is_128_after_electrical(self):
+        """UNSUPPORTED_2D_REASONS 总数锁定 128（Phase 25 新增 ELECTRICAL bucket）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 128, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
+        )
+
+    def test_product_spec_reduced_to_32(self):
+        """product_spec bucket：原 33 → 32（DIM-124 迁移至 electrical）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        product_spec_count = sum(
+            1 for v in UNSUPPORTED_2D_REASONS.values() if v == "product_spec"
+        )
+        assert product_spec_count == 32, (
+            f"product_spec bucket 期望 32，实际: {product_spec_count}"
+        )
+
+    # ── execute 行为：所有 ELECTRICAL 在生产路径返回 None ─────────────
+    def test_electrical_rules_execute_returns_none_for_empty_entity(self):
+        """所有 16 条 ELECTRICAL execute 对空实体返回 None（无 _extract_value handler）。"""
+        from src.baa_engine.atomic import ATOMIC_FUNCTIONS
+        from src.baa_engine.atomic_functions import FuncRegistry, FuncCategory
+        registry = FuncRegistry()
+        electrical_funcs = [f for f in ATOMIC_FUNCTIONS if f.category == FuncCategory.ELECTRICAL]
+        assert len(electrical_funcs) == 16, (
+            f"ELECTRICAL 函数数量期望 16，实际: {len(electrical_funcs)}"
+        )
+        empty = {"id": "test", "type": "power_supply", "properties": {}}
+        for func in electrical_funcs:
+            result = func.execute(empty)
+            assert result is None, (
+                f"{func.func_id} 对空实体期望 None，实际: {result.result if result else 'None'}"
             )
