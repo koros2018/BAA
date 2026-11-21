@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `2ca5003`（P-C Phase 24 STRUCTURAL 规则全覆盖）
+> 生成时间：2026-11-21 ｜ HEAD `43feb47`（P-C Phase 25 ELECTRICAL 专业领域规则全覆盖）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3585 passed / 29 skipped** |
+| pytest | 3195 passed | **3592 passed / 29 skipped** |
 
 ---
 
@@ -60,7 +60,7 @@
 
 ---
 
-## 三、最终审计基线（HEAD `2ca5003`）
+## 三、最终审计基线（HEAD `43feb47`）
 
 ### 3.1 样本构成
 
@@ -507,10 +507,25 @@
 - **验收**：全量 pytest **3585 passed / 29 skipped**，零回归。
 - **工作量**：0.05 人日
 
+### P-C · Phase 25：ELECTRICAL 专业领域规则全覆盖（✅ 已完成）
+- **背景**：代码库中存在 16 条电气相关原子函数（EXIST-024/026/042/045/077/078/079/DIM-112/108/109/117/120/121/122/123 + DIM-124），分散在 fire_general/exist_functions.py、fire_sprinkler.py、fire_alarm.py，但均未被 UNSUPPORTED_2D_REASONS 标记，存在被意外纳入可判定分母的风险。
+- **变更内容**：[atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py) 新增 `FuncCategory.ELECTRICAL = "electrical"` 枚举；新建 [atomic/electrical.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/electrical.py)，16 条规则统一以 `category=ELECTRICAL` 注册并标记 `unsupported_2d=True`；`atomic/__init__.py` 导入 electrical 模块；UNSUPPORTED_2D_REASONS 新增 16 条 `"electrical"` bucket 条目（DIM-124 原属 `product_spec` 同步迁移，product_spec 从 33→32）。
+- **测试**：新增 `TestPhase25ElectricalCoverage`（7 条）：
+  * FuncCategory.ELECTRICAL 枚举存在且 value="electrical" ✅
+  * atomic.electrical 模块可导入，MODULE_FUNCS ≥ 16 ✅
+  * 16 条 ELECTRICAL 规则在 ATOMIC_FUNCTIONS 中 category=ELECTRICAL 且 unsupported_2d=True ✅
+  * 16 条 ELECTRICAL 全部在 UNSUPPORTED_2D_REASONS，reason="electrical" ✅
+  * 总数锁定 128 ✅，product_spec bucket = 32 ✅
+  * 所有 ELECTRICAL execute() 对空实体返回 None ✅
+- **效果**：电气专业领域 16 条规则完整覆盖，UNSUPPORTED_2D_REASONS 完整性校验通过，电气类规则不再意外出现在可判定分母中。
+- **验收**：全量 pytest **3592 passed / 29 skipped**，零回归。
+- **工作量**：0.1 人日
+
 ---
 
 ```
-2ca5003 test(PC-phase24): STRUCTURAL 规则全覆盖补全——STR-001~016 全部标记为 structural；UNSUPPORTED_2D_REASONS 108→113，total pytest 3585 passed
+43feb47 test(PC-phase25): ELECTRICAL 专业领域规则全覆盖——FuncCategory.ELECTRICAL 枚举+atomic/electrical.py 16条规则；UNSUPPORTED_2D_REASONS 113→128，electrical bucket=16；全量3592 passed
+2ca5003 test(PC-phase24): STRUCTURAL 规则全覆盖补全——STR-001~016 全部标记为 structural；UNSUPPORTED_2D_REASONS 108→113；全量3585 passed
 9365319 test(PC-phase23): COUNT-007 execute-chain 补齐（通用COUNT兜底handler）+ EXIST-016/017 HVAC扩展；synth_detector/fire_water/refuge_floor/fire_elevator 16条测试，drawing-52 v5无新假阳性；全量3582 passed
 b8a05d5 feat(P-B phase5): smoke_sensor/light_alarm/alarm_device/sounder 图层关键词补全——SOUNDER=SHORT_LAYER_RULES+CORE防御; synth_detector.dxf 13层扩展, Phase 5 规则(EXIST-103/DIST-029/031) applicable 验证通过; 全量3376 passed
 dc3fa14 test(PC-phase2): 无障碍设施合成样本扩充——ELEVATOR/TOILET/PARKING/HANDRAIL/EMERGENCY_CALL/SIDEWALK 六图层；ACCESS-006/COUNT-008/EXIST-028/EXIST-036 applicable 验证通过；全量3395 passed
@@ -540,4 +555,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `2ca5003`（P-C Phase 24 STRUCTURAL 规则全覆盖）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `43feb47`（P-C Phase 25 ELECTRICAL 专业领域规则全覆盖）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
