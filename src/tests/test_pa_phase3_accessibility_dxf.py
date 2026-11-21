@@ -2477,3 +2477,223 @@ class TestPhase22EVACPathTopologyRegressionAssertions:
             assert not findings, (
                 f"EVAC-{fid} 不应在非 polyline_room 实体上运行，命中: {findings}"
             )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 23 · COUNT-007 / COUNT-027/028 execute-chain + HVAC EXIST 扩展
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase23CountExistHvac:
+    """P-C Phase 23：补全 COUNT-007 execute-chain；验证 COUNT-027/028 via _test_value；
+    扩展 HVAC EXIST（EXIST-016 refuge_floor / EXIST-017 fire_elevator）适用性与执行链。
+
+    关键元数据：
+      - COUNT-007（消防水泵数量≥2）：NOT unsupported，target={fire_pump,pump}
+      - COUNT-027/028（探测器数量）：UNSUPPORTED=mep_data（108 条基线不变）
+      - EXIST-016（避难层消防设施）：target={refuge_floor}，生产路径可判定
+      - EXIST-017（消防电梯设置）：target={elevator,fire_elevator}，生产路径可判定
+    """
+
+    # ── 共用 fixtures ──────────────────────────────────────────────────────
+    @pytest.fixture(scope="class")
+    def synth_fire_water_entities(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_fire_water.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase23_c007")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def synth_detector_entities(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_detector.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase23_c027")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def synth_refuge_floor_entities(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_refuge_floor.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase23_e016")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def synth_fire_elevator_entities(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_fire_elevator.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase23_e017")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    # ── COUNT-007：消防水泵数量（NOT unsupported，可完整走生产路径）──────────
+    def test_count007_applicable_on_pump(self, synth_fire_water_entities):
+        """COUNT-007（消防水泵数量≥2台）在 pump 实体上 applicable。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        pumps = [e for e in synth_fire_water_entities if e.get("type") in ("fire_pump", "pump")]
+        assert len(pumps) >= 1, f"缺少 pump 实体，当前 types={set(e.get('type') for e in synth_fire_water_entities)}"
+        func = FuncRegistry().get("COUNT-007")
+        matched = sum(1 for e in pumps if func.matches(e))
+        assert matched >= 1, "COUNT-007 应在 fire_pump/pump 实体上命中"
+
+    def test_count007_execute_pass_with_test_value(self, synth_fire_water_entities):
+        """COUNT-007 execute PASS：注入 _test_value=2.0 ≥ threshold=2。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        pumps = [e for e in synth_fire_water_entities if e.get("type") in ("fire_pump", "pump")]
+        entity = pumps[0].copy()
+        entity["properties"] = dict(entity.get("properties", {}))
+        entity["properties"]["_test_value"] = 2.0
+        func = FuncRegistry().get("COUNT-007")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"COUNT-007 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_count007_execute_fail_without_test_value(self, synth_fire_water_entities):
+        """COUNT-007 execute FAIL（生产路径）：count=1 < threshold=2。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        pumps = [e for e in synth_fire_water_entities if e.get("type") in ("fire_pump", "pump")]
+        entity = pumps[0]
+        cnt = entity.get("properties", {}).get("count")
+        assert cnt is not None and float(cnt) > 0, f"pump 应有 count 属性，actual={cnt}"
+        func = FuncRegistry().get("COUNT-007")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"COUNT-007 期望 FAIL（count={cnt}<2），实际: {result.result if result else 'None'}"
+        )
+
+    def test_count007_missing_count_property_returns_none(self):
+        """COUNT-007 execute：无 count 且无 _test_value → _extract_value=None → return None。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("COUNT-007")
+        entity = {"id": "r", "type": "pump", "properties": {}}
+        result = func.execute(entity)
+        assert result is None, f"COUNT-007 缺 count/_test_value 应返回 None，实际: {result}"
+
+    # ── COUNT-027/028：探测器数量（UNSUPPORTED=mep_data，regression assertion）
+    def test_count027_in_unsupported_2d_reasons(self):
+        """COUNT-027（每个房间至少 1 个探测器）仍在 UNSUPPORTED_2D_REASONS 中。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "COUNT-027" in UNSUPPORTED_2D_REASONS, "COUNT-027 应为 unsupported"
+        assert UNSUPPORTED_2D_REASONS["COUNT-027"] == "mep_data"
+
+    def test_count028_in_unsupported_2d_reasons(self):
+        """COUNT-028（面积＞80㎡房间探测器按保护面积）仍在 UNSUPPORTED_2D_REASONS 中。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "COUNT-028" in UNSUPPORTED_2D_REASONS, "COUNT-028 应为 unsupported"
+        assert UNSUPPORTED_2D_REASONS["COUNT-028"] == "mep_data"
+
+    def test_count027_via_test_value_execute_pass(self, synth_detector_entities):
+        """COUNT-027 execute PASS：注入 _test_value=1.0 ≥ threshold=1。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        sds = [e for e in synth_detector_entities if e.get("type") == "smoke_detector"]
+        assert len(sds) >= 1, f"缺少 smoke_detector，types={set(e.get('type') for e in synth_detector_entities)}"
+        entity = sds[0].copy()
+        entity["properties"] = dict(entity.get("properties", {}))
+        entity["properties"]["_test_value"] = 1.0
+        func = FuncRegistry().get("COUNT-027")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"COUNT-027 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_count027_via_test_value_execute_fail(self, synth_detector_entities):
+        """COUNT-027 execute FAIL：注入 _test_value=0.0 < threshold=1。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        sds = [e for e in synth_detector_entities if e.get("type") == "smoke_detector"]
+        entity = sds[0].copy()
+        entity["properties"] = dict(entity.get("properties", {}))
+        entity["properties"]["_test_value"] = 0.0
+        func = FuncRegistry().get("COUNT-027")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"COUNT-027 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_count028_via_test_value_execute_pass(self, synth_detector_entities):
+        """COUNT-028 execute PASS：注入 _test_value=1.0 ≥ threshold=1。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        detectors = [e for e in synth_detector_entities if e.get("type") == "detector"]
+        assert len(detectors) >= 1, f"缺少 detector，types={set(e.get('type') for e in synth_detector_entities)}"
+        entity = detectors[0].copy()
+        entity["properties"] = dict(entity.get("properties", {}))
+        entity["properties"]["_test_value"] = 1.0
+        func = FuncRegistry().get("COUNT-028")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"COUNT-028 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    # ── EXIST-016：避难层消防设施（target={refuge_floor}）───────────────────
+    def test_exist016_applicable_on_refuge_floor(self, synth_refuge_floor_entities):
+        """EXIST-016（避难层应设消火栓等）在 refuge_floor 实体上 applicable。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        rfs = [e for e in synth_refuge_floor_entities if e.get("type") == "refuge_floor"]
+        assert len(rfs) >= 1, f"缺少 refuge_floor，types={set(e.get('type') for e in synth_refuge_floor_entities)}"
+        func = FuncRegistry().get("EXIST-016")
+        matched = sum(1 for e in rfs if func.matches(e))
+        assert matched >= 1, "EXIST-016 应在 refuge_floor 实体上命中"
+
+    def test_exist016_execute_pass_on_refuge_floor(self, synth_refuge_floor_entities):
+        """EXIST-016 execute PASS：refuge_floor 实体存在即 PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        rfs = [e for e in synth_refuge_floor_entities if e.get("type") == "refuge_floor"]
+        func = FuncRegistry().get("EXIST-016")
+        result = func.execute(rfs[0])
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-016 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    # ── EXIST-017：消防电梯设置（target={elevator,fire_elevator}）────────────
+    def test_exist017_applicable_on_fire_elevator(self, synth_fire_elevator_entities):
+        """EXIST-017（一类高层应设消防电梯）在 fire_elevator 实体上 applicable。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        fes = [e for e in synth_fire_elevator_entities if e.get("type") == "fire_elevator"]
+        assert len(fes) >= 1, f"缺少 fire_elevator，types={set(e.get('type') for e in synth_fire_elevator_entities)}"
+        func = FuncRegistry().get("EXIST-017")
+        matched = sum(1 for e in fes if func.matches(e))
+        assert matched >= 1, "EXIST-017 应在 fire_elevator 实体上命中"
+
+    def test_exist017_execute_pass_on_fire_elevator(self, synth_fire_elevator_entities):
+        """EXIST-017 execute PASS：fire_elevator 实体存在即 PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        fes = [e for e in synth_fire_elevator_entities if e.get("type") == "fire_elevator"]
+        func = FuncRegistry().get("EXIST-017")
+        result = func.execute(fes[0])
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-017 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    # ── drawing-52 v5 回归：不产生新实体类型假阳性 ──────────────────────────
+    def test_drawing52_v5_no_refuge_floor_entity(self, parser, analyzer):
+        """drawing-52 v5 不产生 refuge_floor false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_refuge_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        rfs = [e for e in entities if e.get("type") == "refuge_floor"]
+        assert not rfs, f"drawing-52 v5 不应产生 refuge_floor false positive，发现 {len(rfs)} 个"
+
+    def test_drawing52_v5_no_fire_elevator_entity(self, parser, analyzer):
+        """drawing-52 v5 不产生 fire_elevator false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_fe_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        fes = [e for e in entities if e.get("type") == "fire_elevator"]
+        assert not fes, f"drawing-52 v5 不应产生 fire_elevator false positive，发现 {len(fes)} 个"
+
+    # ── UNSUPPORTED_2D_REASONS 数量回归锁 ──────────────────────────────────
+    def test_unsupported_2d_reasons_stays_108(self):
+        """COUNT-007 不在 unsupported 中；COUNT-027/028 仍在；总数保持 108。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 108, (
+            f"UNSUPPORTED_2D_REASONS 偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 108）"
+        )
+        assert "COUNT-007" not in UNSUPPORTED_2D_REASONS, "COUNT-007 应可判定（不在 unsupported）"

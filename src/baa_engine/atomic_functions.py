@@ -1836,8 +1836,18 @@ class AtomicFunction:  # class definition
                 return 0.0  # 有瓶颈
             return 1.0  # 连通且无瓶颈
 
+        # ── 通用 COUNT 类别兜底（COUNT-007、COUNT-027/028 等无专属 handler）──
+        # 读 count / exit_count / door_count 属性；缺失则返回 None 表达「证据不足」。
+        if self.category == FuncCategory.COUNT:
+            val = props.get("count", props.get("exit_count", props.get("door_count")))
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
 
-# ── 函数注册表 ────────────────────────────────────────────
+        # ── 函数注册表 ────────────────────────────────────────────
 
 
 def _clone_atomic_function(func: AtomicFunction) -> AtomicFunction:
