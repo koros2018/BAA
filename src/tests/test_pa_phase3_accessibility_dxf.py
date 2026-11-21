@@ -1722,3 +1722,299 @@ class TestPhase16FireSystemExecuteChain:
         bad_types = {"fire_alarm", "sprinkler_system"}
         found = [(e["type"], e.get("layer")) for e in entities if e.get("type") in bad_types]
         assert not found, f"drawing-52 v5 不应含消防系统误报，发现: {found}"
+
+
+class TestPhase17EmergencyBroadcastAndLightingExecuteChain:
+    """P-C Phase 17：P-A 领域深入——应急广播(EXIST-010) + 应急照明(EXIST-011) execute-chain。
+
+    EXIST-010（应急广播系统）→ target={"emergency_broadcast","speaker","fire_system"}
+    EXIST-011（应急照明设置）   → target={"emergency_light","exit_sign"}
+    两条均为 EXIST ==1.0 判定，complete chain：applicable + _test_value PASS + _test_value FAIL + MISSING→FAIL
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase17_emergency_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    # ── EXIST-010：应急广播系统判定 ──────────────────────────────────
+    def test_exist010_applicable_on_emergency_broadcast(self, parsed):
+        """EXIST-010（应急广播系统设置判定）在 emergency_broadcast 上 applicable。"""
+        ebs = [e for e in parsed if e.get("type") == "emergency_broadcast"]
+        assert len(ebs) >= 1, f"缺少 emergency_broadcast，当前 types={set(e.get('type') for e in parsed)}"
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-010")
+        matched = sum(1 for e in ebs if func.matches(e))
+        assert matched >= 1, "EXIST-010 应在 emergency_broadcast 实体上命中"
+
+    def test_exist010_execute_pass_with_test_value(self):
+        """EXIST-010 在 _test_value=1.0 ≥ 1.0 时 PASS。"""
+        entity = {
+            "id": "sim_eb_001",
+            "type": "emergency_broadcast",
+            "properties": {"_test_value": 1.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-010")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-010 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist010_execute_fail_with_test_value(self):
+        """EXIST-010 在 _test_value=0.0 < 1.0 时 FAIL（模拟无应急广播系统）。"""
+        entity = {
+            "id": "sim_no_eb",
+            "type": "emergency_broadcast",
+            "properties": {"_test_value": 0.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-010")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-010 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist010_execute_fail_on_missing_entity(self):
+        """EXIST-010 在实体缺失时 FAIL（missing_entity guard）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-010")
+        result = func.execute(None)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-010 missing entity 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    # ── EXIST-011：应急照明设置判定 ──────────────────────────────────
+    def test_exist011_applicable_on_emergency_light(self, parsed):
+        """EXIST-011（应急照明设置判定）在 emergency_light 上 applicable。"""
+        els = [e for e in parsed if e.get("type") == "emergency_light"]
+        assert len(els) >= 1, f"缺少 emergency_light，当前 types={set(e.get('type') for e in parsed)}"
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-011")
+        matched = sum(1 for e in els if func.matches(e))
+        assert matched >= 1, "EXIST-011 应在 emergency_light 实体上命中"
+
+    def test_exist011_execute_pass_with_test_value(self):
+        """EXIST-011 在 _test_value=1.0 ≥ 1.0 时 PASS。"""
+        entity = {
+            "id": "sim_el_001",
+            "type": "emergency_light",
+            "properties": {"_test_value": 1.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-011")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-011 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist011_execute_fail_with_test_value(self):
+        """EXIST-011 在 _test_value=0.0 < 1.0 时 FAIL（模拟无应急照明）。"""
+        entity = {
+            "id": "sim_no_el",
+            "type": "emergency_light",
+            "properties": {"_test_value": 0.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-011")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-011 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist011_execute_fail_on_missing_entity(self):
+        """EXIST-011 在实体缺失时 FAIL（missing_entity guard）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-011")
+        result = func.execute(None)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-011 missing entity 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    # ── drawing-52 v5 回归 ─────────────────────────────────────────────
+    def test_no_false_positive_emergency_on_drawing52(self, parser, analyzer):
+        """drawing-52 v5 不产生 emergency_broadcast/emergency_light false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_phase17_emergency_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        bad_types = {"emergency_broadcast", "emergency_light"}
+        found = [(e["type"], e.get("layer")) for e in entities if e.get("type") in bad_types]
+        assert not found, f"drawing-52 v5 不应含 Phase 17 误报，发现: {found}"
+
+
+class TestPhase18DoorExitDimChain:
+    """P-C Phase 18：Door/Exit 领域扩展 —— DIM-006（疏散门净宽≥1.4m）+ EXIST-021（开启方向）。
+
+    EXIT_DOOR 层新增（synth_a11y_floorplan.dxf 31 图层），配合 DOOR 背景层验证守卫逻辑：
+      - DIM-006 exit_door PASS：width=1.5m ≥ 1.4m
+      - DIM-006 exit_door FAIL：width=1.0m < 1.4m（覆盖已有 test_p108 的 PASS 路径缺失）
+      - DIM-006 DOOR skip：无 is_evacuation_door → 返回 None（防误报守卫验证）
+      - EXIST-021 applicable + execute PASS/FAIL/MISSING chain
+    DIM-021/022 仍为 semantic_gap（需 floor-level 证据），仅验证元数据。
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase18_door_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    # ── DIM-006：疏散门净宽判定（threshold=1.4m）──────────────────────
+    def test_exit_door_entity_exists(self, parsed):
+        """EXIT_DOOR 层 CIRCLE r=100mm → type=exit_door（p70_tail 映射）。"""
+        eds = [e for e in parsed if e.get("type") == "exit_door"]
+        assert len(eds) >= 1, f"缺少 exit_door，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_door_entity_exists(self, parsed):
+        """DOOR 层 CIRCLE r=100mm → type=door（block_semantics 标准映射）。"""
+        ds = [e for e in parsed if e.get("type") == "door"]
+        assert len(ds) >= 1, f"缺少 door，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_dim006_applicable_on_exit_door(self, parsed):
+        """DIM-006 在 exit_door 实体上 applicable。"""
+        eds = [e for e in parsed if e.get("type") == "exit_door"]
+        assert len(eds) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("DIM-006")
+        matched = sum(1 for e in eds if func.matches(e))
+        assert matched >= 1, "DIM-006 应在 exit_door 实体上命中"
+
+    def test_dim006_execute_pass_on_exit_door_with_width(self):
+        """DIM-006 exit_door width=1.5m ≥ 1.4m → PASS。"""
+        entity = {
+            "id": "sim_exit_door_pass",
+            "type": "exit_door",
+            "properties": {"width": 1.5},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("DIM-006")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"DIM-006 exit_door=1.5m 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim006_execute_fail_on_exit_door_narrow(self):
+        """DIM-006 exit_door width=1.0m < 1.4m → FAIL。"""
+        entity = {
+            "id": "sim_exit_door_fail",
+            "type": "exit_door",
+            "properties": {"width": 1.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("DIM-006")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"DIM-006 exit_door=1.0m 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim006_skips_plain_door_without_is_evacuation_door(self):
+        """DIM-006 DOOR 实体无 is_evacuation_door → None（guard 守卫防误报）。"""
+        entity = {
+            "id": "sim_door_no_flag",
+            "type": "door",
+            "properties": {"width": 1.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("DIM-006")
+        result = func.execute(entity)
+        assert result is None, (
+            f"DIM-006 plain door 应跳过（None），实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim006_missing_width_returns_none(self):
+        """DIM-006 无 width/clear_width 属性 → None（跳过判定）。"""
+        entity = {
+            "id": "sim_exit_no_width",
+            "type": "exit_door",
+            "properties": {},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("DIM-006")
+        result = func.execute(entity)
+        assert result is None, (
+            f"DIM-006 缺宽度属性应返回 None，实际: {result.result if result else 'None'}"
+        )
+
+    # ── EXIST-021：疏散门开启方向判定 ──────────────────────────────────
+    def test_exist021_applicable_on_exit_door(self, parsed):
+        """EXIST-021（疏散门开启方向判定）在 exit_door 上 applicable。"""
+        eds = [e for e in parsed if e.get("type") == "exit_door"]
+        assert len(eds) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-021")
+        matched = sum(1 for e in eds if func.matches(e))
+        assert matched >= 1, "EXIST-021 应在 exit_door 实体上命中"
+
+    def test_exist021_execute_pass_on_exit_door(self):
+        """EXIST-021 exit_door _test_value=1.0 ≥ 1.0 → PASS（开启方向正确）。"""
+        entity = {
+            "id": "sim_exit_door_open_ok",
+            "type": "exit_door",
+            "properties": {"_test_value": 1.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-021")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-021 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist021_execute_fail_on_exit_door_wrong_direction(self):
+        """EXIST-021 exit_door _test_value=0.0 < 1.0 → FAIL（开启方向错误）。"""
+        entity = {
+            "id": "sim_exit_door_open_bad",
+            "type": "exit_door",
+            "properties": {"_test_value": 0.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-021")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-021 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist021_execute_fail_on_missing_entity(self):
+        """EXIST-021 实体缺失时 FAIL（missing_entity guard）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-021")
+        result = func.execute(None)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-021 missing entity 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim021_still_semantic_gap_regression(self):
+        """DIM-021（首层外门≥1.1m）保持 semantic_gap（regression，防误解除不支持）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "DIM-021" in UNSUPPORTED_2D_REASONS
+        assert UNSUPPORTED_2D_REASONS["DIM-021"] == "semantic_gap"
+
+    def test_no_false_positive_exit_door_on_drawing52(self, parser, analyzer):
+        """drawing-52 v5 不产生 exit_door false positive（纯走廊图，无疏散出口符号）。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_phase18_door_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e["type"] for e in entities if e.get("type") == "exit_door"]
+        assert not found, f"drawing-52 v5 不应含 exit_door false positive，发现: {found}"

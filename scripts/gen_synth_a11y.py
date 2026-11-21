@@ -247,21 +247,43 @@ def _make_synth_a11y(path: Path) -> None:
     lbl.dxf.insert = (5000, 4800)
 
     # ── Row 10：Phase 16 P-A 消防系统实体 ─────────────────────────────
-    # 1. FIRE_ALARM → fire_alarm（EXIST-006：火灾自动报警系统判定）
-    #    CIRCLE r=120mm，位于坡道附近控制区域
-    msp.add_circle(center=(16000, 9500), radius=120, dxfattribs={"layer": "FIRE_ALARM"})
+    # 1. FIRE_ALARM_PANEL → fire_alarm（EXIST-006：火灾自动报警系统判定）
+    msp.add_circle(center=(16000, 9500), radius=120, dxfattribs={"layer": "FIRE_ALARM_PANEL"})
     lbl = msp.add_text("火灾报警主机", height=200, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (15700, 9800)
 
     # 2. SPRINKLER_SYSTEM → sprinkler_system（EXIST-005：自动灭火系统判定）
-    #    LINE 长段表示喷淋主管道走向
     msp.add_line((5000, 8500), (20000, 8500), dxfattribs={"layer": "SPRINKLER_SYSTEM"})
     lbl = msp.add_text("喷淋主管", height=200, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (9000, 8800)
 
+    # ── Row 11：Phase 17 P-A 应急广播 + 应急照明 ────────────────────
+    # 1. SPEAKER → emergency_broadcast（EXIST-010：应急广播系统判定）
+    #    CIRCLE r=80mm 作为扬声器符号
+    msp.add_circle(center=(20000, 5000), radius=80, dxfattribs={"layer": "SPEAKER"})
+    lbl = msp.add_text("扬声器", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (19700, 5300)
+
+    # 2. EMERGENCY_LIGHT → emergency_light（EXIST-011：应急照明设置判定）
+    #    CIRCLE r=80mm 作为应急灯符号
+    msp.add_circle(center=(22000, 5000), radius=80, dxfattribs={"layer": "EMERGENCY_LIGHT"})
+    lbl = msp.add_text("应急照明", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (21700, 5300)
+
+    # ── Row 12：Phase 18 Door/Exit 领域 ───────────────────────────────
+    # 1. EXIT_DOOR → exit_door（DIM-006/DIM-021/EXIST-021 target；明确疏散语义）
+    msp.add_circle(center=(29500, 3500), radius=100, dxfattribs={"layer": "EXIT_DOOR"})
+    lbl = msp.add_text("疏散出口", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (29200, 3800)
+
+    # 2. DOOR（背景门，无 is_evacuation_door → DIM-021/022 必须跳过）
+    msp.add_circle(center=(5000, 3500), radius=100, dxfattribs={"layer": "DOOR"})
+    lbl = msp.add_text("普通门", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (4700, 3800)
+
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 27 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 31 种实体图层)")
 
 
 if __name__ == "__main__":

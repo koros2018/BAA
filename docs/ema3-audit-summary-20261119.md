@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `1793ea4`（P-C Phase 16 消防系统 EXIST execute-chain + P-A 领域扩展）
+> 生成时间：2026-11-19 ｜ HEAD `待更新`（P-C Phase 18 Door/Exit 领域扩展 — DIM-006 + EXIST-021）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3491 passed / 29 skipped** |
+| pytest | 3195 passed | **3513 passed / 29 skipped** |
 
 ---
 
@@ -394,6 +394,32 @@
 - **验收**：全量 pytest **3491 passed / 29 skipped**，零回归。
 - **工作量**：0.1 人日
 
+### P-C · Phase 17：P-A 应急广播/应急照明 execute-chain 补全（✅ 已完成）
+- **背景**：Phase 16 打通了消防系统核心两条 EXIST 规则；本阶段继续 P-A 领域深入，覆盖 EXIST-010（应急广播）和 EXIST-011（应急照明）完整执行链。
+- **变更内容**：
+  - `scripts/gen_synth_a11y.py`：synth_a11y_floorplan.dxf 扩充至 **29 种实体图层**（新增 SPEAKER CIRCLE r=80mm → emergency_broadcast、EMERGENCY_LIGHT CIRCLE r=80mm → emergency_light）
+  - `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase17EmergencyBroadcastAndLightingExecuteChain`（9 条），覆盖：
+    - EXIST-010 applicable on emergency_broadcast ✅ + execute PASS（_test_value=1.0）、FAIL（_test_value=0.0）、MISSING→FAIL
+    - EXIST-011 applicable on emergency_light ✅ + execute PASS（_test_value=1.0）、FAIL（_test_value=0.0）、MISSING→FAIL
+    - drawing-52 v5 不产生 emergency_broadcast/emergency_light 误报
+- **效果**：P-A 领域（逃生疏散+消防系统+应急设施）三条关键 EXIST 规则全部具备 complete execute-chain；synth 图实体识别从 27 增至 29 层。
+- **验收**：全量 pytest **3500 passed / 29 skipped**，零回归。
+- **工作量**：0.1 人日
+
+### P-C · Phase 18：Door/Exit DIM 领域扩展 —— DIM-006（疏散门净宽≥1.4m）+ EXIST-021（开启方向）（✅ 已完成）
+- **背景**：Phase 13–17 验证了无障碍和消防 EXIST 规则，但 Door/Exit 领域的 DIM 维度类规则尚未在 synth 图上做端到端 execute 验证；同时现有 DIM-006 测试仅用手工 dict 构建实体，缺少与真实 DXF 解析流程的联调。
+- **变更内容**：
+  - `_layer_rules_p70_tail.py`：新增 `EXIT_DOOR→exit_door`、`疏散出口→exit_door` 双层映射（DOOR→door 已在 block_semantics 中）
+  - `scripts/gen_synth_a11y.py`：synth_a11y_floorplan.dxf 扩充至 **31 种实体图层**（新增 EXIT_DOOR CIRCLE r=100mm、DOOR CIRCLE r=100mm）
+  - `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase18DoorExitDimChain`（13 条），覆盖：
+    - exit_door 实体识别 ✅ / door 实体识别 ✅
+    - DIM-006 applicable on exit_door ✅ / execute PASS（width=1.5m ≥ 1.4m）✅ / FAIL（width=1.0m < 1.4m）✅ / DOOR 无 is_evacuation_door → None（guard 守卫防误报验证）✅ / 缺 width → None ✅
+    - EXIST-021 applicable on exit_door ✅ / execute PASS（_test_value=1.0）✅ / FAIL（_test_value=0.0）✅ / MISSING→FAIL ✅
+    - DIM-021 semantic_gap regression assertion ✅ / drawing-52 v5 不产生 exit_door 误报 ✅
+- **效果**：DIM-006（疏散门净宽）和 EXIST-021（开启方向）两条 Door/Exit 领域规则全部完成 end-to-end execute-chain 验证；DIM-021/022 保持 semantic_gap（需楼层证据），已有 regression assertion 保护。
+- **验收**：全量 pytest **3513 passed / 29 skipped**，零回归。
+- **工作量**：0.1 人日
+
 ---
 
 ```
@@ -425,4 +451,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `1793ea4`（P-C Phase 16 消防系统 EXIST execute-chain + P-A 领域扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `待更新`（P-C Phase 17–18 P-A + Door/Exit 领域扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*

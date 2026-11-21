@@ -246,4 +246,6 @@ LAYER_RULES_P70_TAIL = {
     "火警主机": "fire_alarm",
     "SPRINKLER_SYSTEM": "sprinkler_system",  # Phase 16：喷淋系统主管（EXIST-005 target）
     "喷淋主管": "sprinkler_system",
+    "EXIT_DOOR": "exit_door",  # Phase 18：疏散出口（DIM-006/DIM-021/EXIST-021 target）
+    "疏散出口": "exit_door",
 }
