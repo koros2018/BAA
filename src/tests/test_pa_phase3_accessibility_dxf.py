@@ -4378,3 +4378,55 @@ class TestPhase44Access004CorridorWidth:
         assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
         )
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 45 · DIM-013 生产路径突破——room.clearance_height ≥ 2.0m（安全出口净高）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase45Dim013ClearHeight:
+    """P-C Phase 45: Activate DIM-013 execution chain via synthetic sample.
+
+    DIM-013 (safe exit clearance height >= 2.0m, GB50016-5.5.18) target_entities={"room","corridor"}
+    unit=mm, threshold=2000. Previously _extract_value returned None because room had no clearance_height
+    property → blocked. Step 1.8t injects clearance_height=2.5(m) into each room entity.
+    Custom _extract_value handler for DIM-013 reads clearance_height and converts m→mm for comparison.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} not in repository")
+        result = parser.parse(str(path), "phase45_dim013_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: DIM-013 matches on room ─────────────────────────────
+    def test_dim013_applicable_on_room(self, synth, reg):
+        rooms = [e for e in synth if e.get("type") == "room"]
+        assert len(rooms) >= 1
+        func = reg.get("DIM-013")
+        matched = sum(1 for e in rooms if func.matches(e))
+        assert matched >= 1, "DIM-013 should match on room"
+
+    # ── execute: DIM-013 PASS (clearance_height=2.5m=2500mm >= 2000mm) ─
+    def test_dim013_production_pass_on_room(self, synth, reg):
+        rooms = [e for e in synth if e.get("type") == "room"]
+        assert len(rooms) >= 1
+        r = reg.get("DIM-013").execute(rooms[0])
+        ch = rooms[0].get("properties", {}).get("clearance_height")
+        assert r is not None and r.result == "PASS", (
+            f"DIM-013 expected PASS (room.clearance_height={ch}m={ch*1000:.0f}mm>=2000mm), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
+    def test_unsupported_total_still_125_after_phase45(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
+        )

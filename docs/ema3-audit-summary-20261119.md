@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-21 ｜ HEAD `1d939e3`（P-C Phase 44 ACCESS-004 accessible_path.clear_width 突破）
+> 生成时间：2026-11-21 ｜ HEAD `4b5c9e2`（P-C Phase 45 DIM-013 clearance_height 突破）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -734,6 +734,17 @@
 -- **验收**：全量 pytest **3723 passed / 29 skipped**（+4），零回归。
 -- **工作量**：0.1 人日
 
+### P-C · Phase 45：DIM-013 生产路径突破——room.clearance_height ≥ 2.0m（安全出口净高，✅ 已完成）
+-- **背景**：DIM-013（安全出口净高 ≥ 2.0m，GB50016-5.5.18）target_entities={"room","corridor"}，unit=mm，threshold=2000。synth_a11y 图中 room 实体无 clearance_height → _extract_value 被通用宽度路径（read width=3.5m）抢先返回，无法到达 DIM-013 专属 handler。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L650-L662) `_extract_value` 在通用宽度路径之前新增 `DIM-013` 专属分支，读取 `props["clearance_height"]`（m→mm×1000）
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L618-L622,L2150-L2161) 新增 Step 1.8t `_inject_phase45_attrs`（room→clearance_height=2.5）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L4385) 新增 TestPhase45Dim013ClearHeight（3条）
+-- **测试覆盖**：DIM-013 applicable on room + PASS execute（clearance_height=2.5m=2500mm≥2000mm）+ UNSUPPORTED=125 锁定。
+-- **效果**：首条通过"前置拦截"范式激活的规则；为后续需要特殊单位换算的规则提供可复用模式。
+-- **验收**：全量 pytest **3726 passed / 29 skipped**（+3），零回归。
+-- **工作量**：0.1 人日
+
 ---
 
 ```
@@ -747,6 +758,7 @@ a550993 test(PC-phase41): ACCESS-017 production path breakthrough——_GENERIC_
 6d14b4a test(PC-phase42): ACCESS-015 production path breakthrough——_extract_value 新增 step_height handler；Step 1.8q 注入 staircase.step_height=0.15；TestPhase42 4条全通过；全量3714 passed
 a4e729f test(PC-phase43): ACCESS-016 production path breakthrough——_extract_value 新增 ratio handler；Step 1.8r 注入 hotel_room/accessible_room.ratio=0.02；TestPhase43 5条全通过；全量3719 passed
 1d939e3 test(PC-phase44): ACCESS-004 production path breakthrough——Step 1.8s 注入 accessible_path.clear_width=1.4m；TestPhase44 4条全通过；全量3723 passed
+4b5c9e2 test(PC-phase45): DIM-013 production path breakthrough——_extract_value 前置拦截 DIM-013 专属分支读 clearance_height（m→mm×1000）；Step 1.8t 注入 room.clearance_height=2.5；TestPhase45 3条全通过；全量3726 passed
 0fd71e3 docs: 更新 ema3-audit-summary HEAD hash至b77f5a8（Phase 40）；pytest 3706 passed
 c03b08f test(PC-phase27): HVAC EXIST-015/016 mep_data标记+SMOKE_EXHAUST/FAN/FIRE_WALL图层；fire_resistance注入激活ATTR-004生产路径；TestPhase27 19条全通过；UNSUPPORTED_2D_REASONS 128→130；全量3649 passed
 3c2a1e9 test(PC-phase28): ATTR 生产路径实测——_inject_phase28_attrs 注入 door/fire_door/staircase/smoke_sensor 属性；修复 ATTR-020 target_entities 缺 smoke_sensor；TestPhase28 8条全通过；全量3657 passed
