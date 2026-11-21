@@ -216,6 +216,19 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("障碍物", height=250, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (32100, 2550)
 
+    # ── Row 8：Phase 13 新增消防实体 ─────────────────────────────────
+    # 1. SMOKE_SENSOR → smoke_sensor（EXIST-100：感烟探测器设置判定）
+    #    CIRCLE r=100mm 作为探测器符号，位于无障碍卫生间附近
+    msp.add_circle(center=(4500, 6750), radius=100, dxfattribs={"layer": "SMOKE_SENSOR"})
+    lbl = msp.add_text("烟感", height=250, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (4500, 7000)
+
+    # 2. LIGHT_ALARM → light_alarm（EXIST-103：声光报警器设置判定）
+    #    CIRCLE r=100mm 作为报警器符号，位于坡道出口附近
+    msp.add_circle(center=(31500, 3000), radius=100, dxfattribs={"layer": "LIGHT_ALARM"})
+    lbl = msp.add_text("声光报警", height=250, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (31300, 3200)
+
     # ── 参考背景墙体（WALL 层，模拟真实场景不引入误报）────────────
     wall_pts = [
         (0, 0), (35000, 0), (35000, 10500), (0, 10500), (0, 0),
@@ -224,7 +237,7 @@ def _make_synth_a11y(path: Path) -> None:
 
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 21 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 23 种实体图层)")
 
 
 if __name__ == "__main__":

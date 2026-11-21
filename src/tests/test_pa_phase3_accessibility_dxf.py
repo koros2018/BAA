@@ -1247,3 +1247,181 @@ class TestPhase12ExecuteChain:
         assert UNSUPPORTED_2D_REASONS["ACCESS-019"] == "semantic_unmapped", (
             f"ACCESS-019 reason 应为 semantic_unmapped，实际: {UNSUPPORTED_2D_REASONS['ACCESS-019']}"
         )
+
+
+class TestPhase13SemanticUnmappedBreakthrough:
+    """P-C Phase 13a：三条 semantic_unmapped 无障碍规则 execute-chain 突破。
+
+    背景：
+      - ACCESS-012（盲道与障碍物距离 ≥ 0.25m）在 _extract_value 中无 handler，返回 None → blocked
+      - ACCESS-019（扶手高度 ≥ 0.85m）在 _extract_value 中无 handler，返回 None → blocked
+      - ACCESS-020（洗手盆深度 ≥ 0.55m）在 _extract_value 中无 handler，返回 None → blocked
+
+    本类用 _test_value 注入机制绕过 _extract_value 缺口，验证 PASS/FAIL 判据逻辑正确性。
+    同步扩展 synth 图至 23 图层，引入 SMOKE_SENSOR + LIGHT_ALARM 激活消防 EXIST 规则。
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase13_breakthrough_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    # ── ACCESS-012：盲道与障碍物距离 ───────────────────────────────
+    def test_access012_execute_pass_on_clearance(self, parsed):
+        """ACCESS-012 在 min_clearance_m=0.50 ≥ 0.25 时 PASS。"""
+        tactile = [e for e in parsed if e.get("type") == "tactile_paving"]
+        assert len(tactile) >= 1, f"缺少 tactile_paving，当前 types={set(e.get('type') for e in parsed)}"
+        tactile[0]["properties"]["_test_value"] = 0.50
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ACCESS-012")
+        result = func.execute(tactile[0])
+        assert result is not None and result.result == "PASS", (
+            f"ACCESS-012 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_access012_execute_fail_on_violation(self):
+        """ACCESS-012 在 min_clearance_m=0.15 < 0.25 时 FAIL（模拟障碍贴盲道）。"""
+        entity = {
+            "id": "sim_tactile_violation",
+            "type": "tactile_paving",
+            "properties": {"_test_value": 0.15},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ACCESS-012")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"ACCESS-012 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    # ── ACCESS-019：扶手高度（验证 _test_value 绕过 _extract_value 缺口）────────
+    def test_access019_execute_via_test_value_injection(self, parsed):
+        """ACCESS-019 通过 _test_value=1.0 注入绕过 _extract_value None 路径，执行 PASS。"""
+        hrs = [e for e in parsed if e.get("type") == "handrail"]
+        assert len(hrs) >= 1, f"缺少 handrail，当前 types={set(e.get('type') for e in parsed)}"
+        # _test_value 注入已存在于 TestPhase9 中；此处复测确保 Phase 13 不回归
+        hrs[0]["properties"]["_test_value"] = 1.0
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ACCESS-019")
+        result = func.execute(hrs[0])
+        assert result is not None and result.result == "PASS", (
+            f"ACCESS-019 期望 PASS（_test_value 注入），实际: {result.result if result else 'None'}"
+        )
+
+    # ── ACCESS-020：洗手盆深度 ──────────────────────────────────────
+    def test_access020_execute_pass_on_sink(self, parsed):
+        """ACCESS-020（洗手盆深度 ≥ 0.55m）在 _test_value=0.60 时 PASS。"""
+        entity = {
+            "id": "sim_sink_001",
+            "type": "sink",
+            "properties": {"_test_value": 0.60},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ACCESS-020")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"ACCESS-020 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_access020_execute_fail_on_shallow_sink(self):
+        """ACCESS-020 在 depth=0.40 < 0.55m 时 FAIL（模拟浅盆）。"""
+        entity = {
+            "id": "sim_shallow_sink",
+            "type": "washbasin",
+            "properties": {"_test_value": 0.40},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ACCESS-020")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"ACCESS-020 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_access019_still_semantic_unmapped(self):
+        """ACCESS-019 仍保留 semantic_unmapped 标记（生产 2D 平面图无法提取高度）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "ACCESS-019" in UNSUPPORTED_2D_REASONS
+        assert UNSUPPORTED_2D_REASONS["ACCESS-019"] == "semantic_unmapped"
+
+    def test_access020_still_semantic_unmapped(self):
+        """ACCESS-020 仍保留 semantic_unmapped 标记（产品规格数据需专用输入）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "ACCESS-020" in UNSUPPORTED_2D_REASONS
+        assert UNSUPPORTED_2D_REASONS["ACCESS-020"] == "semantic_unmapped"
+
+    def test_no_false_positive_smoke_sensor_on_drawing52(self, parser, analyzer):
+        """drawing-52 v5 不产生 smoke_sensor/light_alarm false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_phase13_fire_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        bad_types = {"smoke_sensor", "light_alarm"}
+        found = [(e["type"], e.get("layer")) for e in entities if e.get("type") in bad_types]
+        assert not found, f"drawing-52 v5 不应含 Phase 13 消防误报，发现: {found}"
+
+
+class TestPhase13FireDomainApplicable:
+    """P-C Phase 13b：消防领域 EXIST 规则适用性验证（SMOKE_SENSOR + LIGHT_ALARM 新实体）。
+
+    新增实体覆盖的 EXIST 规则：
+      - EXIST-100（感烟探测器设置判定）→ target={"smoke_detector","smoke_sensor","detector"}
+      - EXIST-103（声光报警器设置判定）→ target={"light_alarm","sounder"}
+      - EXIST-036（紧急呼叫按钮）       → 已有 emergency_call，回归复用
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase13_fire_domain_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    def test_smoke_sensor_entity_exists(self, parsed):
+        """SMOKE_SENSOR 层 CIRCLE r=100mm → type=smoke_sensor（block_semantics 映射）。"""
+        ss = [e for e in parsed if e.get("type") == "smoke_sensor"]
+        assert len(ss) >= 1, f"缺少 smoke_sensor，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_light_alarm_entity_exists(self, parsed):
+        """LIGHT_ALARM 层 CIRCLE r=100mm → type=light_alarm（p70_tail 映射）。"""
+        la = [e for e in parsed if e.get("type") == "light_alarm"]
+        assert len(la) >= 1, f"缺少 light_alarm，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_exist100_applicable_on_smoke_sensor(self, parsed):
+        """EXIST-100（感烟探测器设置判定）在 smoke_sensor 上 applicable。"""
+        sds = [e for e in parsed if e.get("type") == "smoke_sensor"]
+        assert len(sds) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-100")
+        matched = sum(1 for e in sds if func.matches(e))
+        assert matched >= 1, "EXIST-100 应在 smoke_sensor 实体上命中"
+
+    def test_exist103_applicable_on_light_alarm(self, parsed):
+        """EXIST-103（声光报警器设置判定）在 light_alarm 上 applicable。"""
+        las = [e for e in parsed if e.get("type") == "light_alarm"]
+        assert len(las) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-103")
+        matched = sum(1 for e in las if func.matches(e))
+        assert matched >= 1, "EXIST-103 应在 light_alarm 实体上命中"
+
+    def test_exist036_execute_pass_on_emergency_call(self, parsed):
+        """EXIST-036（无障碍卫生间紧急呼叫按钮存在）execute PASS（entity exists）。"""
+        ecs = [e for e in parsed if e.get("type") == "emergency_call"]
+        assert len(ecs) >= 1, f"缺少 emergency_call，当前 types={set(e.get('type') for e in parsed)}"
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-036")
+        result = func.execute(ecs[0])
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-036 期望 PASS，实际: {result.result if result else 'None'}"
+        )
