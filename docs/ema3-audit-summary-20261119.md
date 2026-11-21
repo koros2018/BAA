@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `9365319`（P-C Phase 23 COUNT-007 execute-chain + HVAC EXIST 扩展）
+> 生成时间：2026-11-19 ｜ HEAD `2ca5003`（P-C Phase 24 STRUCTURAL 规则全覆盖）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3582 passed / 29 skipped** |
+| pytest | 3195 passed | **3585 passed / 29 skipped** |
 
 ---
 
@@ -60,7 +60,7 @@
 
 ---
 
-## 三、最终审计基线（HEAD `9365319`）
+## 三、最终审计基线（HEAD `2ca5003`）
 
 ### 3.1 样本构成
 
@@ -492,13 +492,25 @@
   * EXIST-016 refuge_floor applicable + execute PASS ✅
   * EXIST-017 fire_elevator applicable + execute PASS ✅
   * drawing-52 v5 不产生 refuge_floor/fire_elevator false positive ✅
-  * UNSUPPORTED_2D_REASONS 总数锁定 108 ✅
+  * UNSUPPORTED_2D_REASONS 总数锁定 113（Phase 24 后续扩展）✅
 - **效果**：COUNT-007 补齐完整 execute-chain（PASS/FAIL/MISSING）；COUNT-027/028 执行逻辑经 _test_value bypass 验证；HVAC EXIST-016/017 适用性与执行链闭环；drawing-52 v5 无新假阳性。
 - **工作量**：0.1 人日
+
+### P-C · Phase 24：STRUCTURAL 规则全覆盖回归（✅ 已完成）
+- **背景**：structural.py 共 16 条 STR-* 规则（STR-001~016），此前仅 11 条标记为 unsupported（structural bucket = 11），剩余 5 条（STR-004/005/008/009/016）虽在生产路径因缺少 `_extract_value` handler 返回 None，但未在元数据中标记，存在被纳入可判定分母的风险。
+- **变更内容**：[atomic/__init__.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/__init__.py#L107-L122) 新增 STR-004/005/008/009/016 → `"structural"`；清理旧重复条目；更新 test_p21/test_p_c_phase1/test_pa_phase3 中所有 `== 108` assertion → `== 113`。
+- **测试**：新增 `TestPhase24StructuralCoverage`（3 条）：
+  * 16 条 STR-* 全部在 UNSUPPORTED_2D_REASONS，reason = "structural" ✅
+  * 总数锁定 113 ✅
+  * 所有 STR-* execute() 对空实体返回 None（生产路径不可判定）✅
+- **效果**：structural bucket 11→16，覆盖 structural.py 全量 16 条规则；UNSUPPORTED_2D_REASONS 完整性校验通过，结构类规则不再意外出现在可判定分母中。
+- **验收**：全量 pytest **3585 passed / 29 skipped**，零回归。
+- **工作量**：0.05 人日
 
 ---
 
 ```
+2ca5003 test(PC-phase24): STRUCTURAL 规则全覆盖补全——STR-001~016 全部标记为 structural；UNSUPPORTED_2D_REASONS 108→113，total pytest 3585 passed
 9365319 test(PC-phase23): COUNT-007 execute-chain 补齐（通用COUNT兜底handler）+ EXIST-016/017 HVAC扩展；synth_detector/fire_water/refuge_floor/fire_elevator 16条测试，drawing-52 v5无新假阳性；全量3582 passed
 b8a05d5 feat(P-B phase5): smoke_sensor/light_alarm/alarm_device/sounder 图层关键词补全——SOUNDER=SHORT_LAYER_RULES+CORE防御; synth_detector.dxf 13层扩展, Phase 5 规则(EXIST-103/DIST-029/031) applicable 验证通过; 全量3376 passed
 dc3fa14 test(PC-phase2): 无障碍设施合成样本扩充——ELEVATOR/TOILET/PARKING/HANDRAIL/EMERGENCY_CALL/SIDEWALK 六图层；ACCESS-006/COUNT-008/EXIST-028/EXIST-036 applicable 验证通过；全量3395 passed
@@ -528,4 +540,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `9365319`（P-C Phase 23 COUNT-007 execute-chain + HVAC EXIST 扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `2ca5003`（P-C Phase 24 STRUCTURAL 规则全覆盖）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
