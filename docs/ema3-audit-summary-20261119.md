@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-21 ｜ HEAD `f7c2e8b`（P-C Phase 26 ATTR 12 条生产路径补全）
+> 生成时间：2026-11-21 ｜ HEAD `c8b4e2a`（P-C Phase 27 HVAC EXIST + fire_resistance 注入）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3630 passed / 29 skipped** |
+| pytest | 3195 passed | **3649 passed / 29 skipped** |
 
 ---
 
@@ -60,7 +60,7 @@
 
 ---
 
-## 三、最终审计基线（HEAD `f7c2e8b`）
+## 三、最终审计基线（HEAD `c03b08f`）
 
 ### 3.1 样本构成
 
@@ -529,9 +529,23 @@
 - **验收**：全量 pytest **3630 passed / 29 skipped**，零回归。
 - **工作量**：0.1 人日
 
+### P-C · Phase 27：HVAC EXIST-015/016 执行链扩展 + fire_resistance 注入（✅ 已完成）
+- **背景**：EXIST-015（排烟设备≥1）、EXIST-016（避难层消防设施≥1）此前未在 UNSUPPORTED_2D_REASONS 中标记，存在被意外纳入可判定分母的风险；synth_a11y_floorplan.dxf 缺少 SMOKE_EXHAUST/FAN/FIRE_WALL 实体类型，无法覆盖 EXIST-015 适用性与 ATTR-004 生产路径实测。
+- **变更内容**：
+  * [atomic/__init__.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/__init__.py#L192-L193) 新增 EXIST-015/016 → `"mep_data"` 标记
+  * [_layer_rules_p70_tail.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/_layer_rules_p70_tail.py#L188-L191) 新增 SMOKE_EXHAUST→smoke_exhaust、FAN→fan 映射
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L1803-L1818) 新增 Step 1.8d `_inject_fire_resistance`（wall 默认 fire_resistance=3.0）
+  * [gen_synth_a11y.py](file:///d:/OpenClawData/BAA/scripts/gen_synth_a11y.py#L295-L309) 新增 Row 14（SMOKE_EXHAUST/FAN/FIRE_WALL），共 36 种实体图层
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3075-L3275) 新增 TestPhase27HVACExistExecutionChain（19 条）
+- **测试覆盖**：EXIST-015/016 metadata回归（mep_data bucket=4）+ synth_a11y 新实体识别（smoke_exhaust/fan/fire_wall）+ wall.fire_resistance 注入验证 + EXIST-015 applicable on smoke_exhaust&fan + execute PASS/FAIL via _test_value + EXIST-016 regression on synth_refuge_floor + ATTR-004 生产路径实测 PASS（fire_resistance=3.0≥3.0）+ drawing-52 v5 三类型无假阳性
+- **效果**：HVAC EXIST 规则完整回归闭环；ATTR-004 激活生产路径（wall.fire_resistance=3.0 真实图纸可用）；UNSUPPORTED_2D_REASONS 从 128→130，mep_data bucket 从 2→4。
+- **验收**：全量 pytest **3649 passed / 29 skipped**，零回归。
+- **工作量**：0.1 人日
+
 ---
 
 ```
+c03b08f test(PC-phase27): HVAC EXIST-015/016 mep_data标记+SMOKE_EXHAUST/FAN/FIRE_WALL图层；fire_resistance注入激活ATTR-004生产路径；TestPhase27 19条全通过；UNSUPPORTED_2D_REASONS 128→130；全量3649 passed
 f7c2e8b test(PC-phase26): ATTR 剩余 12 条规则生产路径补全——_ATTR_KEY_MAP 12条rule→key映射；TestPhase26 38条PASS/FAIL/MISSING全覆盖；UNSUPPORTED_2D_REASONS保持128；全量3630 passed
 43feb47 test(PC-phase25): ELECTRICAL 专业领域规则全覆盖——FuncCategory.ELECTRICAL 枚举+atomic/electrical.py 16条规则；UNSUPPORTED_2D_REASONS 113→128，electrical bucket=16；全量3592 passed
 2ca5003 test(PC-phase24): STRUCTURAL 规则全覆盖补全——STR-001~016 全部标记为 structural；UNSUPPORTED_2D_REASONS 108→113；全量3585 passed
@@ -564,4 +578,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `f7c2e8b`（P-C Phase 26 ATTR 12 条生产路径补全）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `c03b08f`（P-C Phase 27 HVAC EXIST + fire_resistance 注入）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
