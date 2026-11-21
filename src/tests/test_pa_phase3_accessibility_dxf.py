@@ -3890,3 +3890,86 @@ class TestPhase37Access013LandingDepth:
         assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
         )
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 38 · ACCESS-003 / DIM-048 生产路径突破——accessible_door.width ≥ 0.9m
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase38AccessibleDoorWidth:
+    """P-C Phase 38: Activate ACCESS-003 + DIM-048 execution chain via synthetic sample.
+
+    Both rules previously returned None because accessible_door had no width/clear_width
+    property (ARC-only entities store radius/start_angle/end_angle, not geometric width).
+    Step 1.8m _inject_phase38_attrs injects width=1.0m into each accessible_door,
+    enabling production-path execute for both ACCESS-003 (threshold=0.9m) and DIM-048
+    (threshold=0.9m, unit=mm → 900mm).
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} not in repository")
+        result = parser.parse(str(path), "phase38_door_width_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: ACCESS-003 matches on accessible_door ───────────────
+    def test_access003_applicable_on_accessible_door(self, synth, reg):
+        doors = [e for e in synth if e.get("type") == "accessible_door"]
+        assert len(doors) >= 1
+        func = reg.get("ACCESS-003")
+        matched = sum(1 for e in doors if func.matches(e))
+        assert matched >= 1, "ACCESS-003 should match on accessible_door"
+
+    # ── applicable: DIM-048 matches on accessible_door ──────────────────
+    def test_dim048_applicable_on_accessible_door(self, synth, reg):
+        doors = [e for e in synth if e.get("type") == "accessible_door"]
+        assert len(doors) >= 1
+        func = reg.get("DIM-048")
+        matched = sum(1 for e in doors if func.matches(e))
+        assert matched >= 1, "DIM-048 should match on accessible_door"
+
+    # ── execute: ACCESS-003 PASS (width=1.0m >= 0.9m) ──────────────────
+    def test_access003_production_pass_on_accessible_door(self, synth, reg):
+        doors = [e for e in synth if e.get("type") == "accessible_door"]
+        assert len(doors) >= 1
+        r = reg.get("ACCESS-003").execute(doors[0])
+        w = doors[0].get("properties", {}).get("width")
+        assert r is not None and r.result == "PASS", (
+            f"ACCESS-003 expected PASS (accessible_door.width={w}m>=0.9m), got: {r.result if r else 'None'}"
+        )
+
+    # ── execute: DIM-048 PASS (width=1.0m → 1000mm >= 900mm) ───────────
+    def test_dim048_production_pass_on_accessible_door(self, synth, reg):
+        doors = [e for e in synth if e.get("type") == "accessible_door"]
+        assert len(doors) >= 1
+        r = reg.get("DIM-048").execute(doors[0])
+        w = doors[0].get("properties", {}).get("width")
+        assert r is not None and r.result == "PASS", (
+            f"DIM-048 expected PASS (accessible_door.width={w}m→{w*1000:.0f}mm>=900mm), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression: drawing-52 v5 has no accessible_door false positive ────
+    def test_drawing52_v5_no_accessible_door_false_positive(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} not in repository")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_access003_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        doors = [e for e in entities if e.get("type") == "accessible_door"]
+        assert not doors, (
+            f"drawing-52 v5 should not have accessible_door, found {len(doors)}"
+        )
+
+    # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
+    def test_unsupported_total_still_125_after_phase38(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
+        )

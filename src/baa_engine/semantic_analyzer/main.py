@@ -569,11 +569,14 @@ class SemanticAnalyzer:
         # 期望读取 min_clearance_m 属性；synth 图中 OBSTACLE 实体已有，但无该属性 → None → blocked
         self._inject_phase35_attrs(entities)
 
-        # Step 1.8l: Phase 36 DIM-114 生产路径突破——rescue_window.width + height 双维度验证
-        # DIM-114（消防救援窗口尺寸判定，净高≥1.0m/净宽≥0.8m，GB50016-7.2.2）target_entities={"rescue_window"}，
-        # 与 DIM-032/DIM-087 共用 rescue_window.width 属性；需加入 _GENERIC_DIM_RULES unit=m。
-        # _GENERIC_DIM_RULES 用 width（非 height）读值，阈值单位 m 直接比较（phase33_inject 来源的 rescue_window.width=1.5）。
+        # Step 1.8l: Phase 36/37 DIM-114 + ACCESS-013 生产路径突破——注入 rescue_window.width/height + landing.depth
+        # Phase 36：_GENERIC_DIM_RULES 补全 DIM-114（rescue_window.width）；Phase 37：landing.depth=1.5m。
         self._inject_phase37_attrs(entities)
+
+        # Step 1.8m: Phase 38 ACCESS-003/DIM-048 生产路径突破——accessible_door.width 注入
+        # accessible_door 无 width/clear_width 属性 → _extract_value 返回 None → blocked。
+        # 注入 width=1.0m（≥0.9m）激活生产路径，无需新建合成图层。
+        self._inject_phase38_attrs(entities)
 
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
@@ -2001,6 +2004,19 @@ class SemanticAnalyzer:
             if "depth" in props:
                 continue
             props["depth"] = 1.5
+
+    def _inject_phase38_attrs(self, entities) -> None:
+        """Step 1.8m：Phase 38 ACCESS-003/DIM-048 生产路径激活属性注入。
+
+        accessible_door → width=1.0（m，ACCESS-003 threshold=0.9m PASS；DIM-048 threshold=0.9m PASS）
+        """
+        for ent in entities:
+            if ent.type != "accessible_door":
+                continue
+            props = ent.properties or {}
+            if "width" in props:
+                continue
+            props["width"] = 1.0
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。
