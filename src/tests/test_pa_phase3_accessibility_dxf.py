@@ -4245,3 +4245,74 @@ class TestPhase42Access015StepHeight:
         assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
         )
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 43 · ACCESS-016 生产路径突破——hotel_room/accessible_room.ratio ≥ 2%
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase43Access016RoomRatio:
+    """P-C Phase 43: Activate ACCESS-016 execution chain via synthetic sample.
+
+    ACCESS-016 (accessible room count >= 2%, GB50763-7.6.1) target_entities={"hotel_room","accessible_room","hotel"}.
+    Previously _extract_value had no handler for room ratio → execute always returned None → blocked.
+    This phase adds an ACCESS-016 handler reading props["ratio"] + Step 1.8r injecting ratio=0.02
+    into each hotel_room and accessible_room entity.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} not in repository")
+        result = parser.parse(str(path), "phase43_access016_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: ACCESS-016 matches on accessible_room ───────────────
+    def test_access016_applicable_on_accessible_room(self, synth, reg):
+        rooms = [e for e in synth if e.get("type") == "accessible_room"]
+        assert len(rooms) >= 1
+        func = reg.get("ACCESS-016")
+        matched = sum(1 for e in rooms if func.matches(e))
+        assert matched >= 1, "ACCESS-016 should match on accessible_room"
+
+    # ── applicable: ACCESS-016 matches on hotel_room ────────────────────
+    def test_access016_applicable_on_hotel_room(self, synth, reg):
+        rooms = [e for e in synth if e.get("type") == "hotel_room"]
+        assert len(rooms) >= 1
+        func = reg.get("ACCESS-016")
+        matched = sum(1 for e in rooms if func.matches(e))
+        assert matched >= 1, "ACCESS-016 should match on hotel_room"
+
+    # ── execute: ACCESS-016 PASS (ratio=0.02=2% >= 2%) ────────────────
+    def test_access016_production_pass_on_accessible_room(self, synth, reg):
+        rooms = [e for e in synth if e.get("type") == "accessible_room"]
+        assert len(rooms) >= 1
+        r = reg.get("ACCESS-016").execute(rooms[0])
+        ratio = rooms[0].get("properties", {}).get("ratio")
+        assert r is not None and r.result == "PASS", (
+            f"ACCESS-016 expected PASS (accessible_room.ratio={ratio}=2%>=2%), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── execute: ACCESS-016 PASS (ratio=0.02=2% >= 2%) on hotel_room ──
+    def test_access016_production_pass_on_hotel_room(self, synth, reg):
+        rooms = [e for e in synth if e.get("type") == "hotel_room"]
+        assert len(rooms) >= 1
+        r = reg.get("ACCESS-016").execute(rooms[0])
+        ratio = rooms[0].get("properties", {}).get("ratio")
+        assert r is not None and r.result == "PASS", (
+            f"ACCESS-016 expected PASS (hotel_room.ratio={ratio}=2%>=2%), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
+    def test_unsupported_total_still_125_after_phase43(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
+        )

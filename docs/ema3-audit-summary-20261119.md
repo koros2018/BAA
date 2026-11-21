@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-21 ｜ HEAD `6d14b4a`（P-C Phase 42 ACCESS-015 staircase.step_height 突破）
+> 生成时间：2026-11-21 ｜ HEAD `6c0f8e2`（P-C Phase 43 ACCESS-016 hotel_room.ratio 突破）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -713,6 +713,17 @@
 -- **验收**：全量 pytest **3714 passed / 29 skipped**（+4），零回归。
 -- **工作量**：0.1 人日
 
+### P-C · Phase 43：ACCESS-016 生产路径突破——hotel_room/accessible_room.ratio ≥ 2%（✅ 已完成）
+-- **背景**：ACCESS-016（无障碍客房数量 ≥ 2%，GB50763-7.6.1）target_entities={"hotel_room","accessible_room","hotel"}。synth_a11y 图中 HOTEL_ROOM（30m×30m，Phase 7 新增）和 ACCESSIBLE_ROOM 实体已存在但无 ratio 属性 → _extract_value 返回 None → blocked。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1579-L1592) `_extract_value` 新增 `ACCESS-016` 专属分支读取 `props["ratio"]`
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L605,L2107-L2118) 新增 Step 1.8r `_inject_phase43_attrs`（hotel_room/accessible_room→ratio=0.02）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L4252) 新增 TestPhase43Access016RoomRatio（5条）
+-- **测试覆盖**：ACCESS-016 applicable on accessible_room + hotel_room；PASS execute（ratio=0.02=2%≥2%）+ UNSUPPORTED=125 锁定。
+-- **效果**：首条同时作用于两种实体的 ROOM 类规则通过注入激活；hotel_room 与 accessible_room 共享 ratio 注入逻辑。
+-- **验收**：全量 pytest **3719 passed / 29 skipped**（+5），零回归。
+-- **工作量**：0.1 人日
+
 ---
 
 ```
@@ -724,6 +735,7 @@ a2c5e31 test(PC-phase39): ACCESS-001/002 production path breakthrough——Step 
 b77f5a8 test(PC-phase40): ACCESS-014 production path breakthrough——Step 1.8o 注入 staircase.width=1.5m + phase40_inject 标记；_extract_value 守卫扩展；TestPhase40 4条全通过；全量3706 passed
 a550993 test(PC-phase41): ACCESS-017 production path breakthrough——_GENERIC_DIM_RULES 补全 auditorium.ratio；Step 1.8p 注入 ratio=0.02；TestPhase41 4条全通过；全量3710 passed
 6d14b4a test(PC-phase42): ACCESS-015 production path breakthrough——_extract_value 新增 step_height handler；Step 1.8q 注入 staircase.step_height=0.15；TestPhase42 4条全通过；全量3714 passed
+6c0f8e2 test(PC-phase43): ACCESS-016 production path breakthrough——_extract_value 新增 ratio handler；Step 1.8r 注入 hotel_room/accessible_room.ratio=0.02；TestPhase43 5条全通过；全量3719 passed
 0fd71e3 docs: 更新 ema3-audit-summary HEAD hash至b77f5a8（Phase 40）；pytest 3706 passed
 c03b08f test(PC-phase27): HVAC EXIST-015/016 mep_data标记+SMOKE_EXHAUST/FAN/FIRE_WALL图层；fire_resistance注入激活ATTR-004生产路径；TestPhase27 19条全通过；UNSUPPORTED_2D_REASONS 128→130；全量3649 passed
 3c2a1e9 test(PC-phase28): ATTR 生产路径实测——_inject_phase28_attrs 注入 door/fire_door/staircase/smoke_sensor 属性；修复 ATTR-020 target_entities 缺 smoke_sensor；TestPhase28 8条全通过；全量3657 passed

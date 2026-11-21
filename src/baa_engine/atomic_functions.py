@@ -1576,6 +1576,20 @@ class AtomicFunction:  # class definition
                 if val > 100:
                     return val / 1000.0
                 return val
+            # Phase 43：通过 _inject_phase43_attrs 注入的 ratio（无障碍客房比例）。
+            # ACCESS-016（无障碍客房数量 ≥ 2%，GB50763-7.6.1）target_entities={"hotel_room","accessible_room","hotel"}。
+            # unit="%": 值已为小数形式（0.02 = 2%），直接返回，与原阈值 0.02 相等判定 PASS。
+            if func_id == "ACCESS-016":
+                val = props.get("ratio")
+                if val is None:
+                    return None
+                try:
+                    val = float(val)
+                except (TypeError, ValueError):
+                    return None
+                if val < 0.001:
+                    return None
+                return val
             # ACCESS-012（盲道与障碍物距离 ≥ 0.25m）：从 obstacle/tactile_paving/wall 实体读取 min_clearance_m。
             # Phase 35：main.py Step 1.8k 注入 min_clearance_m=0.30(m)，激活生产路径实测。
             if func_id == "ACCESS-012":
