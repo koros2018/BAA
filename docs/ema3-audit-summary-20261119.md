@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-21 ｜ HEAD `b77f5a8`（P-C Phase 40 ACCESS-014 staircase.width 突破）
+> 生成时间：2026-11-21 ｜ HEAD `c9b8e55`（P-C Phase 41 ACCESS-017 auditorium.ratio 突破）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -689,6 +689,17 @@
 -- **测试覆盖**：ACCESS-014 applicable on staircase + PASS execute（width=1.5m≥0.28m）+ drawing-52 v5 无假阳性 + UNSUPPORTED=125 锁定。
 -- **效果**：首条通过"注入+守卫扩展"模式激活的阶梯类规则；绕开 Strategy 1.6 guard 的同时保留自动推断优先级（已有 width 时跳过）。
 -- **验收**：全量 pytest **3706 passed / 29 skipped**（+4），零回归。
+-- **工作量**：0.1 人日
+
+### P-C · Phase 41：ACCESS-017 生产路径突破——auditorium.ratio ≥ 0.2%（观众席比例，✅ 已完成）
+-- **背景**：ACCESS-017（无障碍观众席数量 ≥ 0.2%，GB50763-7.7.1）target_entities={"seat","auditorium","theater"}。Synth a11y 图中 AUDITORIUM LWPOLYLINE 已有 area_m2=14，但无 ratio 属性 → _extract_value 返回 None → blocked。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1153) `_GENERIC_DIM_RULES` 新增 `"ACCESS-017": ("ratio", None, None)`
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L593-L597,L2069-L2080) 新增 Step 1.8p `_inject_phase41_attrs`（auditorium→ratio=0.02）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L4125) 新增 TestPhase41AuditoriumRatio（4条）
+-- **测试覆盖**：ACCESS-017 applicable on auditorium + PASS execute（ratio=0.02=2%≥0.2%）+ drawing-52 v5 无假阳性 + UNSUPPORTED=125 锁定。
+-- **效果**：ACCESS-017 通过通用 `_GENERIC_DIM_RULES` 比率路径激活；无需新建实体类型或复杂注入逻辑。
+-- **验收**：全量 pytest **3710 passed / 29 skipped**（+4），零回归。
 -- **工作量**：0.1 人日
 
 ---

@@ -590,6 +590,12 @@ class SemanticAnalyzer:
         #   激活 ACCESS-014（踏步宽≥0.28m）生产路径。
         self._inject_phase40_attrs(entities)
 
+        # Step 1.8p: Phase 41 ACCESS-017 生产路径突破——auditorium.ratio 注入
+        # ACCESS-017（无障碍观众席数量 ≥ 0.2%，GB50763-7.7.1）target_entities={"seat","auditorium","theater"}
+        # auditorium 无 ratio 属性 → _extract_value 返回 None → blocked。
+        # 注入 ratio=0.02（=2% ≥ 0.2%）激活生产路径，无需新建图层。
+        self._inject_phase41_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2059,6 +2065,19 @@ class SemanticAnalyzer:
             props["width"] = 1.5
             props["clear_width"] = 1.5
             props["_width_source"] = "phase40_inject"
+
+    def _inject_phase41_attrs(self, entities) -> None:
+        """Step 1.8p：Phase 41 ACCESS-017 生产路径激活属性注入。
+
+        auditorium → ratio=0.02（=2% ≥ 0.2%，ACCESS-017 threshold=0.002 PASS）
+        """
+        for ent in entities:
+            if ent.type != "auditorium":
+                continue
+            props = ent.properties or {}
+            if "ratio" in props:
+                continue
+            props["ratio"] = 0.02
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

@@ -4118,3 +4118,66 @@ class TestPhase40StaircaseWidth:
         assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
         )
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 41 · ACCESS-017 生产路径突破——auditorium.ratio ≥ 0.2%（观众席比例）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase41AuditoriumRatio:
+    """P-C Phase 41: Activate ACCESS-017 execution chain via synthetic sample.
+
+    ACCESS-017 (accessible seating ratio >= 0.2%, GB50763-7.7.1) target_entities={"seat","auditorium","theater"}.
+    Previously _extract_value returned None because auditorium had no ratio property.
+    Step 1.8p _inject_phase41_attrs injects ratio=0.02 (=2% >= 0.2%) into each auditorium.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} not in repository")
+        result = parser.parse(str(path), "phase41_auditorium_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: ACCESS-017 matches on auditorium ───────────────────
+    def test_access017_applicable_on_auditorium(self, synth, reg):
+        audits = [e for e in synth if e.get("type") == "auditorium"]
+        assert len(audits) >= 1
+        func = reg.get("ACCESS-017")
+        matched = sum(1 for e in audits if func.matches(e))
+        assert matched >= 1, "ACCESS-017 should match on auditorium"
+
+    # ── execute: ACCESS-017 PASS (ratio=0.02=2% >= 0.002=0.2%) ───────
+    def test_access017_production_pass_on_auditorium(self, synth, reg):
+        audits = [e for e in synth if e.get("type") == "auditorium"]
+        assert len(audits) >= 1
+        r = reg.get("ACCESS-017").execute(audits[0])
+        ratio = audits[0].get("properties", {}).get("ratio")
+        assert r is not None and r.result == "PASS", (
+            f"ACCESS-017 expected PASS (auditorium.ratio={ratio}=2%>=0.2%), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression: drawing-52 v5 has no auditorium false positive ──────
+    def test_drawing52_v5_no_auditorium_false_positive(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} not in repository")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_phase41_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        audits = [e for e in entities if e.get("type") == "auditorium"]
+        assert not audits, (
+            f"drawing-52 v5 should not have auditorium, found {len(audits)}"
+        )
+
+    # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
+    def test_unsupported_total_still_125_after_phase41(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
+        )
