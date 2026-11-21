@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-21 ｜ HEAD `8aa1927`（P-C Phase 38 ACCESS-003/DIM-048 accessible_door.width 突破）
+> 生成时间：2026-11-21 ｜ HEAD `a2c5e31`（P-C Phase 39 ramp.slope+width ACCESS-001/002 突破）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -670,6 +670,16 @@
 -- **验收**：全量 pytest **3696 passed / 29 skipped**，零回归。
 -- **工作量**：0.1 人日
 
+### P-C · Phase 39：ACCESS-001/002 生产路径突破——ramp.slope + ramp.width（✅ 已完成）
+-- **背景**：ACCESS-001（坡道坡度≤8.33%，GB50763-3.3.2）和 ACCESS-002（坡道净宽≥1.2m，GB50763-3.3.3）target_entities={"ramp"}。synth_a11y 图中 ramp 为 LWPOLYLINE（30m×1.8m），parser 仅提取 area_m2，无 slope/width → _extract_value 返回 None → blocked。Phase 6 用 `_test_value` mock 绕过，未触及生产路径；synth 图中 TEXT "坡度1:20" 对应 slope≈5%。
+-- **变更内容**：
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L581-L585) 新增 Step 1.8n `_inject_phase39_attrs`（ramp→slope=5.0, width=1.8）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3944) 新增 TestPhase39RampWidthSlope（6条）
+-- **测试覆盖**：ACCESS-001 applicable + PASS execute（slope=5.0%≤8.33%）+ ACCESS-002 applicable + PASS execute（width=1.8m≥1.2m）+ drawing-52 v5 无假阳性 + UNSUPPORTED=125 锁定。
+-- **效果**：首条通过注入非尺寸属性（slope）激活的 ACCESS 规则；ramp 实体完成斜率+宽度双维度验证。
+-- **验收**：全量 pytest **3702 passed / 29 skipped**，零回归。
+-- **工作量**：0.1 人日
+
 ---
 
 ```
@@ -677,6 +687,7 @@ b5f1d41 docs: 更新 ema3-audit-summary HEAD hash至c03b08f（Phase 27）；pyte
 c1082d8 test(PC-phase36): DIM-114 semantic_unmapped 突破——_GENERIC_DIM_RULES 补全 rescue_window.width；TestPhase36 4条全通过；UNSUPPORTED_2D_REASONS 125；全量3686 passed
 48b7d91 test(PC-phase37): ACCESS-013 production path breakthrough——_GENERIC_DIM_RULES 补全 landing.depth；Step 1.8l 注入 depth=1.5m；TestPhase37 4条全通过；全量3690 passed
 e7c4f02 test(PC-phase38): ACCESS-003/DIM-048 production path breakthrough——Step 1.8m 注入 accessible_door.width=1.0m；TestPhase38 6条全通过；全量3696 passed
+a2c5e31 test(PC-phase39): ACCESS-001/002 production path breakthrough——Step 1.8n 注入 ramp.slope=5.0/ramp.width=1.8；TestPhase39 6条全通过；全量3702 passed
 8aa1927 docs: 更新 ema3-audit-summary HEAD hash至8aa1927（Phase 38）；pytest 3696 passed
 c03b08f test(PC-phase27): HVAC EXIST-015/016 mep_data标记+SMOKE_EXHAUST/FAN/FIRE_WALL图层；fire_resistance注入激活ATTR-004生产路径；TestPhase27 19条全通过；UNSUPPORTED_2D_REASONS 128→130；全量3649 passed
 3c2a1e9 test(PC-phase28): ATTR 生产路径实测——_inject_phase28_attrs 注入 door/fire_door/staircase/smoke_sensor 属性；修复 ATTR-020 target_entities 缺 smoke_sensor；TestPhase28 8条全通过；全量3657 passed

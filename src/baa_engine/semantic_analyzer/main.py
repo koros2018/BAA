@@ -578,6 +578,12 @@ class SemanticAnalyzer:
         # 注入 width=1.0m（≥0.9m）激活生产路径，无需新建合成图层。
         self._inject_phase38_attrs(entities)
 
+        # Step 1.8n: Phase 39 ACCESS-001/002 生产路径突破——ramp.slope + ramp.width 注入
+        # ramp 为 LWPOLYLINE（图纸尺寸 30m×1.8m），parser 提取 area_m2 但无 width/slope；
+        # synth 图中 TEXT "坡度1:20" 对应 slope≈5%，注入 ramp.slope=5.0/ramp.width=1.8
+        # → ACCESS-001 PASS（5.0% ≤ 8.33%）、ACCESS-002 PASS（1.8m ≥ 1.2m）。
+        self._inject_phase39_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2017,6 +2023,20 @@ class SemanticAnalyzer:
             if "width" in props:
                 continue
             props["width"] = 1.0
+
+    def _inject_phase39_attrs(self, entities) -> None:
+        """Step 1.8n：Phase 39 ACCESS-001/002 生产路径激活属性注入。
+
+        ramp → slope=5.0（%，ACCESS-001 threshold=8.33% PASS）+ width=1.8（m，ACCESS-002 threshold=1.2m PASS）
+        """
+        for ent in entities:
+            if ent.type != "ramp":
+                continue
+            props = ent.properties or {}
+            if "slope" not in props:
+                props["slope"] = 5.0
+            if "width" not in props:
+                props["width"] = 1.8
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

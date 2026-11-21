@@ -3973,3 +3973,82 @@ class TestPhase38AccessibleDoorWidth:
         assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
         )
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 39 · ACCESS-001/002 生产路径突破——ramp.slope + ramp.width
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase39RampWidthSlope:
+    """P-C Phase 39: Activate ACCESS-001 + ACCESS-002 execution chain via synthetic sample.
+
+    Both rules previously returned None because ramp had no slope/width properties
+    (LWPOLYLINE-only area extraction). Step 1.8n _inject_phase39_attrs injects
+    ramp.slope=5.0(%) and ramp.width=1.8(m), enabling production-path execute for
+    both ACCESS-001 (threshold=8.33%, operator="<=") and ACCESS-002 (threshold=1.2m).
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} not in repository")
+        result = parser.parse(str(path), "phase39_ramp_inject_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: ACCESS-001 matches on ramp ─────────────────────────
+    def test_access001_applicable_on_ramp(self, synth, reg):
+        ramps = [e for e in synth if e.get("type") == "ramp"]
+        assert len(ramps) >= 1
+        func = reg.get("ACCESS-001")
+        matched = sum(1 for e in ramps if func.matches(e))
+        assert matched >= 1, "ACCESS-001 should match on ramp"
+
+    # ── applycable: ACCESS-002 matches on ramp ─────────────────────────
+    def test_access002_applicable_on_ramp(self, synth, reg):
+        ramps = [e for e in synth if e.get("type") == "ramp"]
+        assert len(ramps) >= 1
+        func = reg.get("ACCESS-002")
+        matched = sum(1 for e in ramps if func.matches(e))
+        assert matched >= 1, "ACCESS-002 should match on ramp"
+
+    # ── execute: ACCESS-001 PASS (slope=5.0% <= 8.33%) ────────────────
+    def test_access001_production_pass_on_ramp(self, synth, reg):
+        ramps = [e for e in synth if e.get("type") == "ramp"]
+        assert len(ramps) >= 1
+        r = reg.get("ACCESS-001").execute(ramps[0])
+        s = ramps[0].get("properties", {}).get("slope")
+        assert r is not None and r.result == "PASS", (
+            f"ACCESS-001 expected PASS (ramp.slope={s}%<=8.33%), got: {r.result if r else 'None'}"
+        )
+
+    # ── execute: ACCESS-002 PASS (width=1.8m >= 1.2m) ─────────────────
+    def test_access002_production_pass_on_ramp(self, synth, reg):
+        ramps = [e for e in synth if e.get("type") == "ramp"]
+        assert len(ramps) >= 1
+        r = reg.get("ACCESS-002").execute(ramps[0])
+        w = ramps[0].get("properties", {}).get("width")
+        assert r is not None and r.result == "PASS", (
+            f"ACCESS-002 expected PASS (ramp.width={w}m>=1.2m), got: {r.result if r else 'None'}"
+        )
+
+    # ── regression: drawing-52 v5 has no ramp entities (already verified) ────
+    def test_drawing52_v5_no_ramp_entities(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} not in repository")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_ramp_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        ramps = [e for e in entities if e.get("type") == "ramp"]
+        assert not ramps, f"drawing-52 v5 should not have ramp, found {len(ramps)}"
+
+    # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
+    def test_unsupported_total_still_125_after_phase39(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
+        )
