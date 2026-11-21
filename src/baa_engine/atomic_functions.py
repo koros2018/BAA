@@ -1149,6 +1149,7 @@ class AtomicFunction:  # class definition
             "DIM-032": ("width", "mm", None),         # Phase 32：消防救援窗口净宽≥1000mm（GB50016-7.2.4）
             "DIM-087": ("width", "m", None),          # Phase 34：救援窗口尺寸≥1.0m（GB50016-7.2.3）unit=m
             "DIM-114": ("width", "m", None),          # Phase 36：救援窗口尺寸≥1.0m（GB50016-7.2.2）rescue_window.width
+            "ACCESS-013": ("depth", "m", None),       # Phase 37：休息平台深度≥1.5m（GB50763-3.3.4）landing.depth
         }
         # 净高/转弯半径规则（2026-11-16 引入 3D 属性图纸）：语义是消防车道净高/
         # 转弯半径，非车道宽度。从 _GENERIC_DIM_RULES 移除后在此拦截，读 height/

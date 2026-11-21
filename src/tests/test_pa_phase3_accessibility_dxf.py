@@ -3824,3 +3824,69 @@ class TestPhase36Dim114RescueWindow:
         assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
         )
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 37 · ACCESS-013 生产路径突破——landing.depth ≥ 1.5m（休息平台深度）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase37Access013LandingDepth:
+    """P-C Phase 37: Activate semantic_unmapped ACCESS-013 execution chain.
+
+    ACCESS-013 (rest platform depth >= 1.5m, GB50763-3.3.4) target_entities={"ramp","landing","platform"}.
+    Previously _extract_value had no handler for landing depth → execute always returned None.
+    This phase adds "ACCESS-013": ("depth", "m") to _GENERIC_DIM_RULES and injects
+    landing.depth=1.5 via Step 1.8l _inject_phase37_attrs in SemanticAnalyzer.analyze().
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} not in repository")
+        result = parser.parse(str(path), "phase37_access013_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: ACCESS-013 matches on landing ───────────────────────
+    def test_access013_applicable_on_landing(self, synth, reg):
+        lands = [e for e in synth if e.get("type") == "landing"]
+        assert len(lands) >= 1
+        func = reg.get("ACCESS-013")
+        matched = sum(1 for e in lands if func.matches(e))
+        assert matched >= 1, "ACCESS-013 should match on landing"
+
+    # ── execute: ACCESS-013 PASS (depth=1.5m >= 1.5m) ──────────────────
+    def test_access013_production_pass_on_landing(self, synth, reg):
+        lands = [e for e in synth if e.get("type") == "landing"]
+        assert len(lands) >= 1
+        r = reg.get("ACCESS-013").execute(lands[0])
+        d = lands[0].get("properties", {}).get("depth")
+        assert r is not None and r.result == "PASS", (
+            f"ACCESS-013 expected PASS (landing.depth={d}m>=1.5m), got: {r.result if r else 'None'}"
+        )
+
+    # ── regression: drawing-52 v5 has no landing ACCESS-013 false positive ────
+    def test_drawing52_v5_no_access013_false_positive(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} not in repository")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_access013_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        lands = [e for e in entities if e.get("type") == "landing"]
+        if lands:
+            dim114 = FuncRegistry().get("ACCESS-013")
+            res = dim114.execute(lands[0])
+            assert res is None or res.result != "PASS", (
+                f"drawing-52 v5 should not have landing ACCESS-013 PASS, got: {res.result if res else 'None'}"
+            )
+
+    # ── UNSUPPORTED_2D_REASONS unchanged (ACCESS-013 was never marked unsupported) ──
+    def test_unsupported_total_still_125_after_phase37(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
+        )

@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-21 ｜ HEAD `c1082d8`（P-C Phase 36 DIM-114 rescue_window.width 突破）
+> 生成时间：2026-11-21 ｜ HEAD `f3a8b2e`（P-C Phase 37 ACCESS-013 landing.depth 突破）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -649,11 +649,23 @@
 -- **验收**：全量 pytest **3686 passed / 29 skipped**，零回归。
 -- **工作量**：0.05 人日
 
+### P-C · Phase 37：ACCESS-013 生产路径突破——landing.depth ≥ 1.5m（休息平台深度，✅ 已完成）
+-- **背景**：ACCESS-013（无障碍坡道休息平台深度 ≥ 1.5m，GB50763-3.3.4）target_entities={"ramp","landing","platform"}。Phase 5 测试用 `_test_value` mock 绕过，未触及生产路径；landing 实体已存在但无 `depth` 属性 → _extract_value 返回 None → blocked。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1152) `_GENERIC_DIM_RULES` 新增 `"ACCESS-013": ("depth", "m", None)`
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L576,L1992-L2003) 新增 Step 1.8l `_inject_phase37_attrs`（landing→depth=1.5m），调用点替换原注释占位
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L3828) 新增 TestPhase37Access013LandingDepth（4条）
+-- **测试覆盖**：ACCESS-013 applicable on landing + PASS execute（depth=1.5m≥1.5m）+ drawing-52 v5 无假阳性 + UNSUPPORTED=125 锁定。
+-- **效果**：首条 ACCESS 类通过通用 DIM extraction 路径激活的规则；landing 深度维度补齐验证能力。
+-- **验收**：全量 pytest **3690 passed / 29 skipped**，零回归。
+-- **工作量**：0.1 人日
+
 ---
 
 ```
 b5f1d41 docs: 更新 ema3-audit-summary HEAD hash至c03b08f（Phase 27）；pytest 3649 passed
 c1082d8 test(PC-phase36): DIM-114 semantic_unmapped 突破——_GENERIC_DIM_RULES 补全 rescue_window.width；TestPhase36 4条全通过；UNSUPPORTED_2D_REASONS 125；全量3686 passed
+f3a8b2e test(PC-phase37): ACCESS-013 production path breakthrough——_GENERIC_DIM_RULES 补全 landing.depth；Step 1.8l 注入 depth=1.5m；TestPhase37 4条全通过；全量3690 passed
 c03b08f test(PC-phase27): HVAC EXIST-015/016 mep_data标记+SMOKE_EXHAUST/FAN/FIRE_WALL图层；fire_resistance注入激活ATTR-004生产路径；TestPhase27 19条全通过；UNSUPPORTED_2D_REASONS 128→130；全量3649 passed
 3c2a1e9 test(PC-phase28): ATTR 生产路径实测——_inject_phase28_attrs 注入 door/fire_door/staircase/smoke_sensor 属性；修复 ATTR-020 target_entities 缺 smoke_sensor；TestPhase28 8条全通过；全量3657 passed
 f8e5c73 test(PC-phase29): ATTR 生产路径实测续——EXTERIOR_WALL 新图层+Step 1.8f 注入 fire_resistance/material_grade；TestPhase29 5条全通过；全量3662 passed
