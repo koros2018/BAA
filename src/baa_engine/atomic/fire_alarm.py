@@ -75,7 +75,7 @@ MODULE_FUNCS = [  # module-level atomic function registry
         description="探测器类型应与保护场所火灾特性匹配（GB50116-3.2.1）",
         category=FuncCategory.ATTR,
         clause_id="GB50116-3.2.1",
-        target_entities={"smoke_detector", "heat_detector", "detector", "sensor"},
+        target_entities={"smoke_detector", "heat_detector", "detector", "sensor", "smoke_sensor"},
         operator=">=",
         threshold=1.0,
         unit="处",

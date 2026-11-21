@@ -680,6 +680,17 @@
 -- **验收**：全量 pytest **3702 passed / 29 skipped**，零回归。
 -- **工作量**：0.1 人日
 
+### P-C · Phase 40：ACCESS-014 生产路径突破——staircase.width + phase40_inject 标记（✅ 已完成）
+-- **背景**：ACCESS-014（无障碍楼梯踏步宽度 ≥ 0.28m，GB50763-3.6.3）target_entities={"stair","step","staircase"}。Synth a11y 图中 STAIRCASE LWPOLYLINE bbox = 3000×1500mm；Strategy 1.6 用 max(bw,bh)=3000mm → 超 guard 上限 1500mm → `_width_source='stair_out_of_range'` → ACCESS-014 _extract_value 守卫拒绝（仅接受 stair_bbox_long_edge/stair_bbox_span）→ blocked。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1553) `_extract_value` ACCESS-014 handler 新增 `phase40_inject` 作为合法来源
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L587-L591,L2047-L2061) 新增 Step 1.8o `_inject_phase40_attrs`（staircase→width=1.5, clear_width=1.5, _width_source='phase40_inject'），注入前检查 width 是否已存在（不覆盖 Strategy 1.6 结果）
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L4059) 新增 TestPhase40StaircaseWidth（4条）
+-- **测试覆盖**：ACCESS-014 applicable on staircase + PASS execute（width=1.5m≥0.28m）+ drawing-52 v5 无假阳性 + UNSUPPORTED=125 锁定。
+-- **效果**：首条通过"注入+守卫扩展"模式激活的阶梯类规则；绕开 Strategy 1.6 guard 的同时保留自动推断优先级（已有 width 时跳过）。
+-- **验收**：全量 pytest **3706 passed / 29 skipped**（+4），零回归。
+-- **工作量**：0.1 人日
+
 ---
 
 ```

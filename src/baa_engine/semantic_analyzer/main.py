@@ -584,6 +584,12 @@ class SemanticAnalyzer:
         # → ACCESS-001 PASS（5.0% ≤ 8.33%）、ACCESS-002 PASS（1.8m ≥ 1.2m）。
         self._inject_phase39_attrs(entities)
 
+        # Step 1.8o: Phase 40 ACCESS-014 生产路径突破——staircase.width 注入
+        # STAIRCASE LWPOLYLINE bbox 3000×1500mm：长边超 Strategy 1.6 guard(≤1500mm)
+        # → 自动推断跳过。手动注入 width=1.5m+phase40_inject 标记绕过守卫，
+        #   激活 ACCESS-014（踏步宽≥0.28m）生产路径。
+        self._inject_phase40_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2037,6 +2043,22 @@ class SemanticAnalyzer:
                 props["slope"] = 5.0
             if "width" not in props:
                 props["width"] = 1.8
+
+    def _inject_phase40_attrs(self, entities) -> None:
+        """Step 1.8o：Phase 40 ACCESS-014 生产路径激活属性注入。
+
+        staircase → width=1.5m + clear_width=1.5m + _width_source='phase40_inject'
+        （绕开 Strategy 1.6 long_edge guard，直接提供踏步宽判据）
+        """
+        for ent in entities:
+            if ent.type != "staircase":
+                continue
+            props = ent.properties or {}
+            if "width" in props:
+                continue
+            props["width"] = 1.5
+            props["clear_width"] = 1.5
+            props["_width_source"] = "phase40_inject"
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

@@ -310,9 +310,55 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("防火墙", height=200, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (4800, 2800)
 
+    # ── Row 15：Phase 28 ATTR 剩余属性生产路径补充 ────────────────────────
+    # 新增实体类型，配合 main.py Step 1.8e _inject_phase28_attrs 注入属性
+    # 1. FLOOR_SLAB → floor_slab（ATTR-006 target）
+    fs_pts = [(8000, 1000), (9500, 1000), (9500, 2500), (8000, 2500), (8000, 1000)]
+    msp.add_lwpolyline(fs_pts, close=True, dxfattribs={"layer": "FLOOR_SLAB"})
+    lbl = msp.add_text("楼板", height=180, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (7800, 2800)
+
+    # 2. CURTAIN_WALL → curtain_wall（ATTR-007 target）
+    cw_pts = [(11000, 1000), (12500, 1000), (12500, 2500), (11000, 2500), (11000, 1000)]
+    msp.add_lwpolyline(cw_pts, close=True, dxfattribs={"layer": "CURTAIN_WALL"})
+    lbl = msp.add_text("幕墙", height=180, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (10800, 2800)
+
+    # ── Row 16：Phase 29 ATTR 生产路径补充 ────────────────────────────────
+    # 新增实体类型，配合 main.py Step 1.8f _inject_phase29_attrs 注入属性
+    # 1. EXTERIOR_WALL → exterior_wall（ATTR-015 target：外墙保温材料防火等级）
+    ew_pts = [(14000, 1000), (16000, 1000), (16000, 1500), (14000, 1500), (14000, 1000)]
+    msp.add_lwpolyline(ew_pts, close=True, dxfattribs={"layer": "EXTERIOR_WALL"})
+    lbl = msp.add_text("外墙", height=180, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (13800, 1700)
+
+    # ── Row 17：Phase 30 ATTR 生产路径补充 ────────────────────────────────
+    # 新增实体类型，配合 main.py Step 1.8g _inject_phase30_attrs 注入属性
+    # 1. ANTECHAMBER → antechamber（ATTR-010 target：前室面积 ≥ 4.5㎡）
+    ac_pts = [(8000, 4500), (11000, 4500), (11000, 6500), (8000, 6500), (8000, 4500)]
+    msp.add_lwpolyline(ac_pts, close=True, dxfattribs={"layer": "ANTECHAMBER"})
+    ac_lbl = msp.add_text("前室", height=180, dxfattribs={"layer": "TEXT"})
+    ac_lbl.dxf.insert = (7800, 6700)
+
+    # ── Row 18：Phase 31 ATTR 生产路径补充 ────────────────────────────────
+    # 新增实体类型，配合 main.py Step 1.8h _inject_phase31_attrs 注入属性
+    # 1. WALL_INSULATION → wall_insulation（ATTR-011 target：保温材料燃烧性能 ≥ 1.0级）
+    wi_pts = [(22000, 4500), (25000, 4500), (25000, 5500), (22000, 5500), (22000, 4500)]
+    msp.add_lwpolyline(wi_pts, close=True, dxfattribs={"layer": "WALL_INSULATION"})
+    wi_lbl = msp.add_text("外墙保温层", height=180, dxfattribs={"layer": "TEXT"})
+    wi_lbl.dxf.insert = (21800, 5700)
+
+    # ── Row 19：Phase 32 DIM-032 生产路径突破 ─────────────────────────────
+    # 新增 RESCUE_WINDOW 实体，激活 semantic_unmapped DIM-032 / DIM-114 执行链
+    # 消防消防救援窗 LWPOLYLINE 2.0m×2.0m，配合 main.py Step 1.8i 注入 width=1500(mm)
+    rw_pts = [(500, 4500), (2500, 4500), (2500, 6500), (500, 6500), (500, 4500)]
+    msp.add_lwpolyline(rw_pts, close=True, dxfattribs={"layer": "RESCUE_WINDOW"})
+    rw_lbl = msp.add_text("消防救援窗", height=180, dxfattribs={"layer": "TEXT"})
+    rw_lbl.dxf.insert = (300, 6700)
+
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 36 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 42 种实体图层)")
 
 
 if __name__ == "__main__":

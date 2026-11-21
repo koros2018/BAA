@@ -23,8 +23,10 @@ class TestUnsupported2dFlag:
         # + 电气 16（EXIST-024/026/042/045/077/078/079/DIM-112/108/109/117/120/121/122/123/124，Phase 25；
         #            DIM-124 原属 product_spec，迁移至 electrical，product_spec 同步减少）
         # （原 110 剔除 ACCESS-019/020：Phase 14 新增 _extract_value handler）
-        assert len(UNSUPPORTED_2D_REASONS) == 130
-        assert len(set(UNSUPPORTED_2D_REASONS)) == 130
+        # Phase 34 移除 DIM-087（救援窗口尺寸 ≥ 1.0m，已通过 rescue_window.width 实测突破）
+        # Phase 35 移除 ACCESS-012（盲道与障碍物距离 ≥ 0.25m，已通过 obstacle.min_clearance_m 注入支持）
+        assert len(UNSUPPORTED_2D_REASONS) == 125
+        assert len(set(UNSUPPORTED_2D_REASONS)) == 125
 
     def test_every_id_exists_in_registry(self):
         known = {f.func_id for f in ATOMIC_FUNCTIONS}

@@ -64,10 +64,9 @@ UNSUPPORTED_2D_REASONS = {
     "DIM-079": "non_geometric",  # 疏散净宽 m/百人
     "DIM-109": "non_geometric",  # 消防水箱容积 m³
     "DIM-111": "non_geometric",  # 排烟风速 m/s
-    "DIM-032": "semantic_unmapped",  # 救援窗 1000mm（无救援窗图层约定）
+    # DIM-032/DIM-114 突破（Phase 32/36）：救援窗 width(m) 注入支持，已从 semantic_unmapped 移除
     "DIM-102": "semantic_unmapped",  # 避难区 2.0m（无避难区图层约定）
     "DIM-110": "semantic_unmapped",  # 自然排烟窗面积比 2%（无排烟口图层约定）
-    "DIM-114": "semantic_unmapped",  # 消防救援窗 1.0m
     "DIM-115": "semantic_unmapped",  # 前室 1.5m（需前室形式语义）
     "ATTR-004": "product_spec",  # 防火墙耐火极限 3.0h
     "ATTR-005": "product_spec",  # 防火门等级 2.0 级
@@ -80,7 +79,7 @@ UNSUPPORTED_2D_REASONS = {
     "ATTR-017": "product_spec",  # 外墙开口 1.0 处
     "ATTR-018": "product_spec",  # 楼梯踏步 1.0 处
     "ATTR-019": "product_spec",  # 防火门等级 1.0 级
-    "ACCESS-012": "semantic_unmapped",  # 盲道与障碍物 0.25m
+    # ACCESS-012 突破（Phase 35）：obstacle.min_clearance_m 注入支持盲道与障碍物距离判定（≥0.25m）
     "THERM-001": "thermal",
     "THERM-003": "thermal",
     "THERM-004": "thermal",
@@ -155,8 +154,8 @@ UNSUPPORTED_2D_REASONS = {
     # DIM-099 救援窗口最小净高 ≥1.0m：需 height，2D 平面图无净高语义
     "DIM-013": "semantic_unmapped",
     "DIM-016": "semantic_unmapped",
-    "DIM-087": "semantic_unmapped",
-    "DIM-099": "semantic_unmapped",
+    # DIM-087 突破（Phase 34）：已加入 _GENERIC_DIM_RULES unit=m；rescue_window.width=1.5m≥1.0m PASS
+    # DIM-099 突破（Phase 33）：已加入 _CLEAR_HEIGHT_RULES；通过合成 height 注入支持生产路径
     # DIM-015 袋形走道疏散距离 ≤15m：需疏散路径拓扑，同 DIM-056/094 口径
     "DIM-015": "path_topology",
     # ── 产品/系统选型规则（2026-11-16 标记准确性补齐）──

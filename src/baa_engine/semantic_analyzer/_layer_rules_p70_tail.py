@@ -251,4 +251,8 @@ LAYER_RULES_P70_TAIL = {
     "喷淋主管": "sprinkler_system",
     "EXIT_DOOR": "exit_door",  # Phase 18：疏散出口（DIM-006/DIM-021/EXIST-021 target）
     "疏散出口": "exit_door",
+    "ANTECHAMBER": "antechamber",  # Phase 30：防烟楼梯间前室（ATTR-010 target）
+    "前室": "antechamber",
+    "WALL_INSULATION": "wall_insulation",  # Phase 31：外墙保温材料（ATTR-011 target）
+    "外墙保温": "wall_insulation",
 }
