@@ -740,7 +740,7 @@
   * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L650-L662) `_extract_value` 在通用宽度路径之前新增 `DIM-013` 专属分支，读取 `props["clearance_height"]`（m→mm×1000）
   * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L618-L622,L2150-L2161) 新增 Step 1.8t `_inject_phase45_attrs`（room→clearance_height=2.5）
   * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L4385) 新增 TestPhase45Dim013ClearHeight（3条）
--- **测试覆盖**：DIM-013 applicable on room + PASS execute（clearance_height=2.5m=2500mm≥2000mm）+ UNSUPPORTED=125 锁定。
+-- **测试覆盖**：DIM-013 applicable on room + PASS execute（clearance_height=2.5m=2500mm≥2000mm）+ UNSUPPORTED=124（DIM-013 已从 UNSUPPORTED_2D_REASONS 移除）。
 -- **效果**：首条通过"前置拦截"范式激活的规则；为后续需要特殊单位换算的规则提供可复用模式。
 -- **验收**：全量 pytest **3726 passed / 29 skipped**（+3），零回归。
 -- **工作量**：0.1 人日
