@@ -1455,3 +1455,138 @@ class TestPhase13FireDomainApplicable:
         assert result is not None and result.result == "PASS", (
             f"EXIST-036 期望 PASS，实际: {result.result if result else 'None'}"
         )
+
+    def test_exist100_execute_fail_on_missing_entity(self):
+        """EXIST-100（感烟探测器）在实体缺失时 FAIL（missing_entity guard）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-100")
+        result = func.execute(None)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-100 missing entity 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist103_execute_fail_on_missing_entity(self):
+        """EXIST-103（声光报警器）在实体缺失时 FAIL（missing_entity guard）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-103")
+        result = func.execute(None)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-103 missing entity 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist100_execute_pass_with_exists_flag(self):
+        """EXIST-100 在有 exists=True 的 smoke_sensor 上 PASS（生产路径）。"""
+        entity = {
+            "id": "sim_smoke_001",
+            "type": "smoke_sensor",
+            "properties": {"exists": True},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-100")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-100 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist103_execute_pass_with_exists_flag(self):
+        """EXIST-103 在有 exists=True 的 light_alarm 上 PASS（生产路径）。"""
+        entity = {
+            "id": "sim_alarm_001",
+            "type": "light_alarm",
+            "properties": {"exists": True},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-103")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-103 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+
+class TestPhase15FireExecuteChainAndPADomain:
+    """P-C Phase 15：消防 EXIST 规则 execute-chain 补全 + P-A 领域实体扩展。
+
+    Phase 15a（EXIST execute-chain）：
+      - EXIST-100/103 MISSING entity → FAIL（生产路径 guard 验证）
+      - EXIST-100/103 exists=True → PASS（production path 通过）
+    Phase 15b（P-A 领域扩展）：
+      - EXIT_SIGN 层 CIRCLE r=80mm → type=exit_sign（synth 图已含）
+      - EXIST-004（疏散指示标志）applicable + execute PASS/FAIL
+      - EXIST-011（应急照明）applicable regression
+      - drawing-52 v5 不产生 exit_sign/false positive
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase15_domain_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    # ── Phase 15a：EXIST-100/103 execute-chain FAIL/PASS ────────────────
+    # （已有 test_exist100_execute_fail_on_missing_entity 等放在 TestPhase13FireDomainApplicable；
+    #  此处在同一合成图上补充 exit_sign 领域的同模式测试，保持分层职责清晰。）
+
+    # ── Phase 15b：EXIT_SIGN 新实体识别 + EXIST-004/011 适用性 ─────────
+    def test_exit_sign_entity_exists(self, parsed):
+        """EXIT_SIGN 层 CIRCLE r=80mm → type=exit_sign（p70_tail 映射）。"""
+        es = [e for e in parsed if e.get("type") == "exit_sign"]
+        assert len(es) >= 1, f"缺少 exit_sign，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_exist004_applicable_on_exit_sign(self, parsed):
+        """EXIST-004（疏散指示标志设置判定）在 exit_sign 上 applicable。"""
+        ess = [e for e in parsed if e.get("type") == "exit_sign"]
+        assert len(ess) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-004")
+        matched = sum(1 for e in ess if func.matches(e))
+        assert matched >= 1, "EXIST-004 应在 exit_sign 实体上命中"
+
+    def test_exist004_execute_fail_on_missing(self):
+        """EXIST-004 在无实体时 FAIL（missing_entity guard）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-004")
+        result = func.execute(None)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-004 missing entity 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist004_execute_pass_with_exists_true(self):
+        """EXIST-004 在有 exists=True 的 exit_sign 上 PASS（生产路径）。"""
+        entity = {
+            "id": "sim_exit_001",
+            "type": "exit_sign",
+            "properties": {"exists": True},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-004")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-004 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist011_target_metadata(self):
+        """EXIST-011（应急照明）target_entities 包含 emergency_light/exit_sign（regression）。"""
+        from src.baa_engine.atomic.fire_general.exist_functions import MODULE_FUNCS as exist_funcs
+        func = next((f for f in exist_funcs if f.func_id == "EXIST-011"), None)
+        assert func is not None, "EXIST-011 应存在于 exist_functions 模块"
+        targets = set(getattr(func, "target_entities", []))
+        assert "emergency_light" in targets or "exit_sign" in targets, (
+            f"EXIST-011 target_entities 应含 emergency_light/exit_sign，实际: {targets}"
+        )
+
+    def test_no_false_positive_exit_sign_on_drawing52(self, parser, analyzer):
+        """drawing-52 v5 不产生 exit_sign false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_phase15_exit_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        found = [e["type"] for e in entities if e.get("type") == "exit_sign"]
+        assert not found, f"drawing-52 v5 不应含 exit_sign false positive，发现: {found}"

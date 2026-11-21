@@ -235,9 +235,21 @@ def _make_synth_a11y(path: Path) -> None:
     ]
     msp.add_lwpolyline(wall_pts, close=True, dxfattribs={"layer": "WALL"})
 
+    # ── Row 9：Phase 15 P-A 扩展实体 ───────────────────────────────────
+    # 1. EXIT_SIGN → exit_sign（EXIST-004：安全出口标识设置判定）
+    #    CIRCLE r=80mm 作为出口标志符号，位于坡道入口上方
+    msp.add_circle(center=(29500, 5500), radius=80, dxfattribs={"layer": "EXIT_SIGN"})
+    lbl = msp.add_text("安全出口", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (29300, 5800)
+
+    # 2. CORRIDOR → corridor（EXIST-056/075：疏散走道；EXIST-010：广播设备）
+    msp.add_line((3000, 4500), (12000, 4500), dxfattribs={"layer": "CORRIDOR"})
+    lbl = msp.add_text("疏散走廊", height=250, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (5000, 4800)
+
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 23 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 25 种实体图层)")
 
 
 if __name__ == "__main__":

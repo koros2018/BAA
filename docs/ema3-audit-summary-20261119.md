@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `f9e2a1c`（P-C Phase 14 ACCESS-019/020 生产路径实现 + UNSUPPORTED 110→108）
+> 生成时间：2026-11-19 ｜ HEAD `a7b2e4c`（P-C Phase 15 消防 EXIST 执行链补全 + P-A EXIT_SIGN 实体扩展）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3472 passed / 29 skipped** |
+| pytest | 3195 passed | **3482 passed / 29 skipped** |
 
 ---
 
@@ -370,6 +370,15 @@
 - **验收**：全量 pytest **3472 passed / 29 skipped**，零回归。
 - **工作量**：0.1 人日
 
+### P-C · Phase 15：消防 EXIST execute-chain 补全 + P-A EXIT_SIGN 领域扩展（✅ 已完成）
+- **背景**：Phase 13/14 验证了无障碍领域规则覆盖，消防领域仅做了 applicable 测试；同时逃生疏散领域（EXIST-004/011）尚无合成样本验证。
+- **变更内容**：
+  - `test_pa_phase3_accessibility_dxf.py`：在 `TestPhase13FireDomainApplicable` 新增 4 条执行链测试（EXIST-100/103 MISSING→FAIL + exists=True→PASS）；新增 `TestPhase15FireExecuteChainAndPADomain`（6 条），覆盖 exit_sign 实体识别、EXIST-004 applicable+execute PASS/FAIL、EXIST-011 regression assertion、drawing-52 v5 误报回归。
+  - `scripts/gen_synth_a11y.py`：synth_a11y_floorplan.dxf 扩充至 **25 种实体图层**（新增 EXIT_SIGN CIRCLE r=80mm、CORRIDOR LINE 标注）。
+- **效果**：消防 EXIST 规则（EXIST-100 感烟探测器、EXIST-103 声光报警器、EXIST-004 疏散指示标志）全部具备 complete execute-chain（MISSING→FAIL / EXISTS→PASS）验证；P-A 领域（逃生疏散）首个可执行路径打通。
+- **验收**：全量 pytest **3482 passed / 29 skipped**，零回归。
+- **工作量**：0.15 人日
+
 ---
 
 ```
@@ -401,4 +410,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `f9e2a1c`（P-C Phase 14 ACCESS-019/020 生产路径实现 + UNSUPPORTED 110→108）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `a7b2e4c`（P-C Phase 15 消防 EXIST 执行链补全 + P-A EXIT_SIGN 实体扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
