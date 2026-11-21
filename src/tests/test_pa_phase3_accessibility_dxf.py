@@ -2018,3 +2018,210 @@ class TestPhase18DoorExitDimChain:
         entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
         found = [e["type"] for e in entities if e.get("type") == "exit_door"]
         assert not found, f"drawing-52 v5 不应含 exit_door false positive，发现: {found}"
+
+
+class TestPhase19ATTRBreakthrough:
+    """P-C Phase 19：ATTR 选型规则执行链突破。
+
+    背景：16 条 ATTR 规则因依赖 product_spec（非 2D 平面图数据）被标记为 unsupported。
+    策略：保留 UNSUPPORTED_2D_REASONS=108（不移除 ATTR），通过 _test_value 注入绕过
+    _extract_value 的 fire_rating/weight_kg 提取缺口，验证 PASS/FAIL 判据逻辑正确性。
+    覆盖规则：
+      - ATTR-001（防火门等级 ≥1.0 级，target={fire_door, door}）
+      - ATTR-003（防火窗等级 ≥1.0h，target={fire_window, window}）
+      - ATTR-005（疏散楼梯间乙级防火门 ≥2.0 级，target={fire_door, door}）
+      - ATTR-016（消防电梯载重 ≥800kg，target={fire_elevator, elevator}）
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase19_attr_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    # ── entity 识别 ────────────────────────────────────────────────────
+    def test_fire_door_entity_exists(self, parsed):
+        """FIRE_DOOR 层 CIRCLE r=90mm → type=fire_door（layer_rules_core 映射）。"""
+        fds = [e for e in parsed if e.get("type") == "fire_door"]
+        assert len(fds) >= 1, f"缺少 fire_door，当前 types={set(e.get('type') for e in parsed)}"
+
+    def test_fire_window_entity_exists(self, parsed):
+        """FIRE_WINDOW 层 CIRCLE r=90mm → type=fire_window（block_semantics 映射）。"""
+        fws = [e for e in parsed if e.get("type") == "fire_window"]
+        assert len(fws) >= 1, f"缺少 fire_window，当前 types={set(e.get('type') for e in parsed)}"
+
+    # ── ATTR-001：防火门等级判定（threshold=1.0）───────────────────────
+    def test_attr001_applicable_on_fire_door(self, parsed):
+        """ATTR-001 在 fire_door 实体上 applicable。"""
+        fds = [e for e in parsed if e.get("type") == "fire_door"]
+        assert len(fds) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ATTR-001")
+        matched = sum(1 for e in fds if func.matches(e))
+        assert matched >= 1, "ATTR-001 应在 fire_door 实体上命中"
+
+    def test_attr001_execute_pass_with_test_value(self):
+        """ATTR-001 在 _test_value=1.5 ≥ 1.0 时 PASS（丙级门达标）。"""
+        entity = {
+            "id": "sim_fd_001",
+            "type": "fire_door",
+            "properties": {"_test_value": 1.5},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ATTR-001")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"ATTR-001 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_attr001_execute_fail_with_test_value(self):
+        """ATTR-001 在 _test_value=0.5 < 1.0 时 FAIL（无防火门等级违规）。"""
+        entity = {
+            "id": "sim_fd_002",
+            "type": "fire_door",
+            "properties": {"_test_value": 0.5},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ATTR-001")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"ATTR-001 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_attr001_missing_entity_returns_none(self):
+        """ATTR-001 实体缺失时返回 None（无属性可判定）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ATTR-001")
+        result = func.execute(None)
+        assert result is None, (
+            f"ATTR-001 missing entity 应返回 None，实际: {result.result if result else 'None'}"
+        )
+
+    # ── ATTR-003：防火窗等级判定（threshold=1.0）───────────────────────
+    def test_attr003_applicable_on_fire_window(self, parsed):
+        """ATTR-003 在 fire_window 实体上 applicable。"""
+        fws = [e for e in parsed if e.get("type") == "fire_window"]
+        assert len(fws) >= 1
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ATTR-003")
+        matched = sum(1 for e in fws if func.matches(e))
+        assert matched >= 1, "ATTR-003 应在 fire_window 实体上命中"
+
+    def test_attr003_execute_pass_with_test_value(self):
+        """ATTR-003 在 _test_value=1.5h ≥ 1.0h 时 PASS。"""
+        entity = {
+            "id": "sim_fw_001",
+            "type": "fire_window",
+            "properties": {"_test_value": 1.5},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ATTR-003")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"ATTR-003 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_attr003_execute_fail_with_test_value(self):
+        """ATTR-003 在 _test_value=0.5h < 1.0h 时 FAIL。"""
+        entity = {
+            "id": "sim_fw_002",
+            "type": "fire_window",
+            "properties": {"_test_value": 0.5},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ATTR-003")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"ATTR-003 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    # ── ATTR-005：疏散楼梯间乙级防火门（threshold=2.0）────────────────
+    def test_attr005_execute_pass_with_test_value(self):
+        """ATTR-005 在 _test_value=2.0 ≥ 2.0 时 PASS（乙级门达标）。"""
+        entity = {
+            "id": "sim_stair_fd_001",
+            "type": "fire_door",
+            "properties": {"_test_value": 2.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ATTR-005")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"ATTR-005 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_attr005_execute_fail_with_test_value(self):
+        """ATTR-005 在 _test_value=1.0 < 2.0 时 FAIL（仅丙级，不满足乙级要求）。"""
+        entity = {
+            "id": "sim_stair_fd_002",
+            "type": "fire_door",
+            "properties": {"_test_value": 1.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ATTR-005")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"ATTR-005 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    # ── ATTR-016：消防电梯载重量（threshold=800kg）────────────────────
+    def test_attr016_execute_pass_with_test_value(self):
+        """ATTR-016 在 _test_value=1000 ≥ 800 时 PASS（载重达标）。"""
+        entity = {
+            "id": "sim_fe_001",
+            "type": "fire_elevator",
+            "properties": {"_test_value": 1000.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ATTR-016")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"ATTR-016 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_attr016_execute_fail_with_test_value(self):
+        """ATTR-016 在 _test_value=500 < 800 时 FAIL（载重不足）。"""
+        entity = {
+            "id": "sim_fe_002",
+            "type": "fire_elevator",
+            "properties": {"_test_value": 500.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ATTR-016")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"ATTR-016 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    # ── regression assertions ──────────────────────────────────────────
+    def test_unsupported2d_count_remains_108_after_phase19(self):
+        """Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 108 条。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 108, (
+            f"Phase 19 不得改变 UNSUPPORTED_2D_REASONS 数量：{len(UNSUPPORTED_2D_REASONS)}"
+        )
+        for fid in ("ATTR-001", "ATTR-003", "ATTR-005", "ATTR-016"):
+            assert fid in UNSUPPORTED_2D_REASONS, f"{fid} 应仍为 unsupported（product_spec）"
+
+    def test_no_false_positive_fire_door_on_drawing52(self, parser, analyzer):
+        """drawing-52 v5 不产生 fire_door/fire_window false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_phase19_attr_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        bad_types = {"fire_door", "fire_window"}
+        found = [(e["type"], e.get("layer")) for e in entities if e.get("type") in bad_types]
+        assert not found, f"drawing-52 v5 不应含 Phase 19 误报，发现: {found}"

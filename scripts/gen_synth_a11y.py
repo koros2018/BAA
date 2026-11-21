@@ -281,9 +281,20 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("普通门", height=200, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (4700, 3800)
 
+    # ── Row 13：Phase 19 ATTR 选型规则突破 ────────────────────────────
+    # 1. FIRE_DOOR → fire_door（ATTR-001/005 target：防火门等级判定）
+    msp.add_circle(center=(10000, 2000), radius=90, dxfattribs={"layer": "FIRE_DOOR"})
+    lbl = msp.add_text("乙级防火门", height=180, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (9700, 2300)
+
+    # 2. FIRE_WINDOW → fire_window（ATTR-003/013 target：防火窗等级判定）
+    msp.add_circle(center=(15000, 2000), radius=90, dxfattribs={"layer": "FIRE_WINDOW"})
+    lbl = msp.add_text("防火窗", height=180, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (14700, 2300)
+
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 31 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 33 种实体图层)")
 
 
 if __name__ == "__main__":
