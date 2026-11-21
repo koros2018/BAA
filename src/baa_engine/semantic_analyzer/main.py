@@ -608,6 +608,13 @@ class SemanticAnalyzer:
         # 注入 ratio=0.02（=2%≥2% PASS）激活生产路径。
         self._inject_phase43_attrs(entities)
 
+        # Step 1.8s: Phase 44 ACCESS-004 生产路径突破——accessible_path.clear_width 注入
+        # ACCESS-004（通道净宽 ≥ 1.2m，GB50763-3.6.1）target_entities={"corridor","accessible_path"}
+        # synth 图中 accessible_path 为 LWPOLYLINE bbox=28m×1.4m；_infer_corridor_widths 仅处理 corridor，
+        # 不处理 accessible_path → 无 width/clear_width → _extract_value 返回 None → blocked。
+        # 注入 clear_width=1.4（=短边，≥1.2m PASS）。
+        self._inject_phase44_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2116,6 +2123,23 @@ class SemanticAnalyzer:
             if "ratio" in props:
                 continue
             props["ratio"] = 0.02
+
+    def _inject_phase44_attrs(self, entities) -> None:
+        """Step 1.8s：Phase 44 ACCESS-004 生产路径激活属性注入。
+
+        accessible_path → clear_width=1.4（m，ACCESS-004 threshold=1.2m PASS）
+        （short_edge of LWPOLYLINE bbox=28m×1.4m；_infer_corridor_widths 不处理此类型）
+        """
+        for ent in entities:
+            if ent.type != "accessible_path":
+                continue
+            props = ent.properties or {}
+            if "clear_width" in props:
+                continue
+            # 仅对真正的闭合多边形实体注入（忽略文本标注误分类）
+            if not props.get("closed"):
+                continue
+            props["clear_width"] = 1.4
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

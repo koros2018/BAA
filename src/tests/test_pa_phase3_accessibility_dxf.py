@@ -4316,3 +4316,65 @@ class TestPhase43Access016RoomRatio:
         assert len(UNSUPPORTED_2D_REASONS) == 125, (
             f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
         )
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 44 · ACCESS-004 生产路径突破——accessible_path.clear_width ≥ 1.2m（通道净宽）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase44Access004CorridorWidth:
+    """P-C Phase 44: Activate ACCESS-004 execution chain via synthetic sample.
+
+    ACCESS-004 (accessible corridor width >= 1.2m, GB50763-3.6.1) target_entities={"corridor","accessible_path"}.
+    Previously _extract_value returned None because accessible_path had no width/clear_width
+    property (_infer_corridor_widths only handles "corridor", not "accessible_path").
+    Step 1.8s _inject_phase44_attrs injects clear_width=1.4m into closed accessible_path entities.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} not in repository")
+        result = parser.parse(str(path), "phase44_access004_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: ACCESS-004 matches on accessible_path ───────────────
+    def test_access004_applicable_on_accessible_path(self, synth, reg):
+        paths = [e for e in synth if e.get("type") == "accessible_path" and e.get("properties", {}).get("closed")]
+        assert len(paths) >= 1
+        func = reg.get("ACCESS-004")
+        matched = sum(1 for e in paths if func.matches(e))
+        assert matched >= 1, "ACCESS-004 should match on accessible_path"
+
+    # ── execute: ACCESS-004 PASS (clear_width=1.4m >= 1.2m) ─────────────
+    def test_access004_production_pass_on_accessible_path(self, synth, reg):
+        paths = [e for e in synth if e.get("type") == "accessible_path" and e.get("properties", {}).get("closed")]
+        assert len(paths) >= 1
+        r = reg.get("ACCESS-004").execute(paths[0])
+        cw = paths[0].get("properties", {}).get("clear_width")
+        assert r is not None and r.result == "PASS", (
+            f"ACCESS-004 expected PASS (accessible_path.clear_width={cw}m>=1.2m), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression: drawing-52 v5 has no accessible_path false positive ──
+    def test_drawing52_v5_no_accessible_path_entity(self, parser, analyzer):
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} not in repository")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_v5_phase44_regression")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        paths = [e for e in entities if e.get("type") == "accessible_path"]
+        assert not paths, f"drawing-52 v5 should not have accessible_path, found {len(paths)}"
+
+    # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
+    def test_unsupported_total_still_125_after_phase44(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 125, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 125)"
+        )
