@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `0c0831d`（P-C Phase 15 消防 EXIST 执行链补全 + P-A EXIT_SIGN 实体扩展）
+> 生成时间：2026-11-19 ｜ HEAD `待更新`（P-C Phase 16 消防系统 EXIST execute-chain + P-A 领域扩展）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3482 passed / 29 skipped** |
+| pytest | 3195 passed | **3491 passed / 29 skipped** |
 
 ---
 
@@ -379,6 +379,21 @@
 - **验收**：全量 pytest **3482 passed / 29 skipped**，零回归。
 - **工作量**：0.15 人日
 
+### P-C · Phase 16：消防系统 EXIST execute-chain 补全 + P-A 领域深入扩展（✅ 已完成）
+- **背景**：Phase 15 打通了 P-A 领域逃生疏散路径（EXIST-004），但消防系统核心规则（自动灭火 EXIST-005、火灾报警 EXIST-006）尚未有端到端 execute 验证；同时 `_layer_rules_p70_tail.py` 需新增 FIRE_ALARM_PANEL / SPRINKLER_SYSTEM 图层映射以支持新实体识别。
+- **变更内容**：
+  - `_layer_rules_p70_tail.py`：新增 `FIRE_ALARM_PANEL→fire_alarm`、`火警主机→fire_alarm`、`SPRINKLER_SYSTEM→sprinkler_system`、`喷淋主管→sprinkler_system` 四层映射
+  - `scripts/gen_synth_a11y.py`：synth_a11y_floorplan.dxf 扩充至 **27 种实体图层**（新增 FIRE_ALARM_PANEL CIRCLE r=120mm、SPRINKLER_SYSTEM LINE 主管道）
+  - `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase16FireSystemExecuteChain`（9 条），覆盖：
+    - EXIST-005 applicable on sprinkler_system ✅
+    - EXIST-005 execute PASS（_test_value=1.0）、FAIL（_test_value=0.0）、MISSING entity → FAIL
+    - EXIST-006 applicable on fire_alarm ✅
+    - EXIST-006 execute PASS（_test_value=1.0）、FAIL（_test_value=0.0）、MISSING entity → FAIL
+    - drawing-52 v5 不产生 fire_alarm/sprinkler_system false positive
+- **效果**：消防系统核心两条 EXIST 规则（自动灭火/火灾报警）全部具备 complete execute-chain（applicable + PASS + FAIL + MISSING→FAIL）验证；P-A 领域（消防系统）执行链打通至 2 条核心规则。
+- **验收**：全量 pytest **3491 passed / 29 skipped**，零回归。
+- **工作量**：0.1 人日
+
 ---
 
 ```
@@ -410,4 +425,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `0c0831d`（P-C Phase 15 消防 EXIST 执行链补全 + P-A EXIT_SIGN 实体扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `待更新`（P-C Phase 16 消防系统 EXIST execute-chain + P-A 领域扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*

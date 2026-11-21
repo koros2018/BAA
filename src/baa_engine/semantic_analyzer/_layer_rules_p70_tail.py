@@ -242,4 +242,8 @@ LAYER_RULES_P70_TAIL = {
     "分区": "block",
     "OBSTACLE": "obstacle",  # 障碍物（用于 ACCESS-012 盲道与障碍物距离判定）
     "障碍物": "obstacle",
+    "FIRE_ALARM_PANEL": "fire_alarm",  # Phase 16：火灾报警控制器（EXIST-006 target）
+    "火警主机": "fire_alarm",
+    "SPRINKLER_SYSTEM": "sprinkler_system",  # Phase 16：喷淋系统主管（EXIST-005 target）
+    "喷淋主管": "sprinkler_system",
 }

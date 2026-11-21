@@ -237,7 +237,6 @@ def _make_synth_a11y(path: Path) -> None:
 
     # ── Row 9：Phase 15 P-A 扩展实体 ───────────────────────────────────
     # 1. EXIT_SIGN → exit_sign（EXIST-004：安全出口标识设置判定）
-    #    CIRCLE r=80mm 作为出口标志符号，位于坡道入口上方
     msp.add_circle(center=(29500, 5500), radius=80, dxfattribs={"layer": "EXIT_SIGN"})
     lbl = msp.add_text("安全出口", height=200, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (29300, 5800)
@@ -247,9 +246,22 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("疏散走廊", height=250, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (5000, 4800)
 
+    # ── Row 10：Phase 16 P-A 消防系统实体 ─────────────────────────────
+    # 1. FIRE_ALARM → fire_alarm（EXIST-006：火灾自动报警系统判定）
+    #    CIRCLE r=120mm，位于坡道附近控制区域
+    msp.add_circle(center=(16000, 9500), radius=120, dxfattribs={"layer": "FIRE_ALARM"})
+    lbl = msp.add_text("火灾报警主机", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (15700, 9800)
+
+    # 2. SPRINKLER_SYSTEM → sprinkler_system（EXIST-005：自动灭火系统判定）
+    #    LINE 长段表示喷淋主管道走向
+    msp.add_line((5000, 8500), (20000, 8500), dxfattribs={"layer": "SPRINKLER_SYSTEM"})
+    lbl = msp.add_text("喷淋主管", height=200, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (9000, 8800)
+
     doc.saveas(str(path))
     sz = path.stat().st_size
-    print(f"OK: {path.name} ({sz} bytes, 25 种实体图层)")
+    print(f"OK: {path.name} ({sz} bytes, 27 种实体图层)")
 
 
 if __name__ == "__main__":

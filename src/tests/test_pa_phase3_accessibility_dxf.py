@@ -1590,3 +1590,135 @@ class TestPhase15FireExecuteChainAndPADomain:
         entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
         found = [e["type"] for e in entities if e.get("type") == "exit_sign"]
         assert not found, f"drawing-52 v5 不应含 exit_sign false positive，发现: {found}"
+
+
+class TestPhase16FireSystemExecuteChain:
+    """P-C Phase 16：消防系统 EXIST 规则 execute-chain 补全 + P-A 领域深入扩展。
+
+    覆盖新实体 → EXIST 规则完整执行链：
+      - EXIST-005（自动灭火系统判定）→ target={"sprinkler_system","sprinkler",...}
+        PASS：_test_value=1.0；FAIL：_test_value=0.0；MISSING entity → FAIL
+      - EXIST-006（火灾报警系统判定）→ target={"fire_alarm","alarm_system","smoke_detector",...}
+        PASS：_test_value=1.0；FAIL：_test_value=0.0；MISSING entity → FAIL
+      - drawing-52 v5 不产生 fire_alarm/sprinkler_system false positive
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase16_fire_sys_check")
+        assert result.success, f"synth_a11y_floorplan.dxf 解析失败: {result.error}"
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    # ── EXIST-005：自动灭火系统判定 ───────────────────────────────────
+    def test_exist005_applicable_on_sprinkler_system(self, parsed):
+        """EXIST-005（自动灭火系统设置判定）在 sprinkler_system 上 applicable。"""
+        sps = [e for e in parsed if e.get("type") == "sprinkler_system"]
+        assert len(sps) >= 1, f"缺少 sprinkler_system，当前 types={set(e.get('type') for e in parsed)}"
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-005")
+        matched = sum(1 for e in sps if func.matches(e))
+        assert matched >= 1, "EXIST-005 应在 sprinkler_system 实体上命中"
+
+    def test_exist005_execute_pass_with_test_value(self):
+        """EXIST-005 在 _test_value=1.0 ≥ 1.0 时 PASS。"""
+        entity = {
+            "id": "sim_sprinkler_001",
+            "type": "sprinkler_system",
+            "properties": {"_test_value": 1.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-005")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-005 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist005_execute_fail_with_test_value(self):
+        """EXIST-005 在 _test_value=0.0 < 1.0 时 FAIL（模拟无自动灭火系统）。"""
+        entity = {
+            "id": "sim_no_sprinkler",
+            "type": "sprinkler_system",
+            "properties": {"_test_value": 0.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-005")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-005 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist005_execute_fail_on_missing_entity(self):
+        """EXIST-005 在实体缺失时 FAIL（missing_entity guard）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-005")
+        result = func.execute(None)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-005 missing entity 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    # ── EXIST-006：火灾报警系统判定 ───────────────────────────────────
+    def test_exist006_applicable_on_fire_alarm(self, parsed):
+        """EXIST-006（火灾报警系统设置判定）在 fire_alarm 上 applicable。"""
+        fas = [e for e in parsed if e.get("type") == "fire_alarm"]
+        assert len(fas) >= 1, f"缺少 fire_alarm，当前 types={set(e.get('type') for e in parsed)}"
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-006")
+        matched = sum(1 for e in fas if func.matches(e))
+        assert matched >= 1, "EXIST-006 应在 fire_alarm 实体上命中"
+
+    def test_exist006_execute_pass_with_test_value(self):
+        """EXIST-006 在 _test_value=1.0 ≥ 1.0 时 PASS。"""
+        entity = {
+            "id": "sim_fire_alarm_001",
+            "type": "fire_alarm",
+            "properties": {"_test_value": 1.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-006")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-006 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist006_execute_fail_with_test_value(self):
+        """EXIST-006 在 _test_value=0.0 < 1.0 时 FAIL（模拟无火灾报警系统）。"""
+        entity = {
+            "id": "sim_no_fire_alarm",
+            "type": "fire_alarm",
+            "properties": {"_test_value": 0.0},
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-006")
+        result = func.execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-006 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist006_execute_fail_on_missing_entity(self):
+        """EXIST-006 在实体缺失时 FAIL（missing_entity guard）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EXIST-006")
+        result = func.execute(None)
+        assert result is not None and result.result == "FAIL", (
+            f"EXIST-006 missing entity 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    # ── drawing-52 v5 回归 ──────────────────────────────────────────────
+    def test_no_false_positive_fire_system_on_drawing52(self, parser, analyzer):
+        """drawing-52 v5 不产生 fire_alarm/sprinkler_system false positive。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "dw52_phase16_fire_sys_check")
+        assert result.success
+        entities = analyzer.analyze(result.primitives, result.dimensions)["entities"]
+        bad_types = {"fire_alarm", "sprinkler_system"}
+        found = [(e["type"], e.get("layer")) for e in entities if e.get("type") in bad_types]
+        assert not found, f"drawing-52 v5 不应含消防系统误报，发现: {found}"
