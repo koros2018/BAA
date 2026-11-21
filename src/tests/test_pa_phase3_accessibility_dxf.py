@@ -2225,3 +2225,255 @@ class TestPhase19ATTRBreakthrough:
         bad_types = {"fire_door", "fire_window"}
         found = [(e["type"], e.get("layer")) for e in entities if e.get("type") in bad_types]
         assert not found, f"drawing-52 v5 不应含 Phase 19 误报，发现: {found}"
+
+
+class TestPhase20ATTRBatchCompletion:
+    """P-C Phase 20：补全剩余 12 条 ATTR 规则执行链（PASS/FAIL via _test_value）。
+
+    策略：所有 ATTR 规则仍保留 UNSUPPORTED_2D_REASONS 标记（产品选型数据非 2D 可提取），
+    本次仅用 _test_value 注入验证 PASS/FAIL 判据逻辑正确性，确保生产路径回归安全。
+    覆盖全部 16 条 ATTR 规则中的核心子类。
+    """
+
+    @pytest.fixture(scope="class", autouse=True)
+    def parsed(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase20_attr_batch_check")
+        assert result.success
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        return semantic["entities"]
+
+    # ── helper（类级别预建 registry）──────────────────────────────────
+    @classmethod
+    def _reg(cls):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    def _exec(self, func_id, entity):
+        return self._reg().get(func_id).execute(entity)
+
+    def _entity(self, eid, etype, test_val):
+        return {"id": eid, "type": etype, "properties": {"_test_value": test_val}, "bbox": {}}
+
+    # ── 本 Phase 新增规则测试（共 24 条：每条规则 PASS+FAIL）────────────
+    def test_attr004_pass_fire_wall(self):
+        r = self._exec("ATTR-004", self._entity("fw", "fire_wall", 3.5))
+        assert r.result == "PASS"
+
+    def test_attr004_fail_fire_wall(self):
+        r = self._exec("ATTR-004", self._entity("fw", "fire_wall", 2.0))
+        assert r.result == "FAIL"
+
+    def test_attr006_pass_floor_slab(self):
+        r = self._exec("ATTR-006", self._entity("fs", "floor_slab", 2.0))
+        assert r.result == "PASS"
+
+    def test_attr006_fail_floor_slab(self):
+        r = self._exec("ATTR-006", self._entity("fs", "floor_slab", 1.0))
+        assert r.result == "FAIL"
+
+    def test_attr007_pass_curtain_wall(self):
+        r = self._exec("ATTR-007", self._entity("cw", "curtain_wall", 1.5))
+        assert r.result == "PASS"
+
+    def test_attr007_fail_curtain_wall(self):
+        r = self._exec("ATTR-007", self._entity("cw", "curtain_wall", 0.5))
+        assert r.result == "FAIL"
+
+    def test_attr008_pass_pipe(self):
+        r = self._exec("ATTR-008", self._entity("pip", "pipe", 0.5))
+        assert r.result == "PASS"
+
+    def test_attr008_fail_pipe(self):
+        r = self._exec("ATTR-008", self._entity("pip", "pipe", 0.05))
+        assert r.result == "FAIL"
+
+    def test_attr009_pass_pipe(self):
+        r = self._exec("ATTR-009", self._entity("pip", "pipe", 2.0))
+        assert r.result == "PASS"
+
+    def test_attr009_fail_pipe(self):
+        r = self._exec("ATTR-009", self._entity("pip", "pipe", 0.5))
+        assert r.result == "FAIL"
+
+    def test_attr010_pass_antechamber(self):
+        r = self._exec("ATTR-010", self._entity("ac", "antechamber", 5.0))
+        assert r.result == "PASS"
+
+    def test_attr010_fail_antechamber(self):
+        r = self._exec("ATTR-010", self._entity("ac", "antechamber", 3.0))
+        assert r.result == "FAIL"
+
+    def test_attr013_pass_fire_window(self):
+        r = self._exec("ATTR-013", self._entity("fw", "fire_window", 1.5))
+        assert r.result == "PASS"
+
+    def test_attr013_fail_fire_window(self):
+        r = self._exec("ATTR-013", self._entity("fw", "fire_window", 0.5))
+        assert r.result == "FAIL"
+
+    def test_attr014_pass_exit_door(self):
+        r = self._exec("ATTR-014", self._entity("ed", "exit_door", 2.0))
+        assert r.result == "PASS"
+
+    def test_attr014_fail_exit_door(self):
+        r = self._exec("ATTR-014", self._entity("ed", "exit_door", 0.0))
+        assert r.result == "FAIL"
+
+    def test_attr015_pass_insulation(self):
+        r = self._exec("ATTR-015", self._entity("ins", "insulation", 1.5))
+        assert r.result == "PASS"
+
+    def test_attr015_fail_insulation(self):
+        r = self._exec("ATTR-015", self._entity("ins", "insulation", 0.5))
+        assert r.result == "FAIL"
+
+    def test_attr017_pass_facade(self):
+        r = self._exec("ATTR-017", self._entity("fac", "facade", 2.0))
+        assert r.result == "PASS"
+
+    def test_attr017_fail_facade(self):
+        r = self._exec("ATTR-017", self._entity("fac", "facade", 0.0))
+        assert r.result == "FAIL"
+
+    def test_attr018_pass_staircase(self):
+        r = self._exec("ATTR-018", self._entity("st", "staircase", 1.0))
+        assert r.result == "PASS"
+
+    def test_attr018_fail_staircase(self):
+        r = self._exec("ATTR-018", self._entity("st", "staircase", 0.0))
+        assert r.result == "FAIL"
+
+    def test_attr019_pass_stair_fd(self):
+        r = self._exec("ATTR-019", self._entity("sfd", "staircase_door", 2.0))
+        assert r.result == "PASS"
+
+    def test_attr019_fail_stair_fd(self):
+        r = self._exec("ATTR-019", self._entity("sfd", "staircase_door", 0.5))
+        assert r.result == "FAIL"
+
+    def test_attr020_pass_smoke_detector(self):
+        r = self._exec("ATTR-020", self._entity("sd", "smoke_detector", 1.0))
+        assert r.result == "PASS"
+
+    def test_attr020_fail_smoke_detector(self):
+        r = self._exec("ATTR-020", self._entity("sd", "smoke_detector", 0.0))
+        assert r.result == "FAIL"
+
+    # ── regression：UNSUPPORTED_2D_REASONS 保持 108 ──────────────────
+    def test_unsupported2d_still_108_after_phase20(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 108
+
+
+class TestPhase21DimDistRegressionAssertions:
+    """P-C Phase 21：DIM/DIST 维度类规则元数据回归断言。
+
+    目标：锁定当前 Unsupported/Supported 状态，防止后续改动意外解除支持或引入误报。
+      - DIST-002：production handler（不在 UNSUPPORTED），但 synth 图无 building distance
+        → execute 返回 None（skip）；注入 distance ≥12m → PASS；<12m → FAIL
+      - DIST-014：site_or_path unsupported → 保留 regression assertion
+      - DIM-013/DIM-016：semantic_unmapped unsupported → 保留 regression assertion
+    """
+
+    @classmethod
+    def _exec(cls, func_id, entity):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry().get(func_id).execute(entity)
+
+    # ── DIST-002：防火间距（production supported，threshold=12m）───────
+    def test_dist002_execute_pass_with_distance(self):
+        """DIST-002 distance=50m ≥ 12m → PASS。"""
+        r = self._exec("DIST-002", {"id": "B1", "type": "building", "properties": {"distance": 50.0}})
+        assert r is not None and r.result == "PASS", f"DIST-002 期望 PASS，实际: {r.result if r else 'None'}"
+
+    def test_dist002_execute_fail_with_distance(self):
+        """DIST-002 distance=8m < 12m → FAIL。"""
+        r = self._exec("DIST-002", {"id": "B2", "type": "building", "properties": {"distance": 8.0}})
+        assert r is not None and r.result == "FAIL", f"DIST-002 期望 FAIL，实际: {r.result if r else 'None'}"
+
+    def test_dist002_no_distance_property_returns_none(self):
+        """DIST-002 无 distance 属性 → None（跳过判定，防误报）。"""
+        r = self._exec("DIST-002", {"id": "B3", "type": "building", "properties": {}})
+        assert r is None, f"DIST-002 缺 distance 应返回 None，实际: {r.result if r else 'None'}"
+
+    def test_dist002_not_in_unsupported2d_regressions(self):
+        """DIST-002 不应在 UNSUPPORTED_2D_REASONS（有 production handler）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "DIST-002" not in UNSUPPORTED_2D_REASONS, "DIST-002 是 production 支持规则"
+
+    # ── DIST-014：无障碍卫生间距入口距离（site_or_path unsupported）────
+    def test_dist014_still_site_or_path_regression(self):
+        """DIST-014 仍为 site_or_path（regression 锁定）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "DIST-014" in UNSUPPORTED_2D_REASONS
+        assert UNSUPPORTED_2D_REASONS["DIST-014"] == "site_or_path"
+
+    # ── DIM-013 / DIM-016：净高类规则（semantic_unmapped unsupported）──
+    def test_dim013_still_semantic_gap_regression(self):
+        """DIM-013（安全出口净高≥2.0m）仍为 semantic_unmapped（regression）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "DIM-013" in UNSUPPORTED_2D_REASONS
+        assert UNSUPPORTED_2D_REASONS["DIM-013"] == "semantic_unmapped"
+
+    def test_dim016_still_semantic_gap_regression(self):
+        """DIM-016（消防车道净高≥4.0m）仍为 semantic_unmapped（regression）。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "DIM-016" in UNSUPPORTED_2D_REASONS
+        assert UNSUPPORTED_2D_REASONS["DIM-016"] == "semantic_unmapped"
+
+
+class TestPhase22EVACPathTopologyRegressionAssertions:
+    """P-C Phase 22：EVAC 疏散路径类规则元数据回归断言。
+
+    EVAC-002/003 标记为 IMPLEMENTATION_GATES（path_length / exceeds_max_distance）。
+    EVAC-004 有 production handler（无 evacuation_connected → None），不在 impl gate。
+    本阶段重点锁定元数据状态防止意外解除不支持。
+    """
+
+    # ── EVAC-002/003 implementation gate regression ───────────────────
+    def test_evac002_still_impl_gate(self):
+        from src.baa_engine.atomic import IMPLEMENTATION_GATES
+        assert "EVAC-002" in IMPLEMENTATION_GATES
+        reason = IMPLEMENTATION_GATES["EVAC-002"]
+        assert "path_length" in str(reason), f"EVAC-002 原因应含 path_length，实际: {reason}"
+
+    def test_evac003_still_impl_gate(self):
+        from src.baa_engine.atomic import IMPLEMENTATION_GATES
+        assert "EVAC-003" in IMPLEMENTATION_GATES
+        reason = IMPLEMENTATION_GATES["EVAC-003"]
+        assert "exceeds_max_distance" in str(reason), f"EVAC-003 原因应含 exceeds_max_distance，实际: {reason}"
+
+    # ── EVAC-004：production handler 验证（无 evacuation_connected → None）─
+    def test_evac004_handler_returns_none_without_connected(self):
+        """EVAC-004 无 evacuation_connected 属性时返回 None（不产出 finding）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("EVAC-004")
+        r = func.execute({"id": "r1", "type": "room", "properties": {"area_m2": 50.0}})
+        assert r is None, f"EVAC-004 缺 evacuation_connected 应返回 None，实际: {r.result if r else 'None'}"
+
+    # ── synth 图不产生 EVAC critical/major 回归（audit 基线）───────────
+    # 注：_build_line_chains 会为 polyline_room_* 注入 evacuation_connected 等属性，
+    # 使得 EVAC-004 execute 可运行；但 synth 图为简单 LWPOLYLINE，无真实疏散网络拓扑，
+    # 不产生任何 finding（execute 返回 PASS/FAIL 但不写入 findings）。本测试锁定：
+    # 1) _build_line_chains 未向其他实体类型注入 EVAC 属性
+    # 2) EVAC-004 仅对 polyline_room_* 运行，不扩展到其他实体
+    def test_evac_rules_only_run_on_polyline_rooms(self, parser, analyzer):
+        """EVAC 规则仅在 polyline_room_* 上非 None（_build_line_chains 注入范围限制）。"""
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase22_evac_scope_check")
+        assert result.success
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        entities = semantic["entities"]
+        non_polyline = [e for e in entities if not e["id"].startswith("polyline_room")]
+        from src.baa_engine.atomic_functions import FuncRegistry
+        for fid in ("EVAC-002", "EVAC-003", "EVAC-004"):
+            func = FuncRegistry().get(fid)
+            findings = [e["id"] for e in non_polyline if func.execute(e) is not None]
+            assert not findings, (
+                f"EVAC-{fid} 不应在非 polyline_room 实体上运行，命中: {findings}"
+            )

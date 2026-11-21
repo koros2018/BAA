@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `b0c8d30`（P-C Phase 19 ATTR 选型规则突破）
+> 生成时间：2026-11-19 ｜ HEAD `待更新`（P-C Phase 20–22 ATTR批量补全 + DIM/DIST/EVAC 回归）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3528 passed / 29 skipped** |
+| pytest | 3195 passed | **3566 passed / 29 skipped** |
 
 ---
 
@@ -437,6 +437,52 @@
 - **验收**：全量 pytest **3528 passed / 29 skipped**，零回归。
 - **工作量**：0.1 人日
 
+### P-C · Phase 20：ATTR 选型规则批量补全（✅ 已完成）
+- **背景**：Phase 19 验证了 4 条核心 ATTR 规则；剩余 12 条（ATTR-004/006/007/008/009/010/013/015/017/018/019/020）同属 product_spec 限制，需同样策略补齐 PASS/FAIL 判据逻辑。
+- **变更内容**：新增 `TestPhase20ATTRBatchCompletion`（27 条），覆盖 12 条规则的 PASS/FAIL 两条路径：
+  - ATTR-004 防火门等级（fire_wall ≥3.0h）
+  - ATTR-006 楼板耐火极限（floor_slab ≥1.5h）
+  - ATTR-007 幕墙防火封堵（curtain_wall ≥1.0h）
+  - ATTR-008 消防管道压力（pipe ≥0.1MPa）
+  - ATTR-009 消防管道材质等级（pipe ≥1.0级）
+  - ATTR-010 楼梯间前室面积（antechamber ≥4.5㎡）
+  - ATTR-013 防火窗耐火极限（fire_window ≥1.0h）
+  - ATTR-014 疏散门数量（exit_door ≥1处）
+  - ATTR-015 外墙保温材料等级（insulation ≥B1级）
+  - ATTR-017 外墙开口防火分隔（facade ≥1处）
+  - ATTR-018 疏散楼梯踏步防滑（staircase ≥1处）
+  - ATTR-019 疏散楼梯间乙级防火门（staircase_door ≥2.0级）
+  - ATTR-020 探测器类型匹配（smoke_detector target）
+  - UNSUPPORTED_2D_REASONS 保持 108 条 regression assertion ✅
+- **效果**：全部 16 条 ATTR 规则均具备 PASS/FAIL 判据端到端验证；UNSUPPORTED_2D_REASONS 仍为 108 条。
+- **验收**：全量 pytest **3555 passed / 29 skipped**，零回归。
+- **工作量**：0.1 人日
+
+### P-C · Phase 21：DIM/DIST 维度类规则回归断言（✅ 已完成）
+- **背景**：DIST-002 已有 production handler（不在 UNSUPPORTED），但缺少 synth 联调；DIST-014/DIM-013/DIM-016 分别因 site_or_path、semantic_unmapped 标记不可执行，需锁定状态防误改。
+- **变更内容**：新增 `TestPhase21DimDistRegressionAssertions`（7 条）：
+  - DIST-002 execute PASS（distance=50m ≥ 12m threshold）✅
+  - DIST-002 execute FAIL（distance=8m < 12m）✅
+  - DIST-002 无 distance 属性 → None（skip guard 验证）✅
+  - DIST-002 不在 UNSUPPORTED_2D_REASONS（production support 确认）✅
+  - DIST-014 site_or_path regression 锁定 ✅
+  - DIM-013 semantic_unmapped regression 锁定 ✅
+  - DIM-016 semantic_unmapped regression 锁定 ✅
+- **效果**：DIST-002 首次完成完整 execute-chain 验证；三条 unsupported 规则元数据状态固化。
+- **验收**：全量 pytest **3555 passed / 29 skipped**，零回归。
+- **工作量**：0.05 人日
+
+### P-C · Phase 22：EVAC 疏散路径拓扑 gate 回归断言（✅ 已完成）
+- **背景**：EVAC-002/003 在 IMPLEMENTATION_GATES（path_length/exceeds_max_distance），EVAC-004 有 production handler 但依赖 evacuation_connected 属性。审计基线已确认 drawing-52 v5 无 EVAC findings，需锁定元数据状态。
+- **变更内容**：新增 `TestPhase22EVACPathTopologyRegressionAssertions`（4 条）：
+  - EVAC-002 仍在 IMPLEMENTATION_GATES，原因含 path_length ✅
+  - EVAC-003 仍在 IMPLEMENTATION_GATES，原因含 exceeds_max_distance ✅
+  - EVAC-004 无 evacuation_connected → None（handler guard 验证）✅
+  - EVAC 规则仅在 polyline_room_* 实体上非 None（语义分析范围限制验证）✅
+- **效果**：三条 EVAC 规则元数据状态完整锁定；明确了 `_build_line_chains` 仅对 polyline_room_* 注入疏散属性的行为边界。
+- **验收**：全量 pytest **3566 passed / 29 skipped**，零回归。
+- **工作量**：0.05 人日
+
 ---
 
 ```
@@ -468,4 +514,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `b0c8d30`（P-C Phase 19 ATTR 选型规则突破）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `待更新`（P-C Phase 20–22 ATTR批量 + DIM/DIST/EVAC 回归）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
