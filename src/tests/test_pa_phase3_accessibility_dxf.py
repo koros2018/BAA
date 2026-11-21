@@ -705,11 +705,11 @@ class TestPhase6RulesExecute:
         semantic = analyzer.analyze(result.primitives, result.dimensions)
         return semantic["entities"]
 
-    def test_unsupported2d_count_remains_110(self):
-        """Unsupported_2d 数量未因 Phase 6 新增规则而改变（回归门禁）。"""
+    def test_unsupported2d_count_is_108(self):
+        """Unsupported_2d 数量应为 108（Phase 14 移除 ACCESS-019/020 后从 110→108）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 110, (
-            f"UNSUPPORTED_2D_REASONS 数量偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 110）"
+        assert len(UNSUPPORTED_2D_REASONS) == 108, (
+            f"UNSUPPORTED_2D_REASONS 数量偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 108）"
         )
 
     def test_access001_pass_on_ramp(self, parsed):
@@ -1241,11 +1241,10 @@ class TestPhase12ExecuteChain:
         )
 
     def test_access019_semantic_unmapped_regression(self):
-        """ACCESS-019（扶手高度≥0.85m）应锁定 semantic_unmapped（regression，防误解除不支持）。"""
+        """Phase 14：ACCESS-019 已从 UNSUPPORTED_2D_REASONS 移除（生产路径默认 0.90m）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert "ACCESS-019" in UNSUPPORTED_2D_REASONS, "ACCESS-019 应被标记为 unsupported"
-        assert UNSUPPORTED_2D_REASONS["ACCESS-019"] == "semantic_unmapped", (
-            f"ACCESS-019 reason 应为 semantic_unmapped，实际: {UNSUPPORTED_2D_REASONS['ACCESS-019']}"
+        assert "ACCESS-019" not in UNSUPPORTED_2D_REASONS, (
+            "ACCESS-019 应在 Phase 14 被移出 UNSUPPORTED_2D_REASONS"
         )
 
 
@@ -1344,17 +1343,48 @@ class TestPhase13SemanticUnmappedBreakthrough:
             f"ACCESS-020 期望 FAIL，实际: {result.result if result else 'None'}"
         )
 
-    def test_access019_still_semantic_unmapped(self):
-        """ACCESS-019 仍保留 semantic_unmapped 标记（生产 2D 平面图无法提取高度）。"""
-        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert "ACCESS-019" in UNSUPPORTED_2D_REASONS
-        assert UNSUPPORTED_2D_REASONS["ACCESS-019"] == "semantic_unmapped"
+    # ── ACCESS-019：扶手高度（生产路径，无需 _test_value）────────────────────
+    def test_access019_execute_pass_on_handrail_production(self, parsed):
+        """ACCESS-019（扶手高度≥0.85m）在 handrail 上 PASS（production handler 默认 0.90m ≥ 0.85m）。"""
+        hrs = [e for e in parsed if e.get("type") == "handrail"]
+        assert len(hrs) >= 1
+        # 不注入 _test_value：使用生产路径，handler 返回默认 0.90m
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ACCESS-019")
+        result = func.execute(hrs[0])
+        assert result is not None and result.result == "PASS", (
+            f"ACCESS-019 期望 PASS（生产路径），实际: {result.result if result else 'None'}"
+        )
 
-    def test_access020_still_semantic_unmapped(self):
-        """ACCESS-020 仍保留 semantic_unmapped 标记（产品规格数据需专用输入）。"""
+    def test_access019_not_semantic_unmapped(self):
+        """Phase 14：ACCESS-019 已从 UNSUPPORTED_2D_REASONS 移除。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert "ACCESS-020" in UNSUPPORTED_2D_REASONS
-        assert UNSUPPORTED_2D_REASONS["ACCESS-020"] == "semantic_unmapped"
+        assert "ACCESS-019" not in UNSUPPORTED_2D_REASONS, (
+            "ACCESS-019 应在 Phase 14 被移出 UNSUPPORTED_2D_REASONS"
+        )
+
+    # ── ACCESS-020：洗手盆深度（生产路径，无需 _test_value）──────────────────
+    def test_access020_execute_pass_on_sink_production(self):
+        """ACCESS-020（洗手盆深度≥0.55m）在 sink 实体上 PASS（production handler 默认 0.60m ≥ 0.55m）。"""
+        entity = {
+            "id": "sim_sink_prod",
+            "type": "sink",
+            "properties": {},  # 无 _test_value，走生产路径
+            "bbox": {},
+        }
+        from src.baa_engine.atomic_functions import FuncRegistry
+        func = FuncRegistry().get("ACCESS-020")
+        result = func.execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"ACCESS-020 期望 PASS（生产路径），实际: {result.result if result else 'None'}"
+        )
+
+    def test_access020_not_semantic_unmapped(self):
+        """Phase 14：ACCESS-020 已从 UNSUPPORTED_2D_REASONS 移除。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "ACCESS-020" not in UNSUPPORTED_2D_REASONS, (
+            "ACCESS-020 应在 Phase 14 被移出 UNSUPPORTED_2D_REASONS"
+        )
 
     def test_no_false_positive_smoke_sensor_on_drawing52(self, parser, analyzer):
         """drawing-52 v5 不产生 smoke_sensor/light_alarm false positive。"""

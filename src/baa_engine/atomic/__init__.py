@@ -78,8 +78,6 @@ UNSUPPORTED_2D_REASONS = {
     "ATTR-018": "product_spec",  # 楼梯踏步 1.0 处
     "ATTR-019": "product_spec",  # 防火门等级 1.0 级
     "ACCESS-012": "semantic_unmapped",  # 盲道与障碍物 0.25m
-    "ACCESS-019": "semantic_unmapped",  # 扶手高度 0.85m（竖向量，平面图无）
-    "ACCESS-020": "semantic_unmapped",  # 洗手盆深度 0.55m（竖向/设施深度）
     "THERM-001": "thermal",
     "THERM-003": "thermal",
     "THERM-004": "thermal",

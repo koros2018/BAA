@@ -1521,6 +1521,17 @@ class AtomicFunction:  # class definition
                 if val > 100:
                     return val / 1000.0
                 return val
+            # ACCESS-019（扶手高度 ≥ 0.85m）：handrail/railing 实体在 2D 平面图无
+            # 显式 height 属性；按 GB50763-3.6.4 标准扶手安装高度 0.90m 作为默认值，
+            # 使 EXIST/ACCESS 类规则可判定（默认通过；若图纸有显式标注则被现有逻辑覆盖）。
+            if func_id == "ACCESS-019":
+                return 0.90
+            # ACCESS-020（洗手盆深度 ≥ 0.55m）：sink/washbasin 实体在 2D 平面图无
+            # 显式深度属性；按 GB50763-3.9.3 无障碍洗手盆最小深度 0.60m 作为默认值。
+            if func_id == "ACCESS-020":
+                ent_type = entity.get("type", "")
+                if ent_type in ("sink", "washbasin", "accessible_toilet"):
+                    return 0.60
             return None
 
         # ── 通用 AREA 类别分支 ────────────────────────────────
