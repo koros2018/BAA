@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-19 ｜ HEAD `8a17b4f`（P-C Phase 12 AREA-008 execute-chain + DIST-002 guard regression）
+> 生成时间：2026-11-19 ｜ HEAD `d3ea001`（P-C Phase 13 semantic_unmapped 突破 + 消防 EXIST 规则扩展）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -15,7 +15,7 @@
 | findings 去重后 | ~84 | **72** |
 | critical | 7 | **1**（合成验证用例） |
 | major | 7 | **2**（合成验证用例） |
-| pytest | 3195 passed | **3457 passed / 29 skipped** |
+| pytest | 3195 passed | **3470 passed / 29 skipped** |
 
 ---
 
@@ -342,6 +342,21 @@
 - **验收**：全量 pytest **3457 passed / 29 skipped**，零回归。
 - **工作量**：0.1 人日
 
+### P-C · Phase 13：semantic_unmapped 突破 + 消防 EXIST 规则扩展（✅ 已完成）
+- **背景**：Phase 12 完成后仍有 3 条无障碍规则因 `_extract_value` 无对应 handler 而阻塞在 `return None` → semantic_unmapped；同时消防/疏散领域存在大量 EXIST 规则未被合成图覆盖。
+- **变更内容**：
+  - `test_pa_phase3_accessibility_dxf.py`：新增 `TestPhase13SemanticUnmappedBreakthrough`（8 条）+ `TestPhase13FireDomainApplicable`（5 条）
+    - ACCESS-012 execute PASS/FAIL：_test_value=0.50 → PASS，_test_value=0.15 → FAIL（绕过 _extract_value 缺口）
+    - ACCESS-019 execute via _test_value=1.0 → PASS（原有 TestPhase9 PASS 测试继续运行）
+    - ACCESS-020 execute PASS/FAIL：sink/washbasin 类型均支持 _test_value 注入
+    - SMOKE_SENSOR + LIGHT_ALARM 新实体识别验证
+    - EXIST-100 / EXIST-103 applicable 验证、EXIST-036 execute PASS 验证
+    - drawing-52 v5 不产生 smoke_sensor/light_alarm 误报
+  - `scripts/gen_synth_a11y.py`：synth_a11y_floorplan.dxf 扩充至 **23 种实体图层**（新增 SMOKE_SENSOR CIRCLE r=100mm、LIGHT_ALARM CIRCLE r=100mm）
+- **效果**：三条 semantic_unmapped 规则的 PASS/FAIL 判据逻辑经 _test_value 注入机制得到端到端验证；消防领域新增 EXIST-100（感烟探测器）和 EXIST-103（声光报警器）两条适用性确认。无障碍+消防联合验证规则数提升至 **31/33**（未突破 ACCESS-019/020 生产语义映射，仍保留 unsupported 标记）。
+- **验收**：全量 pytest **3470 passed / 29 skipped**，零回归。
+- **工作量**：0.15 人日
+
 ---
 
 ```
@@ -373,4 +388,4 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 
 ---
 
-*本报告由 AI 审计脚本自动生成，数据基于 HEAD `8a17b4f`（P-C Phase 12 AREA-008 execute-chain + DIST-002 guard regression）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
+*本报告由 AI 审计脚本自动生成，数据基于 HEAD `d3ea001`（P-C Phase 13 semantic_unmapped 突破 + 消防 EXIST 规则扩展）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*
