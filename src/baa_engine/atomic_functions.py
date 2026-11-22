@@ -1189,7 +1189,7 @@ class AtomicFunction:  # class definition
         # radius（由 text_attributes 净高/转弯半径标注注入）。无标注 → 跳过判定
         # （不误判宽度）。
         # Phase 47：加入 phase47_inject，用于 synth_fire_lane fire_lane.height → DIM-098 激活
-        _CLEAR_HEIGHT_RULES = {"DIM-011", "DIM-085", "DIM-098", "DIM-099"}
+        _CLEAR_HEIGHT_RULES = {"DIM-011", "DIM-016", "DIM-085", "DIM-098", "DIM-099"}
         _RADIUS_RULES = {"DIM-031", "DIM-086"}
         if func_id in _CLEAR_HEIGHT_RULES:
             # 只接受净高标注注入的 height（_attribute_source=text_clear_height），
@@ -1202,6 +1202,9 @@ class AtomicFunction:  # class definition
             val = props.get("height", 0.0)
             if val < 0.01:
                 return None  # 无净高标注，跳过判定（不误判宽度）
+            # Phase 48：DIM-016 threshold=4000mm，需 ×1000 转 mm；其余 CLEAR_HEIGHT 规则 threshold 单位已是 m。
+            if func_id == "DIM-016":
+                return val * 1000.0
             return val  # 阈值单位 m（DIM-011/085/098 threshold=4.0；DIM-099 threshold=1.0）
         if func_id in _RADIUS_RULES:
             # 只接受转弯半径标注注入的 radius（_attribute_source=text_radius）。

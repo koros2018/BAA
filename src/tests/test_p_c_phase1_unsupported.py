@@ -161,9 +161,9 @@ class TestPCPhase1UnsupportedExclusion:
 class TestPCPhase1UnsupportedMetadata:
     """Метаданные: проверка согласованности UNSUPPORTED_2D_REASONS и флага."""
 
-    def test_unsupported_size_is_121_after_phase47(self):
+    def test_unsupported_size_is_120_after_phase48(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 121
+        assert len(UNSUPPORTED_2D_REASONS) == 120
 
     def test_every_unsupported_id_has_flag(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS, ATOMIC_FUNCTIONS

@@ -780,7 +780,7 @@
   - AREA-002 applicable on fire_elevator_lobby + PASS execute（area_m2=9.0㎡≥6㎡）
   - DIM-073 prerequisite chain 解堵（AREA-002 PASS → DIM-073 执行并 PASS）
   - regression guard：AREA-002 stair/shared lobby 仍被 _lobby_entity_kind 门禁拦截
-  - UNSUPPORTED_2D_REASONS = 121（DIM-073 已移除；DIM-075 仍 prereq_unsupported）
+  - UNSUPPORTED_2D_REASONS = 120（DIM-073/016 均已移除；DIM-075 仍 prereq_unsupported）
 -- **效果**：展示规则间依赖链的正确性——当前置规则（AREA-002）激活后，后置 DIM 规则（DIM-073）自动可执行；同时展示 `_CLEAR_HEIGHT_RULES` 的注入门禁机制可安全放宽到多 phase 复用。
 -- **验收**：全量 pytest **3737 passed / 29 skipped**（+6），零回归。
 -- **工作量**：0.1 人日
@@ -841,5 +841,24 @@ f8c6f34 feat(p5): 平行线群聚类 stair 识别——新增 stair_cluster.py +
 ```
 
 ---
+---
+
+### P-C · Phase 48：DIM-016 消防车道净高突破——target_entities 修正 + mm handler（✅ 已完成）
+
+-- **背景**：DIM-016（消防车道净高 ≥ 4.0m，GB50016-7.1.8）此前 target_entities={"corridor"}（走廊实体无 height），标记为 semantic_unmapped。实际上消防车道对应 fire_lane 实体，与 DIM-098（消防车道净宽≥4.0m）属同一建筑构件的不同维度约束。
+-- **变更内容**：
+  * [dim_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/fire_general/dim_functions.py#L33-L42) DIM-016 target_entities `{"corridor"}` → `{"fire_lane","road"}`
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1202-L1208) `_CLEAR_HEIGHT_RULES` 加入 `"DIM-016"`；unit=mm 时 ×1000 转 mm 后与 threshold=4000 比较
+  * [atomic/__init__.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/__init__.py#L133-L139) 移除 DIM-016 的 semantic_unmapped 标记
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L4537) TestPhase48Dim016FireLaneClearanceHeight 2条测试
+  * regression test：test_dim016_still_semantic_gap_regression → test_dim016_removed_from_unsupported_in_phase48
+-- **测试覆盖**：
+  - DIM-016 applicable on fire_lane + PASS execute（height=4.5m=4500mm≥4000mm）
+  - UNSUPPORTED_2D_REASONS = 120（DIM-016/073 均已移除）
+-- **效果**：展示 target_entities 语义错误导致规则永远无法命中的隐蔽问题（corridor ≠ fire_lane）及修复方式；同时复用 phase47_inject height 属性，避免重复注入。
+-- **验收**：全量 pytest **3739 passed / 29 skipped**（+2），零回归。
+-- **工作量**：0.1 人日
+
+
 
 *本报告由 AI 审计脚本自动生成，数据基于 HEAD `c03b08f`（P-C Phase 27 HVAC EXIST + fire_resistance 注入）实测。详细证据见 [baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)。*

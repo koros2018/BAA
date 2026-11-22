@@ -147,10 +147,9 @@ UNSUPPORTED_2D_REASONS = {
     "DIM-094": "path_topology",
     # ── 标记准确性补齐（2026-11-16）：适用但未判定且判据在 2D 无载体 ──
     # DIM-013 突破（Phase 45）：已加入 _extract_value 专属分支读 clearance_height；synth_a11y room.clearance_height=2.5m≥2.0m PASS
-    # DIM-016 消防车道净高 ≥4.0m：需 height，2D 平面图无净高语义
+    # DIM-016 突破（Phase 48）：target_entities 修正为 {"fire_lane","road"} + _CLEAR_HEIGHT_RULES 加 mm×1000 处理
     # DIM-087 救援窗口净高/净宽 ≥1.0m：需 height，2D 平面图无净高语义
     # DIM-099 救援窗口最小净高 ≥1.0m：需 height，2D 平面图无净高语义
-    "DIM-016": "semantic_unmapped",
     # DIM-087 突破（Phase 34）：已加入 _GENERIC_DIM_RULES unit=m；rescue_window.width=1.5m≥1.0m PASS
     # DIM-098 突破（Phase 47）：relax _CLEAR_HEIGHT_RULES + phase47_inject，synth_fire_lane.fire_lane.height=4.5m≥4.0m PASS
     # DIM-073 突破（Phase 47）：AREA-002 target 补 fire_elevator_lobby，depends_on 改依赖 AREA-002

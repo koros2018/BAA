@@ -398,8 +398,9 @@ class TestDimWidthExtraction:
         assert self._val("DIM-016", ent) is None
 
     def test_dim016_with_height(self):
-        """DIM-016 corridor height=4.5（m）→ 返回 4500（mm 口径）"""
-        ent = self._entity("corridor", height=4.5)
+        """DIM-016 fire_lane height=4.5（m，_attribute_source=phase47_inject）→ 返回 4500（mm 口径）"""
+        # Phase 48：target_entities 修正为 {"fire_lane","road"}；需 phase47_inject 通过 _CLEAR_HEIGHT_RULES
+        ent = self._entity("fire_lane", height=4.5, _attribute_source="phase47_inject")
         assert self._val("DIM-016", ent) == pytest.approx(4500.0)
 
     # ── P0-1 通用 DIMENSION 提取扩展测试 ────────────────────────

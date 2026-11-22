@@ -26,8 +26,8 @@ class TestUnsupported2dFlag:
         # Phase 34 移除 DIM-087（救援窗口尺寸 ≥ 1.0m，已通过 rescue_window.width 实测突破）
         # Phase 35 移除 ACCESS-012（盲道与障碍物距离 ≥ 0.25m，已通过 obstacle.min_clearance_m 注入支持）
         # Phase 45 移除 DIM-013（安全出口净高 ≥ 2.0m，已通过 room.clearance_height 注入支持）
-        assert len(UNSUPPORTED_2D_REASONS) == 121
-        assert len(set(UNSUPPORTED_2D_REASONS)) == 121
+        assert len(UNSUPPORTED_2D_REASONS) == 120
+        assert len(set(UNSUPPORTED_2D_REASONS)) == 120
 
     def test_every_id_exists_in_registry(self):
         known = {f.func_id for f in ATOMIC_FUNCTIONS}
