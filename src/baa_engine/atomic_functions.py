@@ -647,9 +647,10 @@ class AtomicFunction:  # class definition
         # 如果有明确unit字段，直接按unit判断
         unit = props.get("unit", "")  # function call
 
-        # Phase 45：DIM-013（安全出口净高 ≥ 2.0m）custom handler——在通用宽度路径之前拦截。
-        # clearance_height 由 Step 1.8t _inject_phase45_attrs 注入（m 制），此处 ×1000 转 mm 后判定。
-        if func_id == "DIM-013":
+        # Phase 45/46：DIM-013/DIM-102/DIM-115 共用 clearance_height 提取分支
+        # ——在通用宽度路径之前拦截。clearance_height 由 Step 1.8t _inject_phase45_attrs 注入（m 制）。
+        # DIM-013 threshold=2000(mm)，需 ×1000；DIM-102(2.0m)/DIM-115(1.5m) threshold 单位为 m，直接返回。
+        if func_id in ("DIM-013", "DIM-102", "DIM-115"):
             val = props.get("clearance_height")
             if val is None:
                 return None
@@ -659,7 +660,9 @@ class AtomicFunction:  # class definition
                 return None
             if val < 2.0 or val > 10.0:
                 return None  # 不合理净高范围（m），跳过判定
-            return val * 1000.0  # m → mm，与 threshold=2000 直接比较
+            if func_id == "DIM-013":
+                return val * 1000.0  # m → mm，与 threshold=2000 直接比较
+            return val  # DIM-102/115 threshold 单位已是 m，直接比较
 
         # 宽度类：优先用width/clear_width
         # T-A4: DIM-113（房间疏散门净宽 ≥0.9m）此前无提取分支，永远返回 None

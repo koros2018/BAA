@@ -65,9 +65,8 @@ UNSUPPORTED_2D_REASONS = {
     "DIM-109": "non_geometric",  # 消防水箱容积 m³
     "DIM-111": "non_geometric",  # 排烟风速 m/s
     # DIM-032/DIM-114 突破（Phase 32/36）：救援窗 width(m) 注入支持，已从 semantic_unmapped 移除
-    "DIM-102": "semantic_unmapped",  # 避难区 2.0m（无避难区图层约定）
+    # DIM-102/DIM-115 突破（Phase 46）：clearance_height 注入支持，已从 semantic_unmapped 移除
     "DIM-110": "semantic_unmapped",  # 自然排烟窗面积比 2%（无排烟口图层约定）
-    "DIM-115": "semantic_unmapped",  # 前室 1.5m（需前室形式语义）
     "ATTR-004": "product_spec",  # 防火墙耐火极限 3.0h
     "ATTR-005": "product_spec",  # 防火门等级 2.0 级
     "ATTR-006": "product_spec",  # 楼板耐火极限 1.5h

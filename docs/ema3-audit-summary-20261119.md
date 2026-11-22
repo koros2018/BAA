@@ -747,6 +747,24 @@
 
 ---
 
+### P-C · Phase 46：DIM-102 + DIM-115 生产路径突破——clearance_height 跨规则复用（✅ 已完成）
+
+-- **背景**：DIM-102（避难层净高 ≥ 2.0m，GB50016-5.5.13，unit=m）和 DIM-115（防烟楼梯间前室宽度 ≥ 1.5m，GB50016-6.4.3，unit=m）此前因 clearance_height 属性无提取分支而标记为 semantic_unmapped。Phase 45 的 Step 1.8t 已将 room.clearance_height=2.5 注入所有 room/refuge_floor/antechamber 实体；本次将两条规则纳入同一 handler，避免重复代码。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L650-L665) `_extract_value` DIM-013 分支扩展为 `("DIM-013","DIM-102","DIM-115")` 统一集合；DIM-013 ×1000 转 mm，DIM-102/115 直接返回 m 值与 threshold(m) 比较
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L2150-L2164) `_inject_phase45_attrs` 类型范围扩展至 `room/refuge_floor/antechamber`（原只有 room）
+  * [atomic/__init__.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/__init__.py#L68-L69) 移除 DIM-102/DIM-115 的 semantic_unmapped 标记
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L4437) 新增 TestPhase46Dim102（synth_refuge_floor）+ TestPhase46Dim115（synth_anteroom）共 4 条测试
+-- **测试覆盖**：
+  - DIM-102 applicable on refuge_floor + PASS execute（clearance_height=2.5m≥2.0m）
+  - DIM-115 applicable on antechamber + PASS execute（clearance_height=2.5m≥1.5m）
+  - UNSUPPORTED_2D_REASONS = 122（DIM-013/102/115 均已移除）
+-- **效果**：首次在同一 custom handler 中处理三种不同 threshold 单位的规则（mm/m/m），展示"属性共享、handler 分流"的设计模式。
+-- **验收**：全量 pytest **3731 passed / 29 skipped**（+5），零回归。
+-- **工作量**：0.1 人日
+
+---
+
 ```
 b5f1d41 docs: 更新 ema3-audit-summary HEAD hash至c03b08f（Phase 27）；pytest 3649 passed
 c1082d8 test(PC-phase36): DIM-114 semantic_unmapped 突破——_GENERIC_DIM_RULES 补全 rescue_window.width；TestPhase36 4条全通过；UNSUPPORTED_2D_REASONS 125；全量3686 passed

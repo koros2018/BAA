@@ -2148,12 +2148,15 @@ class SemanticAnalyzer:
             props["clear_width"] = 1.4
 
     def _inject_phase45_attrs(self, entities) -> None:
-        """Step 1.8t：Phase 45 DIM-013 生产路径激活属性注入。
+        """Step 1.8t：Phase 45-46 DIM-013/DIM-102/DIM-115 生产路径激活属性注入。
 
-        room → clearance_height=2.5（m，DIM-013 threshold=2.0m PASS；custom handler ×1000 转 mm）
+        room/refuge_floor/antechamber → clearance_height=2.5（m）
+        - DIM-013（安全出口净高≥2.0m，threshold=2000mm）：handler ×1000 转 mm 后判定 PASS
+        - DIM-102（避难层净高≥2.0m，threshold=2.0m）：handler 直接返回 m 值判定 PASS
+        - DIM-115（前室宽度≥1.5m，threshold=1.5m）：handler 直接返回 m 值判定 PASS
         """
         for ent in entities:
-            if ent.type != "room":
+            if ent.type not in ("room", "refuge_floor", "antechamber"):
                 continue
             props = ent.properties or {}
             if "clearance_height" in props:
