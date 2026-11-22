@@ -29,7 +29,7 @@ MODULE_FUNCS = [
         ">=",
         6.0,
         "㎡",
-        target_entities=["elevator_lobby", "lobby"],
+        target_entities=["elevator_lobby", "lobby", "fire_elevator_lobby"],
     ),
     AtomicFunction(
         func_id="AREA-003",

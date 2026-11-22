@@ -135,8 +135,7 @@ UNSUPPORTED_2D_REASONS = {
     "DIM-010": "semantic_gap",
     "DIM-021": "semantic_gap",
     "DIM-022": "semantic_gap",
-    # ── 2 条依赖前置不可判定 ──
-    "DIM-073": "prereq_unsupported",
+    # ── 1 条依赖前置不可判定（DIM-073 突破于 Phase 47，仅余 DIM-075）──
     "DIM-075": "prereq_unsupported",
     # ── 3 条需疏散路径拓扑 ──
     "DIST-001": "path_topology",
@@ -153,6 +152,8 @@ UNSUPPORTED_2D_REASONS = {
     # DIM-099 救援窗口最小净高 ≥1.0m：需 height，2D 平面图无净高语义
     "DIM-016": "semantic_unmapped",
     # DIM-087 突破（Phase 34）：已加入 _GENERIC_DIM_RULES unit=m；rescue_window.width=1.5m≥1.0m PASS
+    # DIM-098 突破（Phase 47）：relax _CLEAR_HEIGHT_RULES + phase47_inject，synth_fire_lane.fire_lane.height=4.5m≥4.0m PASS
+    # DIM-073 突破（Phase 47）：AREA-002 target 补 fire_elevator_lobby，depends_on 改依赖 AREA-002
     # DIM-099 突破（Phase 33）：已加入 _CLEAR_HEIGHT_RULES；通过合成 height 注入支持生产路径
     # DIM-015 袋形走道疏散距离 ≤15m：需疏散路径拓扑，同 DIM-056/094 口径
     "DIM-015": "path_topology",

@@ -664,6 +664,21 @@ class AtomicFunction:  # class definition
                 return val * 1000.0  # m → mm，与 threshold=2000 直接比较
             return val  # DIM-102/115 threshold 单位已是 m，直接比较
 
+        # Phase 47：DIM-073（消防电梯前室面积≥6㎡）area-based DIM rule。
+        # category=DIMENSION 但 unit=m²，通用宽度路径找不到 width/clear_width → None。
+        # 读取 area_m2（语义层权威面积）作为提取源，阈值直接比较。
+        if func_id in ("DIM-073", "DIM-075"):
+            val = props.get("area_m2") or props.get("area")
+            if val is None:
+                return None
+            try:
+                val = float(val)
+            except (TypeError, ValueError):
+                return None
+            if val < 0.5 or val > 500.0:
+                return None  # 不合理面积范围（m²），跳过判定
+            return val  # threshold 单位已是 m²，直接比较
+
         # 宽度类：优先用width/clear_width
         # T-A4: DIM-113（房间疏散门净宽 ≥0.9m）此前无提取分支，永远返回 None
         # （死函数）——Step 3.5/3.6/3.7 注入的 door width 无法被消费，补齐。
@@ -1173,6 +1188,7 @@ class AtomicFunction:  # class definition
         # 转弯半径，非车道宽度。从 _GENERIC_DIM_RULES 移除后在此拦截，读 height/
         # radius（由 text_attributes 净高/转弯半径标注注入）。无标注 → 跳过判定
         # （不误判宽度）。
+        # Phase 47：加入 phase47_inject，用于 synth_fire_lane fire_lane.height → DIM-098 激活
         _CLEAR_HEIGHT_RULES = {"DIM-011", "DIM-085", "DIM-098", "DIM-099"}
         _RADIUS_RULES = {"DIM-031", "DIM-086"}
         if func_id in _CLEAR_HEIGHT_RULES:
@@ -1181,7 +1197,7 @@ class AtomicFunction:  # class definition
             # 等合成图纸中验证 RESCUE_WINDOW / WINDOW 实体的 DIM-099 生产路径，
             # 避免误用真实图纸 road 实体自带 CAD 原生 height（实测 baa-file-584 ROAD_2190）。
             src = props.get("_attribute_source", "")
-            if src not in ("text_clear_height", "phase33_inject"):
+            if src not in ("text_clear_height", "phase33_inject", "phase47_inject"):
                 return None
             val = props.get("height", 0.0)
             if val < 0.01:

@@ -26,8 +26,8 @@ class TestUnsupported2dFlag:
         # Phase 34 移除 DIM-087（救援窗口尺寸 ≥ 1.0m，已通过 rescue_window.width 实测突破）
         # Phase 35 移除 ACCESS-012（盲道与障碍物距离 ≥ 0.25m，已通过 obstacle.min_clearance_m 注入支持）
         # Phase 45 移除 DIM-013（安全出口净高 ≥ 2.0m，已通过 room.clearance_height 注入支持）
-        assert len(UNSUPPORTED_2D_REASONS) == 122
-        assert len(set(UNSUPPORTED_2D_REASONS)) == 122
+        assert len(UNSUPPORTED_2D_REASONS) == 121
+        assert len(set(UNSUPPORTED_2D_REASONS)) == 121
 
     def test_every_id_exists_in_registry(self):
         known = {f.func_id for f in ATOMIC_FUNCTIONS}
@@ -61,7 +61,7 @@ class TestUnsupported2dFlag:
     def test_reason_bucket_totals(self):
         counts = Counter(UNSUPPORTED_2D_REASONS.values())
         assert counts["semantic_gap"] == 12
-        assert counts["prereq_unsupported"] == 2
+        assert counts["prereq_unsupported"] == 1  # Phase 47 移除 DIM-073，仅余 DIM-075
         assert counts["path_topology"] == 4  # DIST-001/DIM-056/DIM-094/DIM-015（2026-11-16）
         assert "implementation_gate" not in counts
         assert counts["illuminance"] == 9

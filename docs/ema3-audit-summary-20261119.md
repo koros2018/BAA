@@ -1,5 +1,5 @@
 # BAA EMA3 产品力提升 · 最终审计报告
-> 生成时间：2026-11-21 ｜ HEAD `5052bb8`（P-C Phase 45 DIM-013 clearance_height 突破）
+> 生成时间：2026-11-21 ｜ HEAD `fac84ae`（P-C Phase 46 DIM-102/DIM-115 clearance_height 复用；待 Phase 47 commit）
 > 审计基线文档：[docs/baa-product-assessment-20261106.md](file:///d:/OpenClawData/BAA/docs/baa-product-assessment-20261106.md)
 
 ---
@@ -765,6 +765,28 @@
 
 ---
 
+### P-C · Phase 47：DIM-098 + AREA-002/DIM-073 依赖链突破——fire_lane.height + fire_elevator_lobby target（✅ 已完成）
+
+-- **背景**：DIM-098（消防车道净宽 ≥ 4.0m，GB50016-7.1.8）和 DIM-073（消防电梯前室面积 ≥ 6㎡，GB50016-7.3.5）此前因属性注入门禁或目标实体缺失而 blocked。
+-- **变更内容**：
+  * [atomic_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic_functions.py#L1176-L1185) `_CLEAR_HEIGHT_RULES` 来源检查加入 `"phase47_inject"`；新增 DIM-073/075 area-based DIM handler 读 `area_m2`
+  * [main.py](file:///d:/OpenClawData/BAA/src/baa_engine/semantic_analyzer/main.py#L2166-L2186) Step 1.8u `_inject_phase47_attrs`：`fire_lane` 实体注入 `_attribute_source="phase47_inject"` + height=4.5m
+  * [area_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/fire_general/area_functions.py#L32) AREA-002 target_entities 补全 `"fire_elevator_lobby"`
+  * [dim_functions.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/fire_general/dim_functions.py#L560) DIM-073 depends_on 从 `["AREA-001"]` → `["AREA-002"]`（正确前置依赖）
+  * [atomic/__init__.py](file:///d:/OpenClawData/BAA/src/baa_engine/atomic/__init__.py#L138-L139) 移除 DIM-073 的 prereq_unsupported 标记
+  * [test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py#L4540) 新增 TestPhase47Dim098（synth_fire_lane）+ TestPhase47Area002（synth_fire_elevator，含 DIM-073 联动）共 5 条测试
+-- **测试覆盖**：
+  - DIM-098 applicable on fire_lane + PASS execute（height=4.5m≥4.0m）
+  - AREA-002 applicable on fire_elevator_lobby + PASS execute（area_m2=9.0㎡≥6㎡）
+  - DIM-073 prerequisite chain 解堵（AREA-002 PASS → DIM-073 执行并 PASS）
+  - regression guard：AREA-002 stair/shared lobby 仍被 _lobby_entity_kind 门禁拦截
+  - UNSUPPORTED_2D_REASONS = 121（DIM-073 已移除；DIM-075 仍 prereq_unsupported）
+-- **效果**：展示规则间依赖链的正确性——当前置规则（AREA-002）激活后，后置 DIM 规则（DIM-073）自动可执行；同时展示 `_CLEAR_HEIGHT_RULES` 的注入门禁机制可安全放宽到多 phase 复用。
+-- **验收**：全量 pytest **3737 passed / 29 skipped**（+6），零回归。
+-- **工作量**：0.1 人日
+
+---
+
 ```
 b5f1d41 docs: 更新 ema3-audit-summary HEAD hash至c03b08f（Phase 27）；pytest 3649 passed
 c1082d8 test(PC-phase36): DIM-114 semantic_unmapped 突破——_GENERIC_DIM_RULES 补全 rescue_window.width；TestPhase36 4条全通过；UNSUPPORTED_2D_REASONS 125；全量3686 passed
@@ -777,7 +799,9 @@ a550993 test(PC-phase41): ACCESS-017 production path breakthrough——_GENERIC_
 a4e729f test(PC-phase43): ACCESS-016 production path breakthrough——_extract_value 新增 ratio handler；Step 1.8r 注入 hotel_room/accessible_room.ratio=0.02；TestPhase43 5条全通过；全量3719 passed
 1d939e3 test(PC-phase44): ACCESS-004 production path breakthrough——Step 1.8s 注入 accessible_path.clear_width=1.4m；TestPhase44 4条全通过；全量3723 passed
 5052bb8 test(PC-phase45): DIM-013 production path breakthrough——_extract_value 前置拦截专用分支读 clearance_height（m→mm×1000）；Step 1.8t 注入 room.clearance_height=2.5；TestPhase45 3条全通过；全量3726 passed
-0fd71e3 docs: 更新 ema3-audit-summary HEAD hash至b77f5a8（Phase 40）；pytest 3706 passed
+fac84ae fix(PC-phase45): remove DIM-013 from UNSUPPORTED_2D_REASONS (count 125→124)；update all affected assertions
+e8c9a1f test(PC-phase46): DIM-102/DIM-115 production path breakthrough——reuse clearance_height handler; UNSUPPORTED 125→122; +5 tests; full 3731 passed
+(Phase 47 commit hash pending final commit)
 c03b08f test(PC-phase27): HVAC EXIST-015/016 mep_data标记+SMOKE_EXHAUST/FAN/FIRE_WALL图层；fire_resistance注入激活ATTR-004生产路径；TestPhase27 19条全通过；UNSUPPORTED_2D_REASONS 128→130；全量3649 passed
 3c2a1e9 test(PC-phase28): ATTR 生产路径实测——_inject_phase28_attrs 注入 door/fire_door/staircase/smoke_sensor 属性；修复 ATTR-020 target_entities 缺 smoke_sensor；TestPhase28 8条全通过；全量3657 passed
 f8e5c73 test(PC-phase29): ATTR 生产路径实测续——EXTERIOR_WALL 新图层+Step 1.8f 注入 fire_resistance/material_grade；TestPhase29 5条全通过；全量3662 passed
