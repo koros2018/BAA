@@ -55,6 +55,8 @@ LAYER_RULES_P70_B5 = {
     "MECH_VENT": "mechanical_vent",  # 机械通风
     "自然通风": "natural_vent",
     "NATURAL_VENT": "natural_vent",
+    "DOOR_EXIT_DIM": "exit_door",  # Phase 58：DIM-021 测试实体
+    "DOOR_EXIT_ASVL": "exit_door",  # Phase 58：DIM-022 测试实体（带 crowded_place）
     "SMOKE_PROOF_LOBBY": "smoke_proof_lobby",  # 防烟前室
     "防烟前室": "smoke_proof_lobby",
     "AUDIO": "audio_system",  # 音响系统

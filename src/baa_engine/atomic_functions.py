@@ -1183,6 +1183,7 @@ class AtomicFunction:  # class definition
             "DIM-114": ("width", "m", None),          # Phase 36：救援窗口尺寸≥1.0m（GB50016-7.2.2）rescue_window.width
             "ACCESS-013": ("depth", "m", None),       # Phase 37：休息平台深度≥1.5m（GB50763-3.3.4）landing.depth
             "ACCESS-017": ("ratio", None, None),      # Phase 41：无障碍观众席比例≥0.2%（GB50763-7.7.1）auditorium.ratio
+            "ACCESS-018": ("width", "m", None),       # Phase 51：缘石坡道宽度≥1.2m（GB50763-3.1.2）curb_ramp/sidewalk/ramp.width
         }
         # 净高/转弯半径规则（2026-11-16 引入 3D 属性图纸）：语义是消防车道净高/
         # 转弯半径，非车道宽度。从 _GENERIC_DIM_RULES 移除后在此拦截，读 height/
@@ -1218,6 +1219,19 @@ class AtomicFunction:  # class definition
             if func_id == "DIM-031":
                 return val * 1000.0  # m → mm（阈值 9000mm）
             return val  # DIM-086：阈值 12.0m，返回 m 口径
+        # Phase 49：DIM-110 自然排烟窗面积比判定——读 entity.ratio（%），单位已是百分比。
+        # ratio 由 Step 1.8v _inject_phase49_attrs 合成注入（FAIL→ratio=1.5；PASS→ratio=3.0）。
+        if func_id == "DIM-110":
+            val = props.get("ratio")
+            if val is None:
+                return None
+            try:
+                val = float(val)
+            except (TypeError, ValueError):
+                return None
+            if val < 0.0 or val > 20.0:
+                return None  # 不合理面积比范围（%），跳过判定
+            return val  # threshold 单位 %，直接比较
         # DIM-108 宽度+净高复合：净高不足时优先 FAIL（返回 <4.0），
         # 否则回落到 width 判定（_GENERIC_DIM_RULES 已无 DIM-108，此处处理）。
         if func_id == "DIM-108":
@@ -1685,11 +1699,17 @@ class AtomicFunction:  # class definition
                 # 返回人口密度 people/m²，与阈值 5.0 人/m² 比较
                 return people / raw
 
-            # 2) 面积比类（AREA-011/017 2% 排烟窗比）：需要 window_area + floor_area 比值
-            #    window_area 在 window 的 properties.area_m2；floor_area 不在
+            # 2) 面积比类（AREA-011/017 2% 排烟窗比）：需要 window_area / floor_area 比值
+            #    P-C Phase 57：语义层注入 area_ratio_m2（已计算的百分比小数，如 0.02 = 2%）
             if func_id in ("AREA-011", "AREA-017"):
-                # 这两条规范实际需要"该窗户所属地面面积"——单窗实体无此数据，跳过
-                return None
+                ratio = props.get("area_ratio_m2")
+                if ratio is None:
+                    return None
+                try:
+                    ratio = float(ratio)
+                except (TypeError, ValueError):
+                    return None
+                return ratio
 
             # 3) 普通 room 被列入特化 AREA 目标时，需要 subtype 确认
             #    如 AREA-004(control_room)、AREA-006(accessible_room)、
@@ -1728,8 +1748,17 @@ class AtomicFunction:  # class definition
                     _text = str(props.get("text") or "")
                     if "消防电梯" not in _text and not props.get("is_fire_elevator_lobby"):
                         return None  # 普通电梯厅，无消防电梯证据，跳过判定
-            if func_id == "AREA-013" and entity_type in ("window", "rescue_window"):
-                return None  # CAD 符号/文字标注无物理面积
+            # P-C Phase 52：AREA-013 生产路径突破。移除「window/rescue_window = CAD 符号」门禁，
+            # 改为：rescue_window/sink/washbasin 等有 width×height 属性的实体正常计算面积；
+            # 无几何属性的纯 window（subtype=None+detection_source=None）才跳过，避免柱线误判。
+            if func_id == "AREA-013":
+                if entity_type == "window":
+                    if not props.get("subtype") and not props.get("detection_source"):
+                        return None  # 纯 window 无显式语义，跳过误分类实体
+                val = props.get("area", props.get("width", 0) * props.get("height", 0))
+                if val < 0.01:
+                    return None
+                return val
             # AREA-012 汽车库排烟量：需要 volumetric_flow（m³/h）属性
             # fan 实体只有 bbox 面积（0.15~0.08m²），无排烟量数据 → 全部误报
             if func_id == "AREA-012" and entity_type == "fan":

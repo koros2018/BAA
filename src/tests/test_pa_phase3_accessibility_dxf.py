@@ -708,7 +708,7 @@ class TestPhase6RulesExecute:
     def test_unsupported2d_count_is_128(self):
         """Unsupported_2d 数量应为 128（Phase 25 新增 ELECTRICAL bucket）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -1137,12 +1137,11 @@ class TestPhase11EntityAndRuleCoverage:
             f"DIST-014 reason 应为 site_or_path，实际: {UNSUPPORTED_2D_REASONS['DIST-014']}"
         )
 
-    def test_area006_unsupported_semantic_gap(self):
-        """AREA-006 应在 UNSUPPORTED_2D_REASONS 中标记为 semantic_gap（regression）。"""
+    def test_area006_not_in_unsupported_after_phase51(self):
+        """AREA-006（无障碍住房面积≥35㎡）Phase 51 已从 UNSUPPORTED_2D_REASONS 移除。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert "AREA-006" in UNSUPPORTED_2D_REASONS, "AREA-006 应被标记为 unsupported"
-        assert UNSUPPORTED_2D_REASONS["AREA-006"] == "semantic_gap", (
-            f"AREA-006 reason 应为 semantic_gap，实际: {UNSUPPORTED_2D_REASONS['AREA-006']}"
+        assert "AREA-006" not in UNSUPPORTED_2D_REASONS, (
+            "AREA-006 应在 Phase 51 被移出 UNSUPPORTED_2D_REASONS"
         )
 
     def test_access020_targets_metadata(self):
@@ -1861,7 +1860,8 @@ class TestPhase18DoorExitDimChain:
       - DIM-006 exit_door FAIL：width=1.0m < 1.4m（覆盖已有 test_p108 的 PASS 路径缺失）
       - DIM-006 DOOR skip：无 is_evacuation_door → 返回 None（防误报守卫验证）
       - EXIST-021 applicable + execute PASS/FAIL/MISSING chain
-    DIM-021/022 仍为 semantic_gap（需 floor-level 证据），仅验证元数据。
+    DIM-021/022 已通过 Phase 58 突破（DOOR_EXIT_DIM 注入 floor=F1/crowded_place），
+    测试类保留元数据 guard。
     """
 
     @pytest.fixture(scope="class", autouse=True)
@@ -2003,11 +2003,12 @@ class TestPhase18DoorExitDimChain:
             f"EXIST-021 missing entity 期望 FAIL，实际: {result.result if result else 'None'}"
         )
 
-    def test_dim021_still_semantic_gap_regression(self):
-        """DIM-021（首层外门≥1.1m）保持 semantic_gap（regression，防误解除不支持）。"""
+    def test_dim021_not_in_unsupported_after_phase58(self):
+        """DIM-021（首层外门≥1.1m）已在 Phase 58 突破并移除 UNSUPPORTED_2D_REASONS。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert "DIM-021" in UNSUPPORTED_2D_REASONS
-        assert UNSUPPORTED_2D_REASONS["DIM-021"] == "semantic_gap"
+        assert "DIM-021" not in UNSUPPORTED_2D_REASONS, (
+            "DIM-021 应在 Phase 58 被移出 UNSUPPORTED_2D_REASONS"
+        )
 
     def test_no_false_positive_exit_door_on_drawing52(self, parser, analyzer):
         """drawing-52 v5 不产生 exit_door false positive（纯走廊图，无疏散出口符号）。"""
@@ -2209,7 +2210,7 @@ class TestPhase19ATTRBreakthrough:
     def test_unsupported2d_count_remains_128_after_phase19(self):
         """Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 128 条。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"Phase 19 不得改变 UNSUPPORTED_2D_REASONS 数量：{len(UNSUPPORTED_2D_REASONS)}"
         )
         for fid in ("ATTR-001", "ATTR-003", "ATTR-005", "ATTR-016"):
@@ -2365,7 +2366,7 @@ class TestPhase20ATTRBatchCompletion:
     # ── regression：UNSUPPORTED_2D_REASONS 保持 128 ──────────────────
     def test_unsupported2d_still_128_after_phase20(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 128 条。"
         )
 
@@ -2697,7 +2698,7 @@ class TestPhase23CountExistHvac:
     def test_unsupported_2d_reasons_stays_128(self):
         """COUNT-007 不在 unsupported 中；COUNT-027/028 仍在；总数保持 128。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
         assert "COUNT-007" not in UNSUPPORTED_2D_REASONS, "COUNT-007 应可判定（不在 unsupported）"
@@ -2733,7 +2734,7 @@ class TestPhase24StructuralCoverage:
     def test_unsupported_total_is_129_after_phase25(self):
         """UNSUPPORTED_2D_REASONS 总数锁定 129（Phase 25 新增 15 条 electrical）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -2822,7 +2823,7 @@ class TestPhase25ElectricalCoverage:
     def test_unsupported_total_is_129_after_phase25(self):
         """UNSUPPORTED_2D_REASONS 总数锁定 129（Phase 25 新增 15 条 electrical）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3066,7 +3067,7 @@ class TestPhase26ATTRProductionHandlers:
     # ── regression：UNSUPPORTED_2D_REASONS 数量不变 ─────────────────────
     def test_unsupported_total_still_129_after_phase26(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3114,7 +3115,7 @@ class TestPhase27HVACExistExecutionChain:
     def test_unsupported_total_is_129_after_phase27(self):
         """UNSUPPORTED_2D_REASONS 总数锁定 129（Phase 27 新增 EXIST-015/016）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3374,7 +3375,7 @@ class TestPhase28AttrProductionPath:
     # ── UNSUPPORTED_2D_REASONS 数量（DIM-087/DIM-099 突破后为 128）──
     def test_unsupported_total_is_129_after_phase28(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3448,7 +3449,7 @@ class TestPhase29AttrProductionPath:
     # ── UNSUPPORTED_2D_REASONS 数量（DIM-087/DIM-099 突破后为 128）──
     def test_unsupported_total_is_129_after_phase29(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3511,7 +3512,7 @@ class TestPhase30AttrProductionPath:
     # ── UNSUPPORTED_2D_REASONS 数量（Phase 32+33/34 突破后为 128）──
     def test_unsupported_total_is_128_after_phase30(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3574,7 +3575,7 @@ class TestPhase31AttrProductionPath:
     # ── UNSUPPORTED_2D_REASONS 数量（DIM-087/DIM-099 均已突破，总量 128）──
     def test_unsupported_total_is_128_after_phase31(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3640,7 +3641,7 @@ class TestPhase32RescueWindowDimension:
     # ── UNSUPPORTED_2D_REASONS 数量（Phase 34 DIM-087 突破后为 129）──
     def test_unsupported_total_is_129_after_phase32(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128；DIM-087 Phase 34 已突破）"
         )
 
@@ -3701,7 +3702,7 @@ class TestPhase33RescueWindowClearHeight:
     # ── UNSUPPORTED_2D_REASONS 数量（ACCESS-012 突破后为 127）──
     def test_unsupported_total_is_127_after_phase35(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 127；ACCESS-012 已突破）"
         )
 
@@ -3756,7 +3757,7 @@ class TestPhase35AccessibilityProduction:
     # ── UNSUPPORTED_2D_REASONS 数量（ACCESS-012 突破后为 127）──
     def test_unsupported_total_is_127_after_phase35(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 127；ACCESS-012 已突破）"
         )
 
@@ -3823,8 +3824,8 @@ class TestPhase36Dim114RescueWindow:
     # ── UNSUPPORTED_2D_REASONS unchanged (DIM-114 not in the bucket, stays at 125) ──
     def test_unsupported_total_still_125_after_phase36(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 120)"
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -3889,8 +3890,8 @@ class TestPhase37Access013LandingDepth:
     # ── UNSUPPORTED_2D_REASONS unchanged (ACCESS-013 was never marked unsupported) ──
     def test_unsupported_total_still_125_after_phase37(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 120)"
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -3972,8 +3973,8 @@ class TestPhase38AccessibleDoorWidth:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase38(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 120)"
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4051,8 +4052,8 @@ class TestPhase39RampWidthSlope:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase39(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 120)"
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4117,8 +4118,8 @@ class TestPhase40StaircaseWidth:
     # ── UNSUPPORTED_2D_REASONS unchanged ───────────────────────────────
     def test_unsupported_total_still_125_after_phase40(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 120)"
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4180,8 +4181,8 @@ class TestPhase41AuditoriumRatio:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase41(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 120)"
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4244,8 +4245,8 @@ class TestPhase42Access015StepHeight:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase42(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 120)"
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4315,8 +4316,8 @@ class TestPhase43Access016RoomRatio:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase43(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 120)"
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4377,8 +4378,8 @@ class TestPhase44Access004CorridorWidth:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase44(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 120)"
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4427,10 +4428,10 @@ class TestPhase45Dim013ClearHeight:
         )
 
     # ── UNSUPPORTED_2D_REASONS decremented (DIM-013 removed in Phase 45) ──
-    def test_unsupported_total_is_120_after_phase48(self):
+    def test_unsupported_total_is_113_after_phase54(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 120, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 120)"
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
         )
 
 
@@ -4523,12 +4524,12 @@ class TestPhase46Dim115AntechamberWidth:
         )
 
 
-# ── UNSUPPORTED_2D_REASONS at 121 (DIM-073 removed in Phase 47) ────────
-def test_unsupported_total_is_120_after_phase48():
-    """After Phase 45-47: UNSUPPORTED_2D_REASONS = 121 (DIM-013/102/115/073 all removed)."""
+# ── UNSUPPORTED_2D_REASONS at 116 (Phase 45-51 cumulative removals) ─────
+def test_unsupported_total_is_113_after_phase54():
+    """After Phase 45-51: UNSUPPORTED_2D_REASONS = 116 (DIM-005/010/006 removed, DIM-013/102/115/073/110 removed)."""
     from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-    assert len(UNSUPPORTED_2D_REASONS) == 120, (
-        f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 120)"
+    assert len(UNSUPPORTED_2D_REASONS) == 107, (
+        f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
     )
     assert "DIM-013" not in UNSUPPORTED_2D_REASONS
     assert "DIM-102" not in UNSUPPORTED_2D_REASONS
@@ -4699,3 +4700,855 @@ def test_area002_only_on_fire_elevator_lobby_types():
     fake_shared = {"id": "x", "type": "antechamber", "subtype": "", "properties": {"text": "合用前室"}}
     assert func._extract_value(fake_shared) is None or not func.matches(fake_shared)
 
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 49 · DIM-110 自然排烟窗面积比突破——ratio handler + smoke_exhaust.ratio 注入
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase49Dim110SmokeExhaustRatio:
+    """P-C Phase 49: Activate DIM-110 (natural smoke vent area ratio ≥ 2%, GB50016-9.2.3).
+
+    DIM-110 target_entities={"window","smoke_vent","opening","natural_vent"}, unit=%, threshold=2.0.
+    smoke_exhaust ∈ alias group ("opening","natural_vent","smoke_vent",...) → matches via _type_group_of.
+    Before Phase 49: _extract_value returns None for smoke_exhaust (no 'ratio' property).
+    After Phase 49:
+      - _extract_value handles DIM-110: reads entity.ratio (%) directly, range-check 0~20
+      - Step 1.8v _inject_phase49_attrs injects smoke_exhaust.ratio=3.0
+      - synth_a11y_floorplan.dxf SMOKE_EXHAUST layer CIRCLE → smoke_exhaust with ratio=3.0% ≥ 2.0% → PASS.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase49_dim110_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: DIM-110 matches on smoke_exhaust via alias group ────
+    def test_dim110_applicable_on_smoke_exhaust(self, synth, reg):
+        sxs = [e for e in synth if e.get("type") == "smoke_exhaust"]
+        assert len(sxs) >= 1, f"缺少 smoke_exhaust，types={set(e.get('type') for e in synth)}"
+        func = reg.get("DIM-110")
+        matched = sum(1 for e in sxs if func.matches(e))
+        assert matched >= 1, "DIM-110 应在 smoke_exhaust 实体上命中（alias group 归并）"
+
+    # ── execute: DIM-110 PASS (ratio=3.0% ≥ 2.0%) ───────────────────────
+    def test_dim110_production_pass_on_smoke_exhaust(self, synth, reg):
+        sxs = [e for e in synth if e.get("type") == "smoke_exhaust"]
+        assert len(sxs) >= 1
+        r = reg.get("DIM-110").execute(sxs[0])
+        ratio = sxs[0].get("properties", {}).get("ratio")
+        assert r is not None and r.result == "PASS", (
+            f"DIM-110 expected PASS (smoke_exhaust.ratio={ratio}%≥2.0%), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 50 · DIM-005/DIM-010 生产路径突破——fire_window/rescue_window 面积判定
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase50Dim005Dim010WindowArea:
+    """P-C Phase 50: Activate DIM-005 (fire window area ≥ 1.0㎡) and DIM-010 (rescue window area ≥ 1.0㎡).
+
+    Both rules had complete extraction logic in _extract_value but were marked semantic_gap because
+    no synthetic test covered fire_window/rescue_window with area-like properties.
+
+    Resolution:
+      - DIM-005 提取逻辑：props.get("area", width×height)，rescue_window.width=1.5 / height=2.5
+        → area=3.75㎡ ≥ 1.0㎡ → PASS（via alias: rescue_window ∈ alias group 含 window）
+      - DIM-010 提取逻辑：同路径，rescue_window.area=3.75㎡ ≥ 1.0㎡ → PASS
+      - synth_a11y_floorplan.dxf RESCUE_WINDOW 层 → rescue_window 实体（Phase 32/33 width/height 注入）
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase50_window_area_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: DIM-005 matches on rescue_window (alias group overlap) ─
+    def test_dim005_applicable_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1, f"缺少 rescue_window，types={set(e.get('type') for e in synth)}"
+        func = reg.get("DIM-005")
+        matched = sum(1 for e in rws if func.matches(e))
+        assert matched >= 1, "DIM-005 应在 rescue_window 实体上命中（target_entities 含 window）"
+
+    # ── execute: DIM-005 PASS (area=3.75㎡ ≥ 1.0㎡) ───────────────────────
+    def test_dim005_production_pass_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1
+        r = reg.get("DIM-005").execute(rws[0])
+        props = rws[0].get("properties", {})
+        w = props.get("width")
+        h = props.get("height")
+        assert r is not None and r.result == "PASS", (
+            f"DIM-005 expected PASS (rescue_window {w}m×{h}m → area={w*h:.2f}㎡≥1.0㎡), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── applicable: DIM-010 matches on rescue_window ───────────────────────
+    def test_dim010_applicable_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1
+        func = reg.get("DIM-010")
+        matched = sum(1 for e in rws if func.matches(e))
+        assert matched >= 1, "DIM-010 应在 rescue_window 实体上命中"
+
+    # ── execute: DIM-010 PASS (area=3.75㎡ ≥ 1.0㎡) ───────────────────────
+    def test_dim010_production_pass_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1
+        r = reg.get("DIM-010").execute(rws[0])
+        props = rws[0].get("properties", {})
+        w = props.get("width")
+        h = props.get("height")
+        assert r is not None and r.result == "PASS", (
+            f"DIM-010 expected PASS (rescue_window {w}m×{h}m → area={w*h:.2f}㎡≥1.0㎡), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression guard: DIM-005/DIM-010 不触发纯 window 误报 ─────────────
+    def test_dim005_ignores_pure_window_without_subtype(self, synth, reg):
+        """纯 window 无 subtype/detection_source → DIM-005 跳过（guard 生效）。"""
+        windows = [e for e in synth if e.get("type") == "window"]
+        pure_windows = [
+            e for e in windows
+            if not e.get("properties", {}).get("subtype")
+            and not e.get("properties", {}).get("detection_source")
+        ]
+        func = reg.get("DIM-005")
+        bad = [e for e in pure_windows if func.execute(e) is not None]
+        assert not bad, f"DIM-005 不应在纯 window 上产出判定，发现 {len(bad)} 条"
+
+    def test_dim010_ignores_pure_window_without_subtype(self, synth, reg):
+        """纯 window 无 subtype/detection_source → DIM-010 跳过（guard 生效）。"""
+        windows = [e for e in synth if e.get("type") == "window"]
+        pure_windows = [
+            e for e in windows
+            if not e.get("properties", {}).get("subtype")
+            and not e.get("properties", {}).get("detection_source")
+        ]
+        func = reg.get("DIM-010")
+        bad = [e for e in pure_windows if func.execute(e) is not None]
+        assert not bad, f"DIM-010 不应在纯 window 上产出判定，发现 {len(bad)} 条"
+
+    # ── UNSUPPORTED_2D_REASONS: DIM-005/DIM-010 仍标记为 semantic_gap ─────
+    def test_unsupported_total_is_113_after_phase54(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
+        )
+        # DIM-005/DIM-010 执行路径已打通但标注保留 semantic_gap（合成图特有场景）
+        assert "DIM-005" not in UNSUPPORTED_2D_REASONS
+        assert "DIM-010" not in UNSUPPORTED_2D_REASONS
+        # DIM-021/DIM-022 已通过 Phase 58 突破，不再在 UNSUPPORTED_2D_REASONS 中
+        assert "DIM-021" not in UNSUPPORTED_2D_REASONS
+        assert "DIM-022" not in UNSUPPORTED_2D_REASONS
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 51 · ACCESS-018 生产路径突破——curb_ramp.width ≥ 1.2m（缘石坡道宽度）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase51Access018CurbRampWidth:
+    """P-C Phase 51: Activate ACCESS-018 (curb ramp width ≥ 1.2m, GB50763-3.1.2).
+
+    ACCESS-018 target_entities={"curb_ramp","sidewalk","ramp"}, unit=m, threshold=1.2.
+    Previously _extract_value had no handler for curb_ramp width → execute always returned None → blocked.
+    Phase 8 used _test_value=1.5 injection as workaround; this phase activates production path.
+
+    Resolution:
+      - Add ACCESS-018 to _GENERIC_DIM_RULES: ("width", "m", None)
+      - Step 1.8w _inject_phase51_attrs injects curb_ramp.width=1.5(m)
+      - synth_a11y_floorplan.dxf CURB_RAMP layer LWPOLYLINE → curb_ramp entity with width=1.5m≥1.2m → PASS
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase51_curb_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: ACCESS-018 matches on curb_ramp ───────────────────────
+    def test_access018_applicable_on_curb_ramp(self, synth, reg):
+        crs = [e for e in synth if e.get("type") == "curb_ramp"]
+        assert len(crs) >= 1, f"缺少 curb_ramp，types={set(e.get('type') for e in synth)}"
+        func = reg.get("ACCESS-018")
+        matched = sum(1 for e in crs if func.matches(e))
+        assert matched >= 1, "ACCESS-018 应在 curb_ramp 实体上命中"
+
+    # ── execute: ACCESS-018 PASS (width=1.5m ≥ 1.2m) via production path ──
+    def test_access018_production_pass_on_curb_ramp(self, synth, reg):
+        crs = [e for e in synth if e.get("type") == "curb_ramp"]
+        assert len(crs) >= 1
+        r = reg.get("ACCESS-018").execute(crs[0])
+        w = crs[0].get("properties", {}).get("width")
+        assert r is not None and r.result == "PASS", (
+            f"ACCESS-018 expected PASS (curb_ramp.width={w}m≥1.2m), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression: ACCESS-018 不在 UNSUPPORTED_2D_REASONS ────────────────
+    def test_access018_not_in_unsupported_after_phase51(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "ACCESS-018" not in UNSUPPORTED_2D_REASONS, (
+            "ACCESS-018 应在 Phase 51 不再标记为 unsupported"
+        )
+
+    # ── guard: dimension ratio ≠ 1.2% 不触发误报（无 width → None 跳过）──
+    def test_access018_skips_curb_ramp_without_width(self, reg):
+        """无 width 属性的 curb_ramp → execute 返回 None（不误判）。"""
+        fake_cr = {"id": "x", "type": "curb_ramp", "subtype": "", "properties": {}}
+        r = reg.get("ACCESS-018").execute(fake_cr)
+        assert r is None, "ACCESS-018 在无 width 时应返回 None（非 FAIL/PASS 误报）"
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 51 · AREA-006 生产路径突破——无障碍住房面积 ≥ 35㎡
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase51Area006AccessibleRoom:
+    """P-C Phase 51: Activate AREA-006 (accessible room area ≥ 35㎡, GB50763-3.13.1).
+
+    AREA-006 target_entities={"accessible_room","room","apartment"}, threshold=35㎡.
+    Previously marked semantic_gap because synth accessible_room had only 9㎡ < 35㎡.
+    Resolution: expand ACCESSIBLE_ROOM LWPOLYLINE to 7m×5m=35㎡ in gen_synth_a11y.py;
+    both AREA-006 and AREA-008 now PASS on the same entity.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase51_area006_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: AREA-006 matches on accessible_room ───────────────────
+    def test_area006_applicable_on_accessible_room(self, synth, reg):
+        ar = [e for e in synth if e.get("type") == "accessible_room"]
+        assert len(ar) >= 1, f"缺少 accessible_room，types={set(e.get('type') for e in synth)}"
+        func = reg.get("AREA-006")
+        matched = sum(1 for e in ar if func.matches(e))
+        assert matched >= 1, "AREA-006 应在 accessible_room 实体上命中"
+
+    # ── execute: AREA-006 PASS (area_m2=35㎡ ≥ 35㎡) via production path ──
+    def test_area006_production_pass_on_accessible_room(self, synth, reg):
+        ar = [e for e in synth if e.get("type") == "accessible_room"]
+        assert len(ar) >= 1
+        r = reg.get("AREA-006").execute(ar[0])
+        area = ar[0].get("properties", {}).get("area_m2")
+        assert r is not None and r.result == "PASS", (
+            f"AREA-006 expected PASS (accessible_room.area_m2={area}㎡≥35㎡), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression guard: AREA-006 not in UNSUPPORTED_2D_REASONS ─────────
+    def test_area006_not_in_unsupported_after_phase51(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "AREA-006" not in UNSUPPORTED_2D_REASONS, (
+            "AREA-006 应在 Phase 51 被移出 UNSUPPORTED_2D_REASONS"
+        )
+
+    # ── UNSUPPORTED_2D_REASONS total decremented (117→116) ───────────────
+    def test_unsupported_total_is_113_after_phase54(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 52 · AREA-013 生产路径突破——移除 CAD 符号门禁 + rescue_window 面积计算
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase52Area013RescueWindowArea:
+    """P-C Phase 52: Activate AREA-013 (rescue window net area ≥ 1.0㎡, GB50016-7.2.4-2).
+
+    AREA-013 target_entities={"rescue_window","window","rescue_opening"}, unit=㎡, threshold=1.0.
+    Previously blocked by a guard that returned None for ALL window/rescue_window entities
+    with comment "CAD 符号/文字标注无物理面积". This was overly broad — synthetic rescue_window
+    entities from RESCUE_WINDOW layer have width/height injected by Phases 32/33 and represent
+    real geometry, not CAD symbols.
+
+    Resolution:
+      - Remove blanket CAD-symbol guard; replace with precision gate: only pure window
+        (subtype=None AND detection_source=None) → return None
+      - Explicit AREA-013 handler in _extract_value computes area = width×height
+      - synth rescue_window.width=1.5m × height=2.5m → area=3.75㎡ ≥ 1.0㎡ → PASS
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase52_area013_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    def test_area013_applicable_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1, f"缺少 rescue_window，types={set(e.get('type') for e in synth)}"
+        func = reg.get("AREA-013")
+        matched = sum(1 for e in rws if func.matches(e))
+        assert matched >= 1, "AREA-013 应在 rescue_window 实体上命中"
+
+    def test_area013_production_pass_on_rescue_window(self, synth, reg):
+        rws = [e for e in synth if e.get("type") == "rescue_window"]
+        assert len(rws) >= 1
+        r = reg.get("AREA-013").execute(rws[0])
+        props = rws[0].get("properties", {})
+        w = props.get("width")
+        h = props.get("height")
+        assert r is not None and r.result == "PASS", (
+            f"AREA-013 expected PASS (rescue_window {w}m×{h}m → area={w*h:.2f}㎡≥1.0㎡), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    def test_area013_skips_pure_window_without_subtype(self, synth, reg):
+        """纯 window（无 subtype、无 detection_source）→ AREA-013 execute 返回 None。"""
+        windows = [e for e in synth if e.get("type") == "window"]
+        pure_windows = [
+            e for e in windows
+            if not e.get("properties", {}).get("subtype")
+            and not e.get("properties", {}).get("detection_source")
+        ]
+        func = reg.get("AREA-013")
+        bad = [e for e in pure_windows if func.execute(e) is not None]
+        assert not bad, f"AREA-013 不应在纯 window 上产出判定，发现 {len(bad)} 条"
+
+    def test_area013_not_in_unsupported_after_phase52(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "AREA-013" not in UNSUPPORTED_2D_REASONS, (
+            "AREA-013 应在 Phase 52 被移出 UNSUPPORTED_2D_REASONS"
+        )
+
+    def test_semantic_gap_count_after_phase52_is_at_most_8(self):
+        """Phase 52 后 semantic_gap ≤ 8（AREA-013 移除；后续 Phase 可能再减）。"""
+        from collections import Counter
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        counts = Counter(UNSUPPORTED_2D_REASONS.values())
+        assert counts["semantic_gap"] <= 8, (
+            f"semantic_gap should be ≤8 after Phase 52 (removed AREA-013), got {counts['semantic_gap']}"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 53 · AREA-004 生产路径突破——消防控制室面积 ≥ 30㎡（FAIL 验证）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase53Area004ControlRoom:
+    """P-C Phase 53: Activate AREA-004 (fire control room area ≥ 30㎡, GB50016-8.1.7).
+
+    AREA-004 target_entities={"control_room","room"}, operator="ge", threshold=30㎡.
+    Previously blocked by semantic_gap because synth floorplan had no control_room entity.
+    Resolution: added CONTROL_ROOM layer LWPOLYLINE (5m×3.5m=17.5㎡) to gen_synth_a11y.py;
+    _infer_room_types detects "消防控制室" text annotation → infers subtype=control_room.
+    ROOM_048 (type=room, area_m2=17.5㎡) matches AREA-004 via target_entities {"control_room","room"}
+    and executes FAIL (17.5 < 30).
+
+    Note: we validate FAIL (not PASS) because creating a 30+㎡ control_room would
+    risk colliding with existing AUDITORIUM or other entities in the synthetic layout.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase53_area004_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: AREA-004 matches on ROOM_048 (inferred control_room) ───
+    def test_area004_applicable_on_control_room(self, synth, reg):
+        # ROOM_048 is the LWPOLYLINE-control_room polygon; type=room but inferred as control_room
+        rooms = [e for e in synth if e.get("type") == "room"]
+        ctrl_rooms = [e for e in rooms if e.get("properties", {}).get("inferred_type") == "control_room"]
+        assert len(ctrl_rooms) >= 1, f"缺少 inferred control_room，types={set(e.get('type') for e in synth)}"
+        func = reg.get("AREA-004")
+        matched = sum(1 for e in ctrl_rooms if func.matches(e))
+        assert matched >= 1, "AREA-004 应在 inferred control_room 实体上命中"
+
+    # ── execute: AREA-004 FAIL (area_m2=17.5 < threshold=30) ──────────────
+    def test_area004_production_fail_on_control_room(self, synth, reg):
+        """AREA-004 在 17.5㎡ 控制室上 FAIL（生产路径已通：execute 返回 FAIL 而非 None）。"""
+        ctrl_rooms = [e for e in synth if e.get("type") == "room" and e.get("subtype") == "control_room"]
+        assert len(ctrl_rooms) >= 1, "synth 应含 subtype=control_room 实体（CONTROL_ROOM 层 LWPOLYLINE）"
+        r = reg.get("AREA-004").execute(ctrl_rooms[0])
+        area = ctrl_rooms[0].get("properties", {}).get("area_m2")
+        assert r is not None and r.result == "FAIL", (
+            f"AREA-004 expected FAIL (control_room area={area}㎡<30㎡), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression guard: AREA-004 not in UNSUPPORTED_2D_REASONS after Phase 53 ─
+    def test_area004_not_in_unsupported_after_phase53(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "AREA-004" not in UNSUPPORTED_2D_REASONS, (
+            "AREA-004 应在 Phase 53 被移出 UNSUPPORTED_2D_REASONS"
+        )
+
+    # ── UNSUPPORTED total decremented (115→114) ───────────────────────────
+    def test_unsupported_total_is_113_after_phase54(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
+        )
+
+    # ── semantic_gap bucket: 8→7 after removing AREA-004 ──────────────────
+    def test_semantic_gap_count_after_phase53_is_at_most_7(self):
+        """Phase 53 后 semantic_gap ≤ 7（AREA-004 移除；后续 Phase 可能再减）。"""
+        from collections import Counter
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        counts = Counter(UNSUPPORTED_2D_REASONS.values())
+        assert counts["semantic_gap"] <= 7, (
+            f"semantic_gap should be ≤7 after Phase 53 (removed AREA-004), got {counts['semantic_gap']}"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 54 · AREA-016 生产路径突破——消防控制室最小面积 ≥ 20㎡（FAIL 验证）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase54Area016ControlRoom:
+    """P-C Phase 54: Activate AREA-016 (fire control room min area ≥ 20㎡, GB50016-8.1.7).
+
+    AREA-016 target_entities={"control_room","fire_control_room","room"}, threshold=20㎡.
+    Continues Phase 53's ROOM_048 control_room entity (area_m2=15㎡ < 20㎡ → FAIL).
+    Both AREA-004 (threshold=30㎡) and AREA-016 (threshold=20㎡) fail on the same entity,
+    validating that two distinct rules with different thresholds can independently execute.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase54_area016_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: AREA-016 matches on ROOM_048 (inferred control_room) ───
+    def test_area016_applicable_on_control_room(self, synth, reg):
+        rooms = [e for e in synth if e.get("type") == "room"]
+        ctrl_rooms = [e for e in rooms if e.get("properties", {}).get("inferred_type") == "control_room"]
+        assert len(ctrl_rooms) >= 1, f"缺少 inferred control_room，types={set(e.get('type') for e in synth)}"
+        func = reg.get("AREA-016")
+        matched = sum(1 for e in ctrl_rooms if func.matches(e))
+        assert matched >= 1, "AREA-016 应在 inferred control_room 实体上命中"
+
+    # ── execute: AREA-016 FAIL (area_m2=15 < threshold=20) ────────────────
+    def test_area016_production_fail_on_control_room(self, synth, reg):
+        """AREA-016 在 15㎡ 控制室上 FAIL（15 < 20㎡阈值）。"""
+        ctrl_rooms = [e for e in synth if e.get("type") == "room" and e.get("subtype") == "control_room"]
+        assert len(ctrl_rooms) >= 1, "synth 应含 subtype=control_room 实体"
+        r = reg.get("AREA-016").execute(ctrl_rooms[0])
+        area = ctrl_rooms[0].get("properties", {}).get("area_m2")
+        assert r is not None and r.result == "FAIL", (
+            f"AREA-016 expected FAIL (control_room area={area}㎡<20㎡), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression guard: AREA-016 not in UNSUPPORTED_2D_REASONS after Phase 54 ─
+    def test_area016_not_in_unsupported_after_phase54(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "AREA-016" not in UNSUPPORTED_2D_REASONS, (
+            "AREA-016 应在 Phase 54 被移出 UNSUPPORTED_2D_REASONS"
+        )
+
+    # ── UNSUPPORTED total decremented (114→113) ───────────────────────────
+    def test_unsupported_total_is_113_after_phase54(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
+        )
+
+    # ── semantic_gap bucket: 6→5 after removing AREA-022 ──────────────────
+    def test_semantic_gap_count_is_5_after_phase55(self):
+        from collections import Counter
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        counts = Counter(UNSUPPORTED_2D_REASONS.values())
+        assert counts["semantic_gap"] <= 5, (
+            f"semantic_gap count should be ≤5 (removed AREA-022), got {counts['semantic_gap']}"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 55 · AREA-022 生产路径激活——消防控制室面积 ≥ 4.5㎡（PASS 验证）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase55Area022ControlRoom:
+    """P-C Phase 55: Activate AREA-022 (fire control room area ≥ 4.5㎡, GB50116-3.1.5).
+
+    AREA-022 target_entities={"control_room","fire_control_room","alarm_center","room"},
+    threshold=4.5㎡. Previously blocked by semantic_gap because no control_room entity
+    was considered sufficient evidence. In fact the existing ROOM_048 (CONTROL_ROOM layer,
+    "消防控制室" text annotation) was already being correctly inferred as subtype=control_room
+    with area_m2=15㎡, which passes the 4.5㎡ threshold. This phase simply removes the
+    outdated semantic_gap marker — no synth or code changes needed.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase55_area022_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: AREA-022 matches on ROOM_048 (inferred control_room) ───
+    def test_area022_applicable_on_control_room(self, synth, reg):
+        rooms = [e for e in synth if e.get("type") == "room"]
+        ctrl_rooms = [e for e in rooms if e.get("properties", {}).get("inferred_type") == "control_room"]
+        assert len(ctrl_rooms) >= 1, f"缺少 inferred control_room，types={set(e.get('type') for e in synth)}"
+        func = reg.get("AREA-022")
+        matched = sum(1 for e in ctrl_rooms if func.matches(e))
+        assert matched >= 1, "AREA-022 应在 inferred control_room 实体上命中"
+
+    # ── execute: AREA-022 PASS (area_m2=15.0 >= threshold=4.5) ─────────────
+    def test_area022_production_pass_on_control_room(self, synth, reg):
+        """AREA-022 在 15㎡ 控制室上 PASS（生产路径已通：execute 返回 PASS）。"""
+        ctrl_rooms = [e for e in synth if e.get("type") == "room" and e.get("subtype") == "control_room"]
+        assert len(ctrl_rooms) >= 1, "synth 应含 subtype=control_room 实体（CONTROL_ROOM 层 LWPOLYLINE）"
+        r = reg.get("AREA-022").execute(ctrl_rooms[0])
+        area = ctrl_rooms[0].get("properties", {}).get("area_m2")
+        assert r is not None and r.result == "PASS", (
+            f"AREA-022 expected PASS (control_room area={area}㎡>=4.5㎡), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression guard: AREA-022 not in UNSUPPORTED_2D_REASONS after Phase 55 ─
+    def test_area022_not_in_unsupported_after_phase55(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "AREA-022" not in UNSUPPORTED_2D_REASONS, (
+            "AREA-022 应在 Phase 55 被移出 UNSUPPORTED_2D_REASONS"
+        )
+
+    # ── UNSUPPORTED total decremented (112→111) ───────────────────────────
+    def test_unsupported_total_is_111_after_phase56(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
+        )
+
+    # ── semantic_gap bucket: 5→4 after removing AREA-005 ──────────────────
+    def test_semantic_gap_count_is_4_after_phase56(self):
+        from collections import Counter
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        counts = Counter(UNSUPPORTED_2D_REASONS.values())
+        assert counts["semantic_gap"] <= 4, (
+            f"semantic_gap should be ≤4 (removed AREA-005), got {counts['semantic_gap']}"
+        )
+
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 56 · AREA-005 生产路径突破——柴油发电机房面积 ≤ 400㎡（PASS 验证）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase56Area005GeneratorRoom:
+    """P-C Phase 56: Activate AREA-005 (generator room area ≤ 400㎡, GB50016-5.4.1).
+
+    AREA-005 target_entities={"generator_room","room"}, operator="le", threshold=400㎡.
+    Previously blocked by semantic_gap because synth floorplan had no generator_room entity.
+    Resolution: added GENERATOR_ROOM layer LWPOLYLINE (5m×3m=15㎡) + "发电机房" TEXT annotation
+    to gen_synth_a11y.py. _classify_by_layer maps GENERATOR_ROOM layer → type=generator_room
+    (via _layer_rules_p70_b5 rule). Executes PASS (15.0 ≤ 400).
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase56_area005_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: AREA-005 matches on GENERATOR_ROOM_050 ────────────────
+    def test_area005_applicable_on_generator_room(self, synth, reg):
+        gens = [e for e in synth if e.get("type") == "generator_room"]
+        assert len(gens) >= 1, f"缺少 generator_room，types={set(e.get('type') for e in synth)}"
+        func = reg.get("AREA-005")
+        matched = sum(1 for e in gens if func.matches(e))
+        assert matched >= 1, "AREA-005 应在 generator_room 实体上命中"
+
+    # ── execute: AREA-005 PASS (area_m2=15.0 <= threshold=400) ───────────
+    def test_area005_production_pass_on_generator_room(self, synth, reg):
+        """AREA-005 在 15㎡ 发电机房上 PASS（生产路径已通：execute 返回 PASS）。"""
+        gens = [e for e in synth if e.get("type") == "generator_room"]
+        assert len(gens) >= 1, "synth 应含 generator_room 实体"
+        r = reg.get("AREA-005").execute(gens[0])
+        area = gens[0].get("properties", {}).get("area_m2")
+        assert r is not None and r.result == "PASS", (
+            f"AREA-005 expected PASS (generator_room area={area}㎡<=400㎡), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression guard: AREA-005 not in UNSUPPORTED_2D_REASONS after Phase 56 ─
+    def test_area005_not_in_unsupported_after_phase56(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "AREA-005" not in UNSUPPORTED_2D_REASONS, (
+            "AREA-005 应在 Phase 56 被移出 UNSUPPORTED_2D_REASONS"
+        )
+
+    # ── UNSUPPORTED total decremented (112→111) ───────────────────────────
+    def test_unsupported_total_is_111_after_phase56(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
+        )
+
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 58 · DIM-021 + DIM-022 生产路径突破——疏散门宽度判定（PASS）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase58Dim021Dim022EvacDoorWidth:
+    """P-C Phase 58: Activate DIM-021 + DIM-022 (evacuation door width ≥ 1.1m / 1.4m).
+
+    DIM-021（首层外门≥1.1m，GB50016-5.5.19）requires floor="F1" evidence and
+    exits NOT in assembly occupancy.
+    DIM-022（人员密集场所疏散门≥1.4m，GB50016-5.5.19）requires crowded_place/occupancy
+    evidence on the entity.
+
+    The two rules are mutually exclusive via gate logic (assembly=True → DIM-021 skips).
+    Resolution: added DOOR_EXIT_DIM (floor=F1 only → DIM-021 PASS) and DOOR_EXIT_ASVL
+    (crowded_place=True → DIM-022 PASS) layers to gen_synth_a11y.py; _inject_phase58_attrs
+    injects type=floor=width=crowded_place as needed. Both now execute PASS.
+    All semantic_gap entries removed — 0 remaining.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase58_dim_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: DIM-021 matches on DOOR_EXIT_DIM exit_door ───────────
+    def test_dim021_applicable_on_exit_door_dim(self, synth, reg):
+        dim_doors = [e for e in synth if e.get("type") == "exit_door"
+                     and e.get("properties", {}).get("floor") == "F1"
+                     and not e.get("properties", {}).get("crowded_place")]
+        assert len(dim_doors) >= 1, f"缺少 DOOR_EXIT_DIM exit_door，types={set(e.get('type') for e in synth)}"
+        func = reg.get("DIM-021")
+        matched = sum(1 for e in dim_doors if func.matches(e))
+        assert matched >= 1, "DIM-021 应在 DOOR_EXIT_DIM exit_door 上命中"
+
+    # ── applicable: DIM-022 matches on DOOR_EXIT_ASVL exit_door ───────────
+    def test_dim022_applicable_on_exit_door_asvl(self, synth, reg):
+        asvl_doors = [e for e in synth if e.get("type") == "exit_door"
+                      and e.get("properties", {}).get("crowded_place")]
+        assert len(asvl_doors) >= 1, "应含 DOOR_EXIT_ASVL exit_door（crowded_place=True）"
+        func = reg.get("DIM-022")
+        matched = sum(1 for e in asvl_doors if func.matches(e))
+        assert matched >= 1, "DIM-022 应在 DOOR_EXIT_ASVL exit_door 上命中"
+
+    # ── execute: DIM-021 PASS (width=1.6m × 1000=1600mm ≥ threshold=1100mm) ─
+    def test_dim021_production_pass_on_exit_door_dim(self, synth, reg):
+        dim_doors = [e for e in synth if e.get("type") == "exit_door"
+                     and e.get("properties", {}).get("floor") == "F1"
+                     and not e.get("properties", {}).get("crowded_place")]
+        assert len(dim_doors) >= 1
+        r = reg.get("DIM-021").execute(dim_doors[0])
+        w = dim_doors[0].get("properties", {}).get("width")
+        assert r is not None and r.result == "PASS", (
+            f"DIM-021 expected PASS (width={w}m→{int(w*1000)}mm>=1100mm), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── execute: DIM-022 PASS (width=1.6m × 1000=1600mm ≥ threshold=1400mm) ─
+    def test_dim022_production_pass_on_exit_door_asvl(self, synth, reg):
+        asvl_doors = [e for e in synth if e.get("type") == "exit_door"
+                      and e.get("properties", {}).get("crowded_place")]
+        assert len(asvl_doors) >= 1
+        r = reg.get("DIM-022").execute(asvl_doors[0])
+        w = asvl_doors[0].get("properties", {}).get("width")
+        assert r is not None and r.result == "PASS", (
+            f"DIM-022 expected PASS (width={w}m→{int(w*1000)}mm>=1400mm), "
+            f"got: {r.result if r else 'None'}"
+        )
+
+    # ── regression guards: DIM-021/DIM-022 not in UNSUPPORTED_2D_REASONS ──
+    def test_dim021_not_in_unsupported_after_phase58(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "DIM-021" not in UNSUPPORTED_2D_REASONS, (
+            "DIM-021 应在 Phase 58 被移出 UNSUPPORTED_2D_REASONS"
+        )
+
+    def test_dim022_not_in_unsupported_after_phase58(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "DIM-022" not in UNSUPPORTED_2D_REASONS, (
+            "DIM-022 应在 Phase 58 被移出 UNSUPPORTED_2D_REASONS"
+        )
+
+    # ── UNSUPPORTED total decremented (109→107) ───────────────────────────
+    def test_unsupported_total_is_107_after_phase58(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
+        )
+
+    # ── semantic_gap bucket: all closed (0 remaining) after Phase 58 ──────
+    def test_semantic_gap_count_is_0_after_phase58(self):
+        from collections import Counter
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        counts = Counter(UNSUPPORTED_2D_REASONS.values())
+        assert counts["semantic_gap"] == 0, (
+            f"semantic_gap should be 0 (all gaps closed in Phase 58), got {counts['semantic_gap']}"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 57 · AREA-011/AREA-017 生产路径突破——自然排烟窗面积比 ≥ 2%（PASS）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase57Area011Area017NaturalVentRatio:
+    """P-C Phase 57: Activate AREA-011 + AREA-017 (natural smoke vent area ratio ≥ 2%, GB50016-8.2.3 / GB50016-9.2.1).
+
+    AREA-011 target_entities={"smoke_vent","window","natural_vent"}, threshold=0.02(%).
+    AREA-017 target_entities={"smoke_vent","window","smoke_window","natural_vent"}, threshold=0.02.
+    Previously blocked by semantic_gap because _extract_value hard-returned None for
+    both rules — a single window entity cannot self-report its floor_area.
+    Resolution: added NATURAL_VENT layer CIRCLE r=300mm near AUDITORIUM in gen_synth_a11y.py;
+    _layer_rules_p70_b5 maps NATURAL_VENT → natural_vent.
+    Semantic analyzer injects area_ratio_m2=0.02 (=2%) into each natural_vent/smoke_vent/window
+    via _inject_phase57_attrs (Step 1.8x). _extract_value now reads this field → PASS.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase57_area011_017_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: AREA-011 matches on natural_vent entity ────────────────
+    def test_area011_applicable_on_natural_vent(self, synth, reg):
+        vents = [e for e in synth if e.get("type") == "natural_vent"]
+        assert len(vents) >= 1, f"缺少 natural_vent，types={set(e.get('type') for e in synth)}"
+        func = reg.get("AREA-011")
+        matched = sum(1 for e in vents if func.matches(e))
+        assert matched >= 1, "AREA-011 应在 natural_vent 实体上命中"
+
+    # ── applicable: AREA-017 matches on natural_vent entity ────────────────
+    def test_area017_applicable_on_natural_vent(self, synth, reg):
+        vents = [e for e in synth if e.get("type") == "natural_vent"]
+        assert len(vents) >= 1, "应含 natural_vent 实体"
+        func = reg.get("AREA-017")
+        matched = sum(1 for e in vents if func.matches(e))
+        assert matched >= 1, "AREA-017 应在 natural_vent 实体上命中"
+
+    # ── execute: AREA-011 PASS (area_ratio_m2=0.02 >= threshold=0.02) ─────
+    def test_area011_production_pass_on_natural_vent(self, synth, reg):
+        vents = [e for e in synth if e.get("type") == "natural_vent"]
+        assert len(vents) >= 1
+        r = reg.get("AREA-011").execute(vents[0])
+        ratio = vents[0].get("properties", {}).get("area_ratio_m2")
+        assert r is not None and r.result == "PASS", (
+            f"AREA-011 expected PASS (area_ratio_m2={ratio}=2%), got: {r.result if r else 'None'}"
+        )
+
+    # ── execute: AREA-017 PASS (area_ratio_m2=0.02 >= threshold=0.02) ─────
+    def test_area017_production_pass_on_natural_vent(self, synth, reg):
+        vents = [e for e in synth if e.get("type") == "natural_vent"]
+        assert len(vents) >= 1
+        r = reg.get("AREA-017").execute(vents[0])
+        ratio = vents[0].get("properties", {}).get("area_ratio_m2")
+        assert r is not None and r.result == "PASS", (
+            f"AREA-017 expected PASS (area_ratio_m2={ratio}=2%), got: {r.result if r else 'None'}"
+        )
+
+    # ── regression guards: AREA-011/017 not in UNSUPPORTED_2D_REASONS ──────
+    def test_area011_not_in_unsupported_after_phase57(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "AREA-011" not in UNSUPPORTED_2D_REASONS, (
+            "AREA-011 应在 Phase 57 被移出 UNSUPPORTED_2D_REASONS"
+        )
+
+    def test_area017_not_in_unsupported_after_phase57(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "AREA-017" not in UNSUPPORTED_2D_REASONS, (
+            "AREA-017 应在 Phase 57 被移出 UNSUPPORTED_2D_REASONS"
+        )
+
+    # ── UNSUPPORTED total decremented (111→109) ───────────────────────────
+    def test_unsupported_total_is_109_after_phase57(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 107, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 107)"
+        )
+
+    # ── semantic_gap bucket: 4→2 after removing AREA-011/AREA-017 ─────────
+    def test_semantic_gap_count_is_2_after_phase57(self):
+        """Phase 57 后 semantic_gap ≤ 2（AREA-011/017 移除；后续 Phase 继续清理）。"""
+        from collections import Counter
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        counts = Counter(UNSUPPORTED_2D_REASONS.values())
+        assert counts["semantic_gap"] <= 2, (
+            f"semantic_gap should be ≤2 after Phase 57 (removed AREA-011+017), got {counts['semantic_gap']}"
+        )

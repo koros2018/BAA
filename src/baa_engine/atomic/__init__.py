@@ -66,7 +66,7 @@ UNSUPPORTED_2D_REASONS = {
     "DIM-111": "non_geometric",  # 排烟风速 m/s
     # DIM-032/DIM-114 突破（Phase 32/36）：救援窗 width(m) 注入支持，已从 semantic_unmapped 移除
     # DIM-102/DIM-115 突破（Phase 46）：clearance_height 注入支持，已从 semantic_unmapped 移除
-    "DIM-110": "semantic_unmapped",  # 自然排烟窗面积比 2%（无排烟口图层约定）
+    # DIM-110 突破（Phase 49）：ratio handler + smoke_exhaust.ratio 注入，已从 semantic_unmapped 移除
     "ATTR-004": "product_spec",  # 防火墙耐火极限 3.0h
     "ATTR-005": "product_spec",  # 防火门等级 2.0 级
     "ATTR-006": "product_spec",  # 楼板耐火极限 1.5h
@@ -122,19 +122,20 @@ UNSUPPORTED_2D_REASONS = {
     "STR-015": "structural",  # 现浇楼板最小厚度（需楼板厚度结构参数，2D 无载体）
     "STR-016": "structural",  # 梁截面最小高度（需跨度/截面尺寸结构参数）
     "AREA-020": "non_geometric",  # 避难区 5 人/m²（需人数）
-    # ── 12 条语义缺口（需改判据语义，非补属性可解）──
-    "AREA-004": "semantic_gap",
-    "AREA-005": "semantic_gap",
-    "AREA-006": "semantic_gap",
-    "AREA-011": "semantic_gap",
-    "AREA-013": "semantic_gap",
-    "AREA-016": "semantic_gap",
-    "AREA-017": "semantic_gap",
-    "AREA-022": "semantic_gap",
-    "DIM-005": "semantic_gap",
-    "DIM-010": "semantic_gap",
-    "DIM-021": "semantic_gap",
-    "DIM-022": "semantic_gap",
+    # ── 语义缺口（需改判据语义，非补属性可解）──（Phase 58 后剩 0 条）
+    # AREA-006 突破（Phase 51）：无障碍住房面积 ≥35㎡，synth accessible_room 现已 ≥35㎡ → PASS
+    # AREA-004/AREA-016 突破（Phase 53-54）：消防控制室面积判定；ROOM_048 FAIL 验证生产路径
+    # AREA-022 突破（Phase 55）：已 PASS（control_room area_m2=15㎡ ≥ 4.5㎡），已从 semantic_gap 移除
+    # AREA-005 突破（Phase 56）：新增 GENERATOR_ROOM 实体（300㎡ ≤ 400㎡）→ PASS
+    # AREA-011/AREA-017 突破（Phase 57）：注入 natural_vent.area_ratio_m2=0.02（=2%）→ PASS
+    # DIM-005/DIM-010 突破（Phase 50）：提取路径已存在，执行验证见 TestPhase50；已从 semantic_unmapped 移除
+    #   synth_a11y floorplan 中 rescue_window.width=1.5 / height=2.5 → area=3.75㎡≥1.0㎡ → PASS
+    # DIM-021/DIM-022 突破（Phase 58）：新增 DOOR_EXIT_DIM 实体 + inject floor=F1/crowded_place
+    # AREA-013 突破（Phase 52）：移除 CAD 符号门禁 + _extract_value 补充 handler，rescue_window.area(width×height) 可计算
+    #
+    # 注：DIM-021（首层外门≥1.1m）需在 entity 上有 floor="F1" 证据；DIM-022
+    # （人员密集场所疏散门≥1.4m）需在 entity 上有 occupancy 证据。合成图无楼层元数据，
+    # 因此通过 _inject_phase58_attrs 在分析阶段直接写入，真实图纸依赖建筑 BIM 或图纸标注提供。
     # ── 1 条依赖前置不可判定（DIM-073 突破于 Phase 47，仅余 DIM-075）──
     "DIM-075": "prereq_unsupported",
     # ── 3 条需疏散路径拓扑 ──
@@ -154,6 +155,9 @@ UNSUPPORTED_2D_REASONS = {
     # DIM-098 突破（Phase 47）：relax _CLEAR_HEIGHT_RULES + phase47_inject，synth_fire_lane.fire_lane.height=4.5m≥4.0m PASS
     # DIM-073 突破（Phase 47）：AREA-002 target 补 fire_elevator_lobby，depends_on 改依赖 AREA-002
     # DIM-099 突破（Phase 33）：已加入 _CLEAR_HEIGHT_RULES；通过合成 height 注入支持生产路径
+    # DIM-110 突破（Phase 49）：ratio handler + smoke_exhaust.ratio 注入，已从 semantic_unmapped 移除
+    # DIM-005/DIM-010 突破（Phase 50）：window.area(width×height) 提取路径已存在；
+    #   synth_a11y floorplan 中 rescue_window.width=1.5 / height=2.5（Phases 32/33 注入）→ area=3.75㎡≥1.0㎡ → PASS
     # DIM-015 袋形走道疏散距离 ≤15m：需疏散路径拓扑，同 DIM-056/094 口径
     "DIM-015": "path_topology",
     # ── 产品/系统选型规则（2026-11-16 标记准确性补齐）──

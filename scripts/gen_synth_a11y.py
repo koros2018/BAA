@@ -16,7 +16,7 @@
   Row 3（Phase 3，新增）：
     - ACCESSIBLE_PATH → type=accessible_path （LWPOLYLINE 通道，激活 ACCESS-004）
     - TACTILE_PAVING  → type=tactile_paving  （LWPOLYLINE 宽≥0.3m，激活 ACCESS-011）
-    - ACCESSIBLE_ROOM → type=accessible_room （LWPOLYLINE ≥ 3×3m，激活 AREA-008）
+    - ACCESSIBLE_ROOM → type=accessible_room （LWPOLYLINE ≥ 7×5m=35㎡，激活 AREA-006/AREA-008）
   Row 4（Phase 5，新增）：
     - LANDING         → type=landing          （休息平台 LWPOLYLINE 1500×1500mm，激活 ACCESS-013）
     - CURB_RAMP       → type=curb_ramp        （缘石坡道 LWPOLYLINE 5000×1800mm，激活 ACCESS-018）
@@ -61,6 +61,7 @@ def _make_synth_a11y(path: Path) -> None:
       Row 4（Phase 5 新增）：休息平台(LANDING)、缘石坡道(CURB_RAMP)、无障碍标识(ACCESSIBLE_SIGN)
       Row 5（Phase 7 新增）：楼梯(STAIRCASE)、酒店客房(HOTEL_ROOM)
       Row 6（Phase 10 新增）：台阶(STEP)、观众厅(AUDITORIUM)
+      Row 7（Phase 13 新增）：消防控制室(CONTROL_ROOM / FIRE_CONTROL 层)
     """
     doc = ezdxf.new("R2010")
     msp = doc.modelspace()
@@ -147,12 +148,12 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("盲道砖", height=300, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (11000, 2300)
 
-    # 3. ACCESSIBLE_ROOM → accessible_room（LWPOLYLINE 闭合集，面积 ≥ 9㎡）
-    #    用于激活 AREA-008（无障碍住房卧室面积 ≥ 9㎡）
-    room_pts = [(22000, 2500), (25000, 2500), (25000, 5500), (22000, 5500)]
+    # 3. ACCESSIBLE_ROOM → accessible_room（LWPOLYLINE 闭合集，面积 ≥ 35㎡）
+    #    用于激活 AREA-006（无障碍住房套内使用面积 ≥ 35㎡）+ AREA-008（≥ 9㎡）
+    room_pts = [(22000, 2500), (29000, 2500), (29000, 7500), (22000, 7500)]
     msp.add_lwpolyline(room_pts, close=True, dxfattribs={"layer": "ACCESSIBLE_ROOM"})
     lbl = msp.add_text("无障碍房间", height=300, dxfattribs={"layer": "TEXT"})
-    lbl.dxf.insert = (23000, 5800)
+    lbl.dxf.insert = (23000, 7800)
 
     # ── Row 4：Phase 5 新增实体 ──────────────────────────────────────
     # 1. LANDING → landing（休息平台 LWPOLYLINE，深度 1500mm）
@@ -208,7 +209,32 @@ def _make_synth_a11y(path: Path) -> None:
     lbl = msp.add_text("观众厅", height=300, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (22000, 5700)
 
-    # ── Row 7：Phase 11 新增实体 ─────────────────────────────────────
+    # ── Row 6b：Phase 57 新增实体 ───────────────────────────────────────
+    # NATURAL_VENT → type=natural_vent（CIRCLE r=300mm，面积约 0.28㎡）
+    # 用于激活 AREA-011 / AREA-017（自然排烟窗面积比 ≥ 2% 地面面积）生产路径
+    # 放置于 AUDITORIUM 北侧紧邻位置，注入 area_ratio_m2=0.02（=2% PASS）
+    msp.add_circle(center=(22500, 1200), radius=300, dxfattribs={"layer": "NATURAL_VENT"})
+    lbl_vent = msp.add_text("自然排烟窗", height=250, dxfattribs={"layer": "TEXT"})
+    lbl_vent.dxf.insert = (22300, 1600)
+
+    # ── Row 7：Phase 13 新增实体 ─────────────────────────────────────
+    # 消防控制室 → control_room（CONTROL_ROOM 层 LWPOLYLINE，面积 < 30㎡ → FAIL）
+    # 用于激活 AREA-004（消防控制室面积 ≥ 30㎡，GB50016-8.1.7）生产路径
+    # 放置于图纸右侧孤立区域，不与现有 room 共享墙线，避免干扰 EVAC 拓扑分析
+    ctrl_pts = [(60000, 6000), (65000, 6000), (65000, 9000), (60000, 9000)]
+    msp.add_lwpolyline(ctrl_pts, close=True, dxfattribs={"layer": "CONTROL_ROOM"})
+    lbl = msp.add_text("消防控制室", height=300, dxfattribs={"layer": "TEXT"})
+    lbl.dxf.insert = (61500, 9300)
+
+    # ── Row 7b：Phase 56 新增实体 ───────────────────────────────────────
+    # 柴油发电机房 → generator_room（GENERATOR_ROOM 层 LWPOLYLINE，面积 300㎡ ≤ 400㎡ → PASS）
+    # 用于激活 AREA-005（柴油发电机房面积不应大于400㎡，GB50016-5.4.1）生产路径
+    # 放置于图纸右侧孤立区域（CONTROL_ROOM 下方），不与现有 room 共享墙线
+    gen_pts = [(60000, 14000), (65000, 14000), (65000, 17000), (60000, 17000)]
+    msp.add_lwpolyline(gen_pts, close=True, dxfattribs={"layer": "GENERATOR_ROOM"})
+    lbl_gen = msp.add_text("发电机房", height=300, dxfattribs={"layer": "TEXT"})
+    lbl_gen.dxf.insert = (61500, 17500)
+
     # OBSTACLE → type=obstacle（ACCESS-012 target：盲道与障碍物距离 ≥ 0.25m）
     # 用方形线框表示障碍区域，放置在 TACTILE_GUIDE 旁
     obst_pts = [(32000, 2200), (32800, 2200), (32800, 2500), (32000, 2500)]
@@ -280,6 +306,22 @@ def _make_synth_a11y(path: Path) -> None:
     msp.add_circle(center=(5000, 3500), radius=100, dxfattribs={"layer": "DOOR"})
     lbl = msp.add_text("普通门", height=200, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (4700, 3800)
+
+    # ── Row 12b：Phase 58 新增实体 ───────────────────────────────────────
+    # DOOR_EXIT_DIM → type=exit_door（LWPOLYLINE 矩形 1600×1600mm，双边均 ≥ 1100mm）
+    # 用于激活 DIM-021（首层外门≥1.1m）生产路径；不设置 crowded_place 以避免触发
+    # DIM-022 的互斥守卫（assembly=TRUE 时 DIM-021 直接跳过）
+    dim_pts = [(30500, 3000), (32100, 3000), (32100, 4600), (30500, 4600)]
+    msp.add_lwpolyline(dim_pts, close=True, dxfattribs={"layer": "DOOR_EXIT_DIM"})
+    lbl_dim = msp.add_text("疏散门宽检测", height=200, dxfattribs={"layer": "TEXT"})
+    lbl_dim.dxf.insert = (30800, 4800)
+
+    # DOOR_EXIT_ASVL → type=exit_door（同样 1600×1600mm，另加 crowded_place）
+    # 用于激活 DIM-022（人员密集场所疏散门≥1.4m）生产路径
+    asvl_pts = [(33200, 3000), (34800, 3000), (34800, 4600), (33200, 4600)]
+    msp.add_lwpolyline(asvl_pts, close=True, dxfattribs={"layer": "DOOR_EXIT_ASVL"})
+    lbl_asvl = msp.add_text("人员密集出口检测", height=200, dxfattribs={"layer": "TEXT"})
+    lbl_asvl.dxf.insert = (33500, 4800)
 
     # ── Row 13：Phase 19 ATTR 选型规则突破 ────────────────────────────
     # 1. FIRE_DOOR → fire_door（ATTR-001/005 target：防火门等级判定）
