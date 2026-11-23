@@ -2467,6 +2467,13 @@ class SemanticAnalyzer:
                     props["suction_velocity_mps"] = 1.0
                 if "discharge_velocity_mps" not in props:
                     props["discharge_velocity_mps"] = 1.5
+            elif etype == "speaker":
+                if "power_w" not in props:
+                    props["power_w"] = 5.0
+                if "volume_db" not in props:
+                    props["volume_db"] = 65.0
+            elif etype in ("sounder", "alarm_device") and "volume_db" not in props:
+                props["volume_db"] = 65.0
             elif etype in ("piping", "pipe") and "pipe_diameter_mm" not in props:
                 props["pipe_diameter_mm"] = 150
 

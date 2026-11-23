@@ -209,13 +209,11 @@ UNSUPPORTED_2D_REASONS = {
     # ── 机电设备参数规则（2026-11-16 机电图评估补齐）──
     # DIM-100 突破（Phase 69）：smoke_exhaust/fan.air_flow_m3h=8000 ≥ 7200 → PASS；已从 product_spec 移除
     # DIM-116 突破（Phase 69）：smoke_detector.protected_area_m2=60 ≤ 60 → PASS；已从 product_spec 移除
-    # DIM-118 声光报警器音量 ≥60dB：需音量参数，2D 无载体
-    # DIM-119 消防广播功率 ≥3W：需功率参数，2D 无载体
+    # DIM-118 突破（Phase 77）：speaker.volume_db=65（phase75注入alarm_device.volume_db）≥ 60dB → PASS；已从 product_spec 移除
+    # DIM-119 突破（Phase 77）：speaker.power_w=5.0（Phase 77注入）≥ 3W → PASS；已从 product_spec 移除
     # DIM-120 突破（Phase 69）：smoke_detector.mounting_height_m=5.0 ≤ 12 → PASS；已从 product_spec 移除
     # DIM-123 突破（Phase 69）：evacuation_lighting.runtime_min=90 ≥ 30 → PASS；已从 product_spec 移除
     # DIM-124 消防系统接地电阻 ≤4Ω：需电阻参数，2D 无载体
-    "DIM-118": "product_spec",
-    "DIM-119": "product_spec",
     # DIM-124 已在 electrical bucket（Phase 25）
 }
 

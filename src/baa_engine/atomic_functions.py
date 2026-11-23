@@ -1676,6 +1676,26 @@ class AtomicFunction:  # class definition
             except (TypeError, ValueError):
                 return None
 
+        # Phase 77: DIM-118 声光报警器音量 ≥60dB
+        if func_id == "DIM-118":
+            val = props.get("volume_db")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 77: DIM-119 消防广播功率 ≥3W
+        if func_id == "DIM-119":
+            val = props.get("power_w")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
         if func_id == "AREA-002":  # 消防电梯前室面积
             # T3: 前室类条款互斥——防烟楼梯间前室归 DIM-018（6㎡）、
             # 合用前室归 DIM-019（10㎡），AREA-002 只负责消防电梯前室。
@@ -1764,6 +1784,8 @@ class AtomicFunction:  # class definition
             "DIM-052": ("base_height_m",),
             "DIM-053": ("suction_velocity_mps",),
             "DIM-054": ("discharge_velocity_mps",),
+            "DIM-118": ("volume_db",),
+            "DIM-119": ("power_w",),
         }
         if self.category == FuncCategory.ATTR and func_id in _ATTR_KEY_MAP:
             keys = _ATTR_KEY_MAP[func_id]
