@@ -1129,6 +1129,12 @@ _DIST_CROSS_PAIRS = {
         ("exit", "fire_door", "safety_exit"),
         "nearest_smoke_exit_mm",
     ),
+    # Phase 67: DIST-014 无障碍卫生间距最近无障碍出入口 ≤30m（GB50763-3.9.2）
+    "DIST-014": (
+        ("accessible_toilet", "toilet", "restroom"),
+        ("exit_door", "exit", "accessible_door", "door", "doorway"),
+        "nearest_accessible_exit_mm",
+    ),
 }
 
 # DIST-004 的 window 语义门禁：window 需显式救援窗语义才参与

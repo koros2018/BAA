@@ -1506,6 +1506,16 @@ class AtomicFunction:  # class definition
                 return float(val) / 1000.0  # mm→m
             return float(val)  # mm 原值
 
+        # Phase 67: DIST-014 无障碍卫生间距最近出入口 ≤30m（mm→m 转换）
+        if func_id == "DIST-014":
+            val = props.get("nearest_accessible_exit_mm")
+            if val is None:
+                return None
+            try:
+                return float(val) / 1000.0  # mm→m
+            except (TypeError, ValueError):
+                return None
+
         if func_id == "AREA-002":  # 消防电梯前室面积
             # T3: 前室类条款互斥——防烟楼梯间前室归 DIM-018（6㎡）、
             # 合用前室归 DIM-019（10㎡），AREA-002 只负责消防电梯前室。

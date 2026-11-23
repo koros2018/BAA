@@ -101,7 +101,7 @@ UNSUPPORTED_2D_REASONS = {
     # COUNT-004 突破（Phase 59）：注入 generator_room.oil_tank_vol_m3 → PASS，已从非几何移除
     "COUNT-027": "mep_data",  # 探测器数量
     "COUNT-028": "mep_data",  # 探测器数量
-    "DIST-014": "site_or_path",  # 无障碍厕所 30m
+    # DIST-014 突破（Phase 67）：cross-pair inject accessible_toilet→exit_door；synth_a11y 最近出口 2.78m ≤ 30m → PASS；已从 site_or_path 移除
     "DIST-015": "site_or_path",  # 水泵接合器 2m（室外设施）
     "DIST-017": "site_or_path",  # 卧室与水箱 0m
     "DIST-018": "site_or_path",  # 多功能厅与泵房 6m
