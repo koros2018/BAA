@@ -192,10 +192,9 @@ UNSUPPORTED_2D_REASONS = {
     "EXIST-122": "electrical",  # 消防报警系统布线保护（GB50116-7.2.1）
     "EXIST-123": "electrical",  # 消防报警系统防雷接地（GB50116-7.3.1）
     # ── HVAC EXIST 规则（Phase 27：需 MEP 设计数据，2D 无载体）──
-    "EXIST-015": "mep_data",  # 排烟设备（GB50016-8.5.3）
-    "EXIST-016": "mep_data",  # 避难层消防设施（GB50016-5.5.23）
-    # ── 设备流体参数规则（2026-11-16 机电图评估补齐）──
-    # DIM-038 稳压泵流量 ≥1.0L/s：需流量参数，2D 无载体
+    # EXIST-015 突破（Phase 64）：smoke_exhaust/fan 实体自带属性 → PASS；已从 mep_data 移除
+    # EXIST-016 突破（Phase 64）：synth_refuge_floor refuge_floor 实体支持判定；已从 mep_data 移除
+    "DIM-038": "product_spec",
     # DIM-041 消防水泵流量 ≥20L/s：需流量参数，2D 无载体
     # DIM-042 消防水泵启动时间 ≤2min：需时间参数，2D 无载体
     # DIM-043 消防管道管径 ≥DN100：需管径参数（pipe bbox 是管道网络范围非单管径）

@@ -26,8 +26,8 @@ class TestUnsupported2dFlag:
         # Phase 34 移除 DIM-087（救援窗口尺寸 ≥ 1.0m，已通过 rescue_window.width 实测突破）
         # Phase 35 移除 ACCESS-012（盲道与障碍物距离 ≥ 0.25m，已通过 obstacle.min_clearance_m 注入支持）
         # Phase 45 移除 DIM-013（安全出口净高 ≥ 2.0m，已通过 room.clearance_height 注入支持）
-        assert len(UNSUPPORTED_2D_REASONS) == 101
-        assert len(set(UNSUPPORTED_2D_REASONS)) == 101
+        assert len(UNSUPPORTED_2D_REASONS) == 99
+        assert len(set(UNSUPPORTED_2D_REASONS)) == 99
 
     def test_every_id_exists_in_registry(self):
         known = {f.func_id for f in ATOMIC_FUNCTIONS}
@@ -69,7 +69,7 @@ class TestUnsupported2dFlag:
         assert counts["structural"] == 16  # STR-001~016 全标记为 structural（Phase 24 补全）
         assert counts["electrical"] == 16  # EXIST-024/026/042/045/077/078/079/DIM-112/108/109/117/120/124/121/122/123（Phase 25）
         assert counts["product_spec"] == 32  # 原33，DIM-124移至electrical bucket（Phase 25）
-        assert counts["mep_data"] == 4  # COUNT-027/028 + EXIST-015/016 HVAC排烟/避难层
+        assert counts["mep_data"] == 2  # COUNT-027/028（EXIST-015/016 Phase 64 突破移除）
 
     def test_flag_does_not_change_matching(self):
         """标记前后 matches() 结果一致：标记不是判据门禁。"""
