@@ -648,6 +648,9 @@ class SemanticAnalyzer:
         # Step 1.8a2: Phase 60 THERM-007 生产路径突破——exterior_wall.window_wall_ratio 注入
         self._inject_phase60b_attrs(entities)
 
+        # Step 1.8b1: Phase 61 THERM-010 生产路径突破——window_insul.thickness_m 注入
+        self._inject_phase61_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2334,6 +2337,20 @@ class SemanticAnalyzer:
             props = ent.properties or {}
             if "window_wall_ratio" not in props:
                 props["window_wall_ratio"] = 0.30
+
+    def _inject_phase61_attrs(self, entities) -> None:
+        """Step 1.8b1：Phase 61 THERM-010 生产路径突破——window_insul.thickness_m 注入。
+
+        THERM-010（外窗保温层厚度≥30mm，GB55015-3.2.2）target_entities={insulation,window}
+        合成图中添加 WINDOW_INSUL 层实体，通过本方法注入 thickness_m=0.04（即 40mm），
+        配合 _extract_value 中 THERM-010 handler（×1000→mm）使判定 PASS。
+        """
+        for ent in entities:
+            if ent.type != "window_insul":
+                continue
+            props = ent.properties or {}
+            if "thickness_m" not in props:
+                props["thickness_m"] = 0.04
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

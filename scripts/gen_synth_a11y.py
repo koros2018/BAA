@@ -252,6 +252,14 @@ def _make_synth_a11y(path: Path) -> None:
     lbl_in = msp.add_text("外墙保温层", height=250, dxfattribs={"layer": "TEXT"})
     lbl_in.dxf.insert = (60500, 29300)
 
+    # WINDOW_INSUL → type=window_insul（LWPOLYLINE 2m×1m，Phase 61 THERM-010 测试实体）
+    # THERM-010（外窗保温层厚度≥30mm，GB55015-3.2.2）target_entities={insulation,window}
+    # _inject_phase61_attrs 注入 thickness_m=0.04 → handler ×1000=40mm ≥ 30 → PASS
+    win_insul_pts = [(66000, 27000), (68000, 27000), (68000, 28000), (66000, 28000)]
+    msp.add_lwpolyline(win_insul_pts, close=True, dxfattribs={"layer": "WINDOW_INSUL"})
+    lbl_win = msp.add_text("外窗保温层", height=250, dxfattribs={"layer": "TEXT"})
+    lbl_win.dxf.insert = (66200, 28300)
+
     # OBSTACLE → type=obstacle（ACCESS-012 target：盲道与障碍物距离 ≥ 0.25m）
     # 用方形线框表示障碍区域，放置在 TACTILE_GUIDE 旁
     obst_pts = [(32000, 2200), (32800, 2200), (32800, 2500), (32000, 2500)]

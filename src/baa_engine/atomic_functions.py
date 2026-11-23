@@ -1316,6 +1316,16 @@ class AtomicFunction:  # class definition
                 return None
             # threshold=50mm；thickness_m 以 m 为单位存储，×1000→mm 后比较
             return val * 1000.0
+        if func_id == "THERM-010":  # 外窗保温层厚度 ≥ 30mm（GB55015-3.2.2）
+            val = props.get("thickness_m", 0.0)
+            try:
+                val = float(val)
+            except (TypeError, ValueError):
+                return None
+            if val < 0.01:
+                return None
+            # threshold=30mm；thickness_m 以 m 为单位存储，×1000→mm 后比较
+            return val * 1000.0
         if func_id in _GENERIC_DIM_RULES:
             prop_key, req_unit, req_types = _GENERIC_DIM_RULES[func_id]
             # 宽度属性优先级：clear_width > width（语义层可能分别存储）

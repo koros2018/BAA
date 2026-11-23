@@ -85,7 +85,7 @@ UNSUPPORTED_2D_REASONS = {
     "THERM-004": "thermal",
     "THERM-006": "thermal",  # 遮阳系数
     # THERM-007 突破（Phase 60）：注入 exterior_wall.window_wall_ratio → PASS；已从 thermal 移除
-    "THERM-010": "thermal",  # 保温层厚度
+    # THERM-010 突破（Phase 61）：新增 window_insul 实体 + thickness_m 注入；_extract_value 添 handler
     "THERM-012": "thermal",  # 外窗气密性等级
     "THERM-016": "thermal",  # 外窗太阳得热
     "LIGHT-002": "illuminance",

@@ -120,7 +120,7 @@ MODULE_FUNCS = [
         ">=",
         30.0,
         "mm",
-        target_entities=["insulation", "window"],
+        target_entities=["insulation", "window", "window_insul"],
     ),
     # ── 热桥 / 气密性（GB50176）────────────────────────
     AtomicFunction(
