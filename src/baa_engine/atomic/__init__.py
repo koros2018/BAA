@@ -76,8 +76,8 @@ UNSUPPORTED_2D_REASONS = {
     # ATTR-013 突破（Phase 65）：fire_window.fire_rating=2.0≥1.0h（Phase 31 注入），PASS；已从 product_spec 移除
     # ATTR-014 突破（Phase 71）：door/exit_door.attr014_satisfied=True → PASS；已从 product_spec 移除
     # ATTR-017 突破（Phase 72）：exterior_wall.opening_count=1（Phase 30 已注入）≥ 1处 → PASS；已从 product_spec 移除
+    # ATTR-019 突破（Phase 73）：fire_door/fire_window.fire_rating=2.0≥1.0h（Phase 31 已注入）→ PASS；已从 product_spec 移除
     "ATTR-016": "product_spec",  # 消防电梯载重 800kg（无 fire_elevator 实体，2D 无载体）
-    "ATTR-019": "product_spec",  # 防火门等级 1.0 级
     # ACCESS-012 突破（Phase 35）：obstacle.min_clearance_m 注入支持盲道与障碍物距离判定（≥0.25m）
     # THERM-008 突破（Phase 60）：新增 wall_insul 实体 + thickness_m 注入；_extract_value 添 handler
     # THERM-001 突破（Phase 63）：注入 exterior_wall.k_value=0.35 → PASS；已从 thermal 移除

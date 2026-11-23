@@ -26,8 +26,8 @@ class TestUnsupported2dFlag:
         # Phase 34 移除 DIM-087（救援窗口尺寸 ≥ 1.0m，已通过 rescue_window.width 实测突破）
         # Phase 35 移除 ACCESS-012（盲道与障碍物距离 ≥ 0.25m，已通过 obstacle.min_clearance_m 注入支持）
         # Phase 45 移除 DIM-013（安全出口净高 ≥ 2.0m，已通过 room.clearance_height 注入支持）
-        assert len(UNSUPPORTED_2D_REASONS) == 82
-        assert len(set(UNSUPPORTED_2D_REASONS)) == 82
+        assert len(UNSUPPORTED_2D_REASONS) == 81
+        assert len(set(UNSUPPORTED_2D_REASONS)) == 81
 
     def test_every_id_exists_in_registry(self):
         known = {f.func_id for f in ATOMIC_FUNCTIONS}
@@ -68,7 +68,7 @@ class TestUnsupported2dFlag:
         assert counts["thermal"] == 4
         assert counts["structural"] == 16  # STR-001~016 全标记为 structural（Phase 24 补全）
         assert counts["electrical"] == 16  # EXIST-024/026/042/045/077/078/079/DIM-112/108/109/117/120/124/121/122/123（Phase 25）
-        assert counts["product_spec"] == 20  # 原29，ATTR-001/003/005突破移除（Phase 70）；DIM-100/116/120/123突破移除（Phase 69）；ATTR-010/013/018突破移除（Phase 65）；ATTR-017突破移除（Phase 72）
+        assert counts["product_spec"] == 19  # 原29，ATTR-001/003/005突破移除（Phase 70）；DIM-100/116/120/123突破移除（Phase 69）；ATTR-010/013/018突破移除（Phase 65）；ATTR-017突破移除（Phase 72）
         assert counts["mep_data"] == 2  # COUNT-027/028（EXIST-015/016 Phase 64 突破移除）
         assert counts["non_geometric"] == 6  # DIM-029/047/057/079/111 + AREA-020（DIM-028/061/062 Phase 66 已突破移除）
         assert counts["site_or_path"] == 4  # DIST-015/017/018/019（DIST-014/020 Phase 67/68 已突破移除）
