@@ -68,10 +68,10 @@ UNSUPPORTED_2D_REASONS = {
     # DIM-032/DIM-114 突破（Phase 32/36）：救援窗 width(m) 注入支持，已从 semantic_unmapped 移除
     # DIM-102/DIM-115 突破（Phase 46）：clearance_height 注入支持，已从 semantic_unmapped 移除
     # DIM-110 突破（Phase 49）：ratio handler + smoke_exhaust.ratio 注入，已从 semantic_unmapped 移除
-    "ATTR-004": "product_spec",  # 防火墙耐火极限 3.0h
+    # ATTR-004 突破（Phase 74）：wall.fire_resistance=3.0（Phase 27 已注入）≥ 3.0h → PASS；已从 product_spec 移除
     # ATTR-005 突破（Phase 70）：door.fire_rating=2.0 ≥ 2.0 → PASS；已从 product_spec 移除
-    "ATTR-006": "product_spec",  # 楼板耐火极限 1.5h
-    "ATTR-007": "product_spec",  # 幕墙耐火极限 1.0h
+    # ATTR-006 突破（Phase 74）：floor_slab.fire_resistance=1.5（Phase 29 已注入）≥ 1.5h → PASS；已从 product_spec 移除
+    # ATTR-007 突破（Phase 74）：curtain_wall.fire_resistance=1.0（Phase 29 已注入）≥ 1.0h → PASS；已从 product_spec 移除
     # ATTR-010 突破（Phase 65）：antechamber.area_m2≥4.5㎡，synth 前室 6.0㎡ → PASS；已从 product_spec 移除
     # ATTR-013 突破（Phase 65）：fire_window.fire_rating=2.0≥1.0h（Phase 31 注入），PASS；已从 product_spec 移除
     # ATTR-014 突破（Phase 71）：door/exit_door.attr014_satisfied=True → PASS；已从 product_spec 移除
