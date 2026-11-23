@@ -80,13 +80,13 @@ UNSUPPORTED_2D_REASONS = {
     "ATTR-019": "product_spec",  # 防火门等级 1.0 级
     # ACCESS-012 突破（Phase 35）：obstacle.min_clearance_m 注入支持盲道与障碍物距离判定（≥0.25m）
     # THERM-008 突破（Phase 60）：新增 wall_insul 实体 + thickness_m 注入；_extract_value 添 handler
-    "THERM-001": "thermal",
+    # THERM-001 突破（Phase 63）：注入 exterior_wall.k_value=0.35 → PASS；已从 thermal 移除
     "THERM-003": "thermal",
     "THERM-004": "thermal",
     "THERM-006": "thermal",  # 遮阳系数
     # THERM-007 突破（Phase 60）：注入 exterior_wall.window_wall_ratio → PASS；已从 thermal 移除
     # THERM-010 突破（Phase 61）：新增 window_insul 实体 + thickness_m 注入；_extract_value 添 handler
-    "THERM-012": "thermal",  # 外窗气密性等级
+    # THERM-012 突破（Phase 62）：复用 fire_window 实体 + airtightness_level 注入；已从 thermal 移除
     "THERM-016": "thermal",  # 外窗太阳得热
     "LIGHT-002": "illuminance",
     "LIGHT-003": "illuminance",

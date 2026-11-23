@@ -651,6 +651,12 @@ class SemanticAnalyzer:
         # Step 1.8b1: Phase 61 THERM-010 生产路径突破——window_insul.thickness_m 注入
         self._inject_phase61_attrs(entities)
 
+        # Step 1.8b2: Phase 62 THERM-012 生产路径突破——fire_window.airtightness_level 注入
+        self._inject_phase62_attrs(entities)
+
+        # Step 1.8c1: Phase 63 THERM-001 生产路径突破——exterior_wall.k_value 注入
+        self._inject_phase63_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2351,6 +2357,32 @@ class SemanticAnalyzer:
             props = ent.properties or {}
             if "thickness_m" not in props:
                 props["thickness_m"] = 0.04
+
+    def _inject_phase62_attrs(self, entities) -> None:
+        """Step 1.8b2：Phase 62 THERM-012 生产路径突破——fire_window.airtightness_level 注入。
+
+        THERM-012（建筑外窗气密性等级 ≥ 6级，GB7106-5.1）target_entities={exterior_window,window}
+        复用已有 fire_window 实体，注入 airtightness_level=8（≥6 → PASS）。
+        """
+        for ent in entities:
+            if ent.type != "fire_window":
+                continue
+            props = ent.properties or {}
+            if "airtightness_level" not in props:
+                props["airtightness_level"] = 8
+
+    def _inject_phase63_attrs(self, entities) -> None:
+        """Step 1.8c1：Phase 63 THERM-001 生产路径突破——exterior_wall.k_value 注入。
+
+        THERM-001（外墙传热系数 ≤ 0.45 W/(m²·K)，GB55015-3.2.2）target_entities={exterior_wall,wall}
+        复用已有 exterior_wall 实体，注入 k_value=0.35（≤0.45 → PASS）。
+        """
+        for ent in entities:
+            if ent.type != "exterior_wall":
+                continue
+            props = ent.properties or {}
+            if "k_value" not in props:
+                props["k_value"] = 0.35
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

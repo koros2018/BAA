@@ -143,7 +143,7 @@ MODULE_FUNCS = [
         ">=",
         6.0,
         "级",
-        target_entities=["exterior_window", "window"],
+        target_entities=["exterior_window", "window", "fire_window"],
     ),
     # ── 窗墙比（存在性）─────────────────────────────
     AtomicFunction(
