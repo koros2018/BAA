@@ -106,7 +106,7 @@ UNSUPPORTED_2D_REASONS = {
     "DIST-017": "site_or_path",  # 卧室与水箱 0m
     "DIST-018": "site_or_path",  # 多功能厅与泵房 6m
     "DIST-019": "site_or_path",  # 建筑与储水池 25m
-    "DIST-020": "site_or_path",  # 车位与出口 45m
+    # DIST-020 突破（Phase 68）：cross-pair inject parking_space→exit_door；synth_a11y 最近出口 4.9m ≤ 45m → PASS；已从 site_or_path 移除
     "STR-001": "structural",  # 居住楼面活荷载（需结构荷载计算值）
     "STR-002": "structural",  # 办公楼面活荷载（需结构荷载计算值）
     "STR-003": "structural",  # 商业楼面活荷载（需结构荷载计算值）

@@ -1135,6 +1135,12 @@ _DIST_CROSS_PAIRS = {
         ("exit_door", "exit", "accessible_door", "door", "doorway"),
         "nearest_accessible_exit_mm",
     ),
+    # Phase 68: DIST-020 汽车库疏散距离 ≤45m（GB50067-6.0.5）
+    "DIST-020": (
+        ("parking_space", "car"),
+        ("exit_door", "exit", "accessible_door", "door", "doorway"),
+        "nearest_parking_exit_mm",
+    ),
 }
 
 # DIST-004 的 window 语义门禁：window 需显式救援窗语义才参与

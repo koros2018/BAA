@@ -1516,6 +1516,16 @@ class AtomicFunction:  # class definition
             except (TypeError, ValueError):
                 return None
 
+        # Phase 68: DIST-020 汽车库最远点到出口 ≤45m（mm→m 转换）
+        if func_id == "DIST-020":
+            val = props.get("nearest_parking_exit_mm")
+            if val is None:
+                return None
+            try:
+                return float(val) / 1000.0  # mm→m
+            except (TypeError, ValueError):
+                return None
+
         if func_id == "AREA-002":  # 消防电梯前室面积
             # T3: 前室类条款互斥——防烟楼梯间前室归 DIM-018（6㎡）、
             # 合用前室归 DIM-019（10㎡），AREA-002 只负责消防电梯前室。
