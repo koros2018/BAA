@@ -55,12 +55,13 @@ ATOMIC_FUNCTIONS = _merge_modules(
 # 覆盖率分子计算；报告侧用它给出「可判定口径」分母。
 UNSUPPORTED_2D_REASONS = {
     # ── C 桶（61）：2D 图纸无载体（原 67 剔除 6 条执行门禁缺陷）──
-    "DIM-028": "non_geometric",  # 锅炉房/油室容积 m³
+    # DIM-028 突破（Phase 66）：generator_room.oil_tank_vol_m3=0.5 ≤ 1.0 → PASS；已从 non_geometric 移除
+    # DIM-061/062 突破（Phase 66）：water_tank.effective_volume_m3=168.75 ≥ 100/150 → PASS；已从 non_geometric 移除
     "DIM-029": "non_geometric",  # 消防电梯迫降时间 s
     "DIM-047": "non_geometric",  # 泵房温度 ℃
     "DIM-057": "non_geometric",  # 舞厅宽度 m/百人（需人数）
-    "DIM-061": "non_geometric",  # 消防水池容积 m³
-    "DIM-062": "non_geometric",  # 喷淋水池容积 m³
+    # "DIM-061": "non_geometric",  # 消防水池容积 m³（Phase 66 已突破）
+    # "DIM-062": "non_geometric",  # 喷淋水池容积 m³（Phase 66 已突破）
     "DIM-079": "non_geometric",  # 疏散净宽 m/百人
     "DIM-111": "non_geometric",  # 排烟风速 m/s
     # DIM-109/COUNT-004 突破（Phase 59）：注入 water_tank.effective_volume_m3 / generator_room.oil_tank_vol_m3 → PASS

@@ -1294,6 +1294,25 @@ class AtomicFunction:  # class definition
             except (TypeError, ValueError):
                 return None
             return val
+        # ── Phase 66：DIM-028 / DIM-061 / DIM-062 突破——non_geometric → PASS ──
+        if func_id == "DIM-028":  # 锅炉房储油间储油量 ≤ 1m³（GB50016-5.4.15）
+            # generator_room.oil_tank_vol_m3 由 Phase 59 注入；目标类型已扩展至 generator_room
+            val = props.get("oil_tank_vol_m3")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+        if func_id in ("DIM-061", "DIM-062"):  # 消防/喷淋水池有效容积 ≥ 100/150m³（GB50974-4.3.3）
+            # water_tank.effective_volume_m3 由 Step 1.8b _inject_fire_tank_volume 推算
+            val = props.get("effective_volume_m3")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
         # ── Phase 60：THERM-007 + THERM-008 生产路径突破 ──────────────────
         if func_id == "THERM-007":  # 窗墙面积比 ≤ 0.45（GB50016-4.1.2 / GB55015-3.2.2）
             val = props.get("window_wall_ratio")
