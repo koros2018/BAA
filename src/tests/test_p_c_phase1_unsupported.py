@@ -163,7 +163,7 @@ class TestPCPhase1UnsupportedMetadata:
 
     def test_unsupported_size_is_105_after_phase59(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 105
+        assert len(UNSUPPORTED_2D_REASONS) == 104
 
     def test_every_unsupported_id_has_flag(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS, ATOMIC_FUNCTIONS

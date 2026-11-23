@@ -1281,14 +1281,11 @@ class AtomicFunction:  # class definition
             return float(val)
         # ── Phase 59：DIM-109 + COUNT-004 生产路径突破 ───────────────────
         if func_id == "DIM-109":  # 消防水池有效容积 ≥ 100m³（GB50016-8.2.3）
-            # effective_volume_m3 由 Step 1.8b _inject_fire_tank_volume 推算（area × 1.5m）
             val = props.get("effective_volume_m3", 0.0)
             if val < 0.01:
                 return None
             return float(val)
         if func_id == "COUNT-004":  # 柴油发电机房储油间储油量 ≤ 1m³（GB50016-5.4.15）
-            # oil_tank_vol_m3 由 Step 1.8z _inject_phase59_attrs 注入（generator_room）
-            # 无此属性的实体视为缺失（MISSING），不参与判定；仅当属性明确存在时才读取值
             if "oil_tank_vol_m3" not in props:
                 return None
             val = props["oil_tank_vol_m3"]
@@ -1297,6 +1294,28 @@ class AtomicFunction:  # class definition
             except (TypeError, ValueError):
                 return None
             return val
+        # ── Phase 60：THERM-007 + THERM-008 生产路径突破 ──────────────────
+        if func_id == "THERM-007":  # 窗墙面积比 ≤ 0.45（GB50016-4.1.2 / GB55015-3.2.2）
+            val = props.get("window_wall_ratio")
+            if val is None:
+                return None
+            try:
+                val = float(val)
+            except (TypeError, ValueError):
+                return None
+            if val < 0 or val > 2:
+                return None  # 比值合理性门禁
+            return val
+        if func_id == "THERM-008":  # 外墙保温层厚度 ≥ 50mm（GB50176-4.3.1）
+            val = props.get("thickness_m", 0.0)
+            try:
+                val = float(val)
+            except (TypeError, ValueError):
+                return None
+            if val < 0.01:
+                return None
+            # threshold=50mm；thickness_m 以 m 为单位存储，×1000→mm 后比较
+            return val * 1000.0
         if func_id in _GENERIC_DIM_RULES:
             prop_key, req_unit, req_types = _GENERIC_DIM_RULES[func_id]
             # 宽度属性优先级：clear_width > width（语义层可能分别存储）

@@ -243,6 +243,15 @@ def _make_synth_a11y(path: Path) -> None:
     lbl_wt = msp.add_text("消防水池", height=300, dxfattribs={"layer": "TEXT"})
     lbl_wt.dxf.insert = (62000, 26300)
 
+    # ── Row 7d：Phase 60 新增实体 ───────────────────────────────────────
+    # WALL_INSUL → type=wall_insul（LWPOLYLINE 5m×2m，thermal_bridge+thickness注入）
+    # THERM-008（外墙保温层厚度≥50mm，GB50176-4.3.1）target_entities={insulation,exterior_wall}
+    # _inject_phase60_attrs 注入 thickness_m=0.08 → handler ×1000=80mm ≥ 50 → PASS
+    insul_pts = [(60000, 27000), (65000, 27000), (65000, 29000), (60000, 29000)]
+    msp.add_lwpolyline(insul_pts, close=True, dxfattribs={"layer": "WALL_INSUL"})
+    lbl_in = msp.add_text("外墙保温层", height=250, dxfattribs={"layer": "TEXT"})
+    lbl_in.dxf.insert = (60500, 29300)
+
     # OBSTACLE → type=obstacle（ACCESS-012 target：盲道与障碍物距离 ≥ 0.25m）
     # 用方形线框表示障碍区域，放置在 TACTILE_GUIDE 旁
     obst_pts = [(32000, 2200), (32800, 2200), (32800, 2500), (32000, 2500)]

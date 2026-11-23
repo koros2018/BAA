@@ -98,7 +98,7 @@ MODULE_FUNCS = [
         ">=",
         50.0,
         "mm",
-        target_entities=["insulation", "exterior_wall"],
+        target_entities=["insulation", "exterior_wall", "wall_insul"],
     ),
     AtomicFunction(
         "THERM-009",
@@ -109,7 +109,7 @@ MODULE_FUNCS = [
         ">=",
         60.0,
         "mm",
-        target_entities=["insulation", "roof"],
+        target_entities=["insulation", "roof", "roof_insul"],
     ),
     AtomicFunction(
         "THERM-010",

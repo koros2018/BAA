@@ -58,6 +58,7 @@ LAYER_RULES_P70_B5 = {
     "DOOR_EXIT_DIM": "exit_door",  # Phase 58：DIM-021 测试实体
     "DOOR_EXIT_ASVL": "exit_door",  # Phase 58：DIM-022 测试实体（带 crowded_place）
     "WATER_TANK": "water_tank",  # Phase 59：DIM-109 消防水池有效容积测试实体
+    "WALL_INSUL": "wall_insul",  # Phase 60：THERM-008 外墙保温层厚度测试实体
     "SMOKE_PROOF_LOBBY": "smoke_proof_lobby",  # 防烟前室
     "防烟前室": "smoke_proof_lobby",
     "AUDIO": "audio_system",  # 音响系统
