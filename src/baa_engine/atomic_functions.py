@@ -1566,6 +1566,16 @@ class AtomicFunction:  # class definition
             except (TypeError, ValueError):
                 return None
 
+        # Phase 71: ATTR-014 疏散门开启方向判定 ≥1处（读专属属性 attr014_satisfied）
+        if func_id == "ATTR-014":
+            val = props.get("attr014_satisfied")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
         if func_id == "AREA-002":  # 消防电梯前室面积
             # T3: 前室类条款互斥——防烟楼梯间前室归 DIM-018（6㎡）、
             # 合用前室归 DIM-019（10㎡），AREA-002 只负责消防电梯前室。

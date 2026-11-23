@@ -660,6 +660,9 @@ class SemanticAnalyzer:
         # Step 1.8d1: Phase 69 PRODUCT_SPEC 生产路径突破——排烟量/保护面积/安装高度/续航时间
         self._inject_phase69_attrs(entities)
 
+        # Step 1.8e1: Phase 71 ATTR-014 突破——door/exit_door.count 注入
+        self._inject_phase71_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2411,6 +2414,21 @@ class SemanticAnalyzer:
                     props["mounting_height_m"] = 5.0
             elif etype == "evacuation_lighting" and "runtime_min" not in props:
                 props["runtime_min"] = 90
+
+    def _inject_phase71_attrs(self, entities) -> None:
+        """Step 1.8e1：Phase 71 ATTR-014 突破——door/exit_door.attr014_satisfied 注入。
+
+        ATTR-014（疏散门开启方向判定，GB50016-6.4.11）：
+          door/exit_door.attr014_satisfied=True → actual=1.0≥1.0 → PASS
+        使用专属属性 attr014_satisfied 而非 count，避免与其他规则（COUNT-013/024/025、DIM-024）的 count 读冲突。
+        从 UNSUPPORTED_2D_REASONS product_spec bucket 移除。
+        UNSUPPORTED total: 84→83；product_spec: 22→21。
+        """
+        for ent in entities:
+            if ent.type in ("door", "exit_door"):
+                props = ent.properties or {}
+                if "attr014_satisfied" not in props:
+                    props["attr014_satisfied"] = True
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

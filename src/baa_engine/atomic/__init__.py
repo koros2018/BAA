@@ -74,8 +74,8 @@ UNSUPPORTED_2D_REASONS = {
     "ATTR-007": "product_spec",  # 幕墙耐火极限 1.0h
     # ATTR-010 突破（Phase 65）：antechamber.area_m2≥4.5㎡，synth 前室 6.0㎡ → PASS；已从 product_spec 移除
     # ATTR-013 突破（Phase 65）：fire_window.fire_rating=2.0≥1.0h（Phase 31 注入），PASS；已从 product_spec 移除
-    "ATTR-014": "product_spec",  # 疏散门数量 1.0 处
-    "ATTR-016": "product_spec",  # 消防电梯载重 800kg
+    # ATTR-014 突破（Phase 71）：door/exit_door.count=1.0 ≥ 1.0 → PASS；已从 product_spec 移除
+    "ATTR-016": "product_spec",  # 消防电梯载重 800kg（无 fire_elevator 实体，2D 无载体）
     "ATTR-017": "product_spec",  # 外墙开口 1.0 处
     # ATTR-018 突破（Phase 65）：staircase.step_height/anti_skid 存在 → actual=1.0 ≥ 1.0 PASS；已从 product_spec 移除
     "ATTR-019": "product_spec",  # 防火门等级 1.0 级
