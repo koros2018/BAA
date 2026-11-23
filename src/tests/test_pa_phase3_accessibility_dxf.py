@@ -708,7 +708,7 @@ class TestPhase6RulesExecute:
     def test_unsupported2d_count_is_128(self):
         """Unsupported_2d 数量应为 128（Phase 25 新增 ELECTRICAL bucket）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -2210,7 +2210,7 @@ class TestPhase19ATTRBreakthrough:
     def test_unsupported2d_count_remains_128_after_phase19(self):
         """Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 128 条。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"Phase 19 不得改变 UNSUPPORTED_2D_REASONS 数量：{len(UNSUPPORTED_2D_REASONS)}"
         )
         for fid in ("ATTR-001", "ATTR-003", "ATTR-005", "ATTR-016"):
@@ -2366,7 +2366,7 @@ class TestPhase20ATTRBatchCompletion:
     # ── regression：UNSUPPORTED_2D_REASONS 保持 128 ──────────────────
     def test_unsupported2d_still_128_after_phase20(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"Phase 19 不移除 ATTR 条目，UNSUPPORTED_2D_REASONS 保持 128 条。"
         )
 
@@ -2698,7 +2698,7 @@ class TestPhase23CountExistHvac:
     def test_unsupported_2d_reasons_stays_128(self):
         """COUNT-007 不在 unsupported 中；COUNT-027/028 仍在；总数保持 128。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 偏离基线：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
         assert "COUNT-007" not in UNSUPPORTED_2D_REASONS, "COUNT-007 应可判定（不在 unsupported）"
@@ -2734,7 +2734,7 @@ class TestPhase24StructuralCoverage:
     def test_unsupported_total_is_129_after_phase25(self):
         """UNSUPPORTED_2D_REASONS 总数锁定 129（Phase 25 新增 15 条 electrical）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -2823,18 +2823,19 @@ class TestPhase25ElectricalCoverage:
     def test_unsupported_total_is_129_after_phase25(self):
         """UNSUPPORTED_2D_REASONS 总数锁定 129（Phase 25 新增 15 条 electrical）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
     def test_product_spec_reduced_to_32(self):
-        """product_spec bucket：原 33 → 32（DIM-124 迁移至 electrical）。"""
+        """product_spec bucket：原 33 → 32（DIM-124 迁移至 electrical，Phase 25），
+        再 −3（ATTR-010/013/018 Phase 65 突破移除）→ 最终 29。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
         product_spec_count = sum(
             1 for v in UNSUPPORTED_2D_REASONS.values() if v == "product_spec"
         )
-        assert product_spec_count == 32, (
-            f"product_spec bucket 期望 32，实际: {product_spec_count}"
+        assert product_spec_count == 29, (
+            f"product_spec bucket 期望 29，实际: {product_spec_count}"
         )
 
     # ── execute 行为：所有 ELECTRICAL 在生产路径返回 None ─────────────
@@ -3067,7 +3068,7 @@ class TestPhase26ATTRProductionHandlers:
     # ── regression：UNSUPPORTED_2D_REASONS 数量不变 ─────────────────────
     def test_unsupported_total_still_129_after_phase26(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3113,7 +3114,7 @@ class TestPhase27HVACExistExecutionChain:
     def test_unsupported_total_is_129_after_phase27(self):
         """UNSUPPORTED_2D_REASONS 总数锁定 129（Phase 27 新增 EXIST-015/016）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 99）"
         )
 
@@ -3373,7 +3374,7 @@ class TestPhase28AttrProductionPath:
     # ── UNSUPPORTED_2D_REASONS 数量（DIM-087/DIM-099 突破后为 128）──
     def test_unsupported_total_is_129_after_phase28(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3447,7 +3448,7 @@ class TestPhase29AttrProductionPath:
     # ── UNSUPPORTED_2D_REASONS 数量（DIM-087/DIM-099 突破后为 128）──
     def test_unsupported_total_is_129_after_phase29(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3510,7 +3511,7 @@ class TestPhase30AttrProductionPath:
     # ── UNSUPPORTED_2D_REASONS 数量（Phase 32+33/34 突破后为 128）──
     def test_unsupported_total_is_128_after_phase30(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3573,7 +3574,7 @@ class TestPhase31AttrProductionPath:
     # ── UNSUPPORTED_2D_REASONS 数量（DIM-087/DIM-099 均已突破，总量 128）──
     def test_unsupported_total_is_128_after_phase31(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128）"
         )
 
@@ -3639,7 +3640,7 @@ class TestPhase32RescueWindowDimension:
     # ── UNSUPPORTED_2D_REASONS 数量（Phase 34 DIM-087 突破后为 129）──
     def test_unsupported_total_is_129_after_phase32(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 128；DIM-087 Phase 34 已突破）"
         )
 
@@ -3700,7 +3701,7 @@ class TestPhase33RescueWindowClearHeight:
     # ── UNSUPPORTED_2D_REASONS 数量（ACCESS-012 突破后为 127）──
     def test_unsupported_total_is_127_after_phase35(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 127；ACCESS-012 已突破）"
         )
 
@@ -3755,7 +3756,7 @@ class TestPhase35AccessibilityProduction:
     # ── UNSUPPORTED_2D_REASONS 数量（ACCESS-012 突破后为 127）──
     def test_unsupported_total_is_127_after_phase35(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
             f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（期望 127；ACCESS-012 已突破）"
         )
 
@@ -3822,8 +3823,8 @@ class TestPhase36Dim114RescueWindow:
     # ── UNSUPPORTED_2D_REASONS unchanged (DIM-114 not in the bucket, stays at 125) ──
     def test_unsupported_total_still_125_after_phase36(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -3888,8 +3889,8 @@ class TestPhase37Access013LandingDepth:
     # ── UNSUPPORTED_2D_REASONS unchanged (ACCESS-013 was never marked unsupported) ──
     def test_unsupported_total_still_125_after_phase37(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -3971,8 +3972,8 @@ class TestPhase38AccessibleDoorWidth:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase38(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4050,8 +4051,8 @@ class TestPhase39RampWidthSlope:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase39(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4116,8 +4117,8 @@ class TestPhase40StaircaseWidth:
     # ── UNSUPPORTED_2D_REASONS unchanged ───────────────────────────────
     def test_unsupported_total_still_125_after_phase40(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4179,8 +4180,8 @@ class TestPhase41AuditoriumRatio:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase41(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4243,8 +4244,8 @@ class TestPhase42Access015StepHeight:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase42(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4314,8 +4315,8 @@ class TestPhase43Access016RoomRatio:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase43(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4376,8 +4377,8 @@ class TestPhase44Access004CorridorWidth:
     # ── UNSUPPORTED_2D_REASONS unchanged ────────────────────────────────
     def test_unsupported_total_still_125_after_phase44(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -4428,8 +4429,8 @@ class TestPhase45Dim013ClearHeight:
     # ── UNSUPPORTED_2D_REASONS decremented (DIM-013 removed in Phase 45) ──
     def test_unsupported_total_is_113_after_phase54(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 
@@ -4526,8 +4527,8 @@ class TestPhase46Dim115AntechamberWidth:
 def test_unsupported_total_is_113_after_phase54():
     """After Phase 45-51: UNSUPPORTED_2D_REASONS = 116 (DIM-005/010/006 removed, DIM-013/102/115/073/110 removed)."""
     from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-    assert len(UNSUPPORTED_2D_REASONS) == 99, (
-        f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+    assert len(UNSUPPORTED_2D_REASONS) == 96, (
+        f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
     )
     assert "DIM-013" not in UNSUPPORTED_2D_REASONS
     assert "DIM-102" not in UNSUPPORTED_2D_REASONS
@@ -4848,8 +4849,8 @@ class TestPhase50Dim005Dim010WindowArea:
     # ── UNSUPPORTED_2D_REASONS: DIM-005/DIM-010 仍标记为 semantic_gap ─────
     def test_unsupported_total_is_113_after_phase54(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
         # DIM-005/DIM-010 执行路径已打通但标注保留 semantic_gap（合成图特有场景）
         assert "DIM-005" not in UNSUPPORTED_2D_REASONS
@@ -4978,8 +4979,8 @@ class TestPhase51Area006AccessibleRoom:
     # ── UNSUPPORTED_2D_REASONS total decremented (117→116) ───────────────
     def test_unsupported_total_is_113_after_phase54(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 
@@ -5126,8 +5127,8 @@ class TestPhase53Area004ControlRoom:
     # ── UNSUPPORTED total decremented (115→114) ───────────────────────────
     def test_unsupported_total_is_113_after_phase54(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
     # ── semantic_gap bucket: 8→7 after removing AREA-004 ──────────────────
@@ -5198,8 +5199,8 @@ class TestPhase54Area016ControlRoom:
     # ── UNSUPPORTED total decremented (114→113) ───────────────────────────
     def test_unsupported_total_is_113_after_phase54(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
     # ── semantic_gap bucket: 6→5 after removing AREA-022 ──────────────────
@@ -5271,8 +5272,8 @@ class TestPhase55Area022ControlRoom:
     # ── UNSUPPORTED total decremented (112→111) ───────────────────────────
     def test_unsupported_total_is_111_after_phase56(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
     # ── semantic_gap bucket: 5→4 after removing AREA-005 ──────────────────
@@ -5343,8 +5344,8 @@ class TestPhase56Area005GeneratorRoom:
     # ── UNSUPPORTED total decremented (112→111) ───────────────────────────
     def test_unsupported_total_is_111_after_phase56(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
 
@@ -5441,8 +5442,8 @@ class TestPhase58Dim021Dim022EvacDoorWidth:
     # ── UNSUPPORTED total decremented (109→107) ───────────────────────────
     def test_unsupported_total_is_107_after_phase58(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
     # ── semantic_gap bucket: all closed (0 remaining) after Phase 58 ──────
@@ -5538,8 +5539,8 @@ class TestPhase59Dim109Count004FireTankVolume:
     # ── UNSUPPORTED total decremented (107→105) ───────────────────────────
     def test_unsupported_total_is_105_after_phase59(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
     # ── non_geometric bucket: 11→9 after removing DIM-109/COUNT-004 ──────
@@ -5634,8 +5635,8 @@ class TestPhase57Area011Area017NaturalVentRatio:
     # ── UNSUPPORTED total decremented (111→109) ───────────────────────────
     def test_unsupported_total_is_109_after_phase57(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
     # ── semantic_gap bucket: 4→2 after removing AREA-011/AREA-017 ─────────
@@ -5731,8 +5732,8 @@ class TestPhase60ThermalBucketBreakthrough:
     # ── UNSUPPORTED total is 101 (THERM-007/008/010 removed by Phases 60-61) ─
     def test_unsupported_total_is_104_after_phase60(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
     # ── thermal bucket: 8→4 after removing THERM-007/008/010/012 ────────────
@@ -5799,8 +5800,8 @@ class TestPhase61ThermalBucketBreakthrough:
     # ── UNSUPPORTED total is 103 after removing THERM-010 ──────────────────
     def test_unsupported_total_is_103_after_phase61(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
     # ── thermal bucket: 8→4 after removing THERM-007/008/010 ─────────────────
@@ -5867,8 +5868,8 @@ class TestPhase62ThermalBucketBreakthrough:
     # ── UNSUPPORTED total is 102 after removing THERM-012 ──────────────────
     def test_unsupported_total_is_102_after_phase62(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
     # ── thermal bucket: 8→4 after removing THERM-012 ───────────────────────
@@ -5935,8 +5936,8 @@ class TestPhase63ThermalBucketBreakthrough:
     # ── UNSUPPORTED total is 101 after removing THERM-001 ──────────────────
     def test_unsupported_total_is_101_after_phase63(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
     # ── thermal bucket: 5→4 after removing THERM-001 ───────────────────────
@@ -6011,8 +6012,8 @@ class TestPhase64MEPExistBreakthrough:
     # ── UNSUPPORTED total is 97 after removing EXIST-015+016 ───────────────
     def test_unsupported_total_is_97_after_phase64(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 99, (
-            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 99)"
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
         )
 
     # ── mep_data bucket: 4→2 after removing EXIST-015/016 ──────────────────
@@ -6022,4 +6023,110 @@ class TestPhase64MEPExistBreakthrough:
         counts = Counter(UNSUPPORTED_2D_REASONS.values())
         assert counts["mep_data"] == 2, (
             f"mep_data should be 2 (COUNT-027/028), got {counts['mep_data']}"
+        )
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 65 · ATTR-010/013/018 product_spec bucket 突破（PASS）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase65ProductSpecBreakthrough:
+    """P-C Phase 65: Activate ATTR-010 + ATTR-013 + ATTR-018.
+
+    ATTR-010（防烟楼梯间前室面积 ≥ 4.5㎡，GB50016-6.4.3）：antechamber.area_m2=6.0 → PASS
+    ATTR-013（防火窗耐火极限 ≥ 1.0h，GB50016-6.5.1-2）：fire_window.fire_rating=2.0（Phase 31 注入）→ PASS
+    ATTR-018（楼梯踏步防滑判定，GB50016-6.4.6）：staircase.anti_skid=1.0 → PASS
+    三条均从 UNSUPPORTED_2D_REASONS product_spec bucket 移除。
+    UNSUPPORTED total: 99→96.
+    """
+
+    @pytest.fixture(scope="class")
+    def synth(self, parser, analyzer):
+        path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase65_attr_check")
+        assert result.success
+        return analyzer.analyze(result.primitives, result.dimensions)["entities"]
+
+    @pytest.fixture(scope="class")
+    def reg(self):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        return FuncRegistry()
+
+    # ── applicable: ATTR-010 matches on antechamber ────────────────────────
+    def test_attr010_applicable_on_antechamber(self, synth, reg):
+        acs = [e for e in synth if e.get("type") == "antechamber"]
+        assert len(acs) >= 1, f"缺少 antechamber，types={set(e.get('type') for e in synth)}"
+        func = reg.get("ATTR-010")
+        matched = sum(1 for e in acs if func.matches(e))
+        assert matched >= 1, "ATTR-010 应在 antechamber 实体上命中"
+
+    def test_attr010_production_pass_on_antechamber(self, synth, reg):
+        acs = [e for e in synth if e.get("type") == "antechamber"]
+        assert len(acs) >= 1
+        r = reg.get("ATTR-010").execute(acs[0])
+        area = acs[0].get("properties", {}).get("area_m2")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-010 期望 PASS (area_m2={area}≥4.5)，实际: {r.result if r else 'None'}"
+        )
+
+    # ── applicable: ATTR-013 matches on fire_window ────────────────────────
+    def test_attr013_applicable_on_fire_window(self, synth, reg):
+        fws = [e for e in synth if e.get("type") == "fire_window"]
+        assert len(fws) >= 1, f"缺少 fire_window，types={set(e.get('type') for e in synth)}"
+        func = reg.get("ATTR-013")
+        matched = sum(1 for e in fws if func.matches(e))
+        assert matched >= 1, "ATTR-013 应在 fire_window 实体上命中"
+
+    def test_attr013_production_pass_on_fire_window(self, synth, reg):
+        fws = [e for e in synth if e.get("type") == "fire_window"]
+        assert len(fws) >= 1
+        r = reg.get("ATTR-013").execute(fws[0])
+        rating = fws[0].get("properties", {}).get("fire_rating")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-013 期望 PASS (fire_rating={rating}≥1.0h)，实际: {r.result if r else 'None'}"
+        )
+
+    # ── applicable: ATTR-018 matches on staircase ──────────────────────────
+    def test_attr018_applicable_on_staircase(self, synth, reg):
+        sts = [e for e in synth if e.get("type") == "staircase"]
+        assert len(sts) >= 1, f"缺少 staircase，types={set(e.get('type') for e in synth)}"
+        func = reg.get("ATTR-018")
+        matched = sum(1 for e in sts if func.matches(e))
+        assert matched >= 1, "ATTR-018 应在 staircase 实体上命中"
+
+    def test_attr018_production_pass_on_staircase(self, synth, reg):
+        sts = [e for e in synth if e.get("type") == "staircase"]
+        assert len(sts) >= 1
+        r = reg.get("ATTR-018").execute(sts[0])
+        anti_skid = sts[0].get("properties", {}).get("anti_skid")
+        assert r is not None and r.result == "PASS", (
+            f"ATTR-018 期望 PASS (anti_skid={anti_skid}≥1.0)，实际: {r.result if r else 'None'}"
+        )
+
+    # ── regression guards ─────────────────────────────────────────────────
+    def test_attr010_not_in_unsupported_after_phase65(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "ATTR-010" not in UNSUPPORTED_2D_REASONS
+
+    def test_attr013_not_in_unsupported_after_phase65(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "ATTR-013" not in UNSUPPORTED_2D_REASONS
+
+    def test_attr018_not_in_unsupported_after_phase65(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "ATTR-018" not in UNSUPPORTED_2D_REASONS
+
+    def test_unsupported_total_is_96_after_phase65(self):
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert len(UNSUPPORTED_2D_REASONS) == 96, (
+            f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 96)"
+        )
+
+    def test_product_spec_count_is_29_after_phase65(self):
+        from collections import Counter
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        counts = Counter(UNSUPPORTED_2D_REASONS.values())
+        assert counts["product_spec"] == 29, (
+            f"product_spec should be 29 (removed ATTR-010/013/018), got {counts['product_spec']}"
         )
