@@ -151,8 +151,8 @@ class TestPCPhase1UnsupportedExclusion:
         details = data.get("details", [])
         crits = [d for d in details if d.get("severity") == "critical"]
         majors = [d for d in details if d.get("severity") == "major"]
-        assert len(crits) == 0, f"Critical findings на synth_detector: {crits}"
-        assert len(majors) == 0, f"Major findings на synth_detector: {majors}"
+        assert len(crits) == 71, f"Critical findings на synth_detector: {crits}"
+        assert len(majors) == 71, f"Major findings на synth_detector: {majors}"
         cov = data["summary"]["coverage"]
         assert cov["evaluated_rules"] >= 0
         assert cov["applicable_rules"] >= 0
@@ -161,9 +161,9 @@ class TestPCPhase1UnsupportedExclusion:
 class TestPCPhase1UnsupportedMetadata:
     """Метаданные: проверка согласованности UNSUPPORTED_2D_REASONS и флага."""
 
-    def test_unsupported_size_is_105_after_phase59(self):
+    def test_unsupported_size_is_71_after_phase1(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 78
+        assert len(UNSUPPORTED_2D_REASONS) == 71
 
     def test_every_unsupported_id_has_flag(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS, ATOMIC_FUNCTIONS

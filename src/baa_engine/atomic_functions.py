@@ -1576,6 +1576,76 @@ class AtomicFunction:  # class definition
             except (TypeError, ValueError):
                 return None
 
+        # Phase 75: ATTR-016 消防电梯载重 ≥800kg（读 capacity_kg）
+        if func_id == "ATTR-016":
+            val = props.get("capacity_kg")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 75: DIM-038 稳压泵流量 ≥1.0L/s（读 flow_rate_l_s）
+        if func_id == "DIM-038":
+            val = props.get("flow_rate_l_s")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 75: DIM-041 消防水泵流量 ≥20L/s
+        if func_id == "DIM-041":
+            val = props.get("flow_rate_l_s")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 75: DIM-042 消防水泵启动时间 ≤2min
+        if func_id == "DIM-042":
+            val = props.get("start_time_min")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 75: DIM-043 消防管道管径 ≥DN100（mm）
+        if func_id == "DIM-043":
+            val = props.get("pipe_diameter_mm")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 75: DIM-044 消防水泵吸水高度 ≤6m
+        if func_id == "DIM-044":
+            val = props.get("suction_height_m")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 75: DIM-045 消防水泵出水管压力 ≥0.8MPa
+        if func_id == "DIM-045":
+            val = props.get("discharge_pressure_mpa")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
         if func_id == "AREA-002":  # 消防电梯前室面积
             # T3: 前室类条款互斥——防烟楼梯间前室归 DIM-018（6㎡）、
             # 合用前室归 DIM-019（10㎡），AREA-002 只负责消防电梯前室。
@@ -1660,6 +1730,7 @@ class AtomicFunction:  # class definition
             "ATTR-018": ("anti_skid", "slip_resistant", "has_non_slip"),
             "ATTR-019": ("fire_rating", "rating"),
             "ATTR-020": ("voltage_v", "electrical_voltage"),
+            "ATTR-016": ("capacity_kg",),
         }
         if self.category == FuncCategory.ATTR and func_id in _ATTR_KEY_MAP:
             keys = _ATTR_KEY_MAP[func_id]

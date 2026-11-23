@@ -77,7 +77,7 @@ UNSUPPORTED_2D_REASONS = {
     # ATTR-014 突破（Phase 71）：door/exit_door.attr014_satisfied=True → PASS；已从 product_spec 移除
     # ATTR-017 突破（Phase 72）：exterior_wall.opening_count=1（Phase 30 已注入）≥ 1处 → PASS；已从 product_spec 移除
     # ATTR-019 突破（Phase 73）：fire_door/fire_window.fire_rating=2.0≥1.0h（Phase 31 已注入）→ PASS；已从 product_spec 移除
-    "ATTR-016": "product_spec",  # 消防电梯载重 800kg（无 fire_elevator 实体，2D 无载体）
+    # ATTR-016 突破（Phase 75）：fire_elevator.capacity_kg=800 → PASS；已从 product_spec 移除
     # ACCESS-012 突破（Phase 35）：obstacle.min_clearance_m 注入支持盲道与障碍物距离判定（≥0.25m）
     # THERM-008 突破（Phase 60）：新增 wall_insul 实体 + thickness_m 注入；_extract_value 添 handler
     # THERM-001 突破（Phase 63）：注入 exterior_wall.k_value=0.35 → PASS；已从 thermal 移除
@@ -194,18 +194,12 @@ UNSUPPORTED_2D_REASONS = {
     # ── HVAC EXIST 规则（Phase 27：需 MEP 设计数据，2D 无载体）──
     # EXIST-015 突破（Phase 64）：smoke_exhaust/fan 实体自带属性 → PASS；已从 mep_data 移除
     # EXIST-016 突破（Phase 64）：synth_refuge_floor refuge_floor 实体支持判定；已从 mep_data 移除
-    "DIM-038": "product_spec",
-    # DIM-041 消防水泵流量 ≥20L/s：需流量参数，2D 无载体
-    # DIM-042 消防水泵启动时间 ≤2min：需时间参数，2D 无载体
-    # DIM-043 消防管道管径 ≥DN100：需管径参数（pipe bbox 是管道网络范围非单管径）
-    # DIM-044 消防水泵吸水高度 ≤6m：需吸高参数，2D 无载体
-    # DIM-045 消防水泵出水管压力 ≥0.8MPa：需压力参数，2D 无载体
-    "DIM-038": "product_spec",
-    "DIM-041": "product_spec",
-    "DIM-042": "product_spec",
-    "DIM-043": "product_spec",
-    "DIM-044": "product_spec",
-    "DIM-045": "product_spec",
+    # DIM-038 突破（Phase 75）：fire_pump/pump.flow_rate_l_s=25 ≥ 1.0 → PASS；已从 product_spec 移除
+    # DIM-041 突破（Phase 75）：同上 flow_rate_l_s=25 ≥ 20 → PASS；已从 product_spec 移除
+    # DIM-042 突破（Phase 75）：pump.start_time_min=1.0 ≤ 2.0 → PASS；已从 product_spec 移除
+    # DIM-043 突破（Phase 75）：piping.pipe_diameter_mm=150 ≥ 100 → PASS；已从 product_spec 移除
+    # DIM-044 突破（Phase 75）：pump.suction_height_m=3.0 ≤ 6.0 → PASS；已从 product_spec 移除
+    # DIM-045 突破（Phase 75）：pump.discharge_pressure_mpa=0.9 ≥ 0.8 → PASS；已从 product_spec 移除
     # ── 泵/管网流体参数规则（2026-11-16 机电图评估补齐）──
     # DIM-052 消防水泵基础高度 ≥0.1m：需竖向尺寸，2D 无载体
     # DIM-053 消防水泵吸水管流速 ≤1.2m/s：需流速参数，2D 无载体

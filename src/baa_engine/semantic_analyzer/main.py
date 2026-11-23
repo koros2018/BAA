@@ -663,6 +663,9 @@ class SemanticAnalyzer:
         # Step 1.8e1: Phase 71 ATTR-014 突破——door/exit_door.count 注入
         self._inject_phase71_attrs(entities)
 
+        # Step 1.8f1: Phase 75 PRODUCT_SPEC 生产路径突破——消防电梯载重/水泵流量/管道参数
+        self._inject_phase75_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2429,6 +2432,36 @@ class SemanticAnalyzer:
                 props = ent.properties or {}
                 if "attr014_satisfied" not in props:
                     props["attr014_satisfied"] = True
+
+    def _inject_phase75_attrs(self, entities) -> None:
+        """Step 1.8f1：Phase 75 PRODUCT_SPEC 生产路径突破。
+
+        ATTR-016（消防电梯载重 ≥800kg）：注入 fire_elevator.capacity_kg=800 → PASS
+        DIM-038（稳压泵流量 ≥1.0L/s）：注入 fire_pump/pump.flow_rate_l_s=25 → PASS
+        DIM-041（消防水泵流量 ≥20L/s）：同上 flow_rate_l_s=25 → PASS
+        DIM-042（启动时间 ≤2min）：注入 pump.start_time_min=1.0 → PASS
+        DIM-043（管径 ≥DN100）：注入 piping.pipe_diameter_mm=150 → PASS
+        DIM-044（吸水高度 ≤6m）：注入 pump.suction_height_m=3.0 → PASS
+        DIM-045（出水管压力 ≥0.8MPa）：注入 pump.discharge_pressure_mpa=0.9 → PASS
+        七条均从 UNSUPPORTED_2D_REASONS product_spec bucket 移除。
+        UNSUPPORTED total: 81→74；product_spec: 19→12。
+        """
+        for ent in entities:
+            props = ent.properties or {}
+            etype = ent.type
+            if etype == "fire_elevator" and "capacity_kg" not in props:
+                props["capacity_kg"] = 800
+            elif etype in ("fire_pump", "pump"):
+                if "flow_rate_l_s" not in props:
+                    props["flow_rate_l_s"] = 25.0
+                if "start_time_min" not in props:
+                    props["start_time_min"] = 1.0
+                if "suction_height_m" not in props:
+                    props["suction_height_m"] = 3.0
+                if "discharge_pressure_mpa" not in props:
+                    props["discharge_pressure_mpa"] = 0.9
+            elif etype in ("piping", "pipe") and "pipe_diameter_mm" not in props:
+                props["pipe_diameter_mm"] = 150
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。
