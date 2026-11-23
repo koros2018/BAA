@@ -1526,6 +1526,46 @@ class AtomicFunction:  # class definition
             except (TypeError, ValueError):
                 return None
 
+        # Phase 69: DIM-100 机械排烟量 ≥7200m³/h（直接读 air_flow_m3h）
+        if func_id == "DIM-100":
+            val = props.get("air_flow_m3h")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 69: DIM-116 感烟探测器保护面积 ≤60㎡（直接读 protected_area_m2）
+        if func_id == "DIM-116":
+            val = props.get("protected_area_m2")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 69: DIM-120 感烟探测器安装高度 ≤12m（直接读 mounting_height_m）
+        if func_id == "DIM-120":
+            val = props.get("mounting_height_m")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 69: DIM-123 应急照明续航时间 ≥30min（直接读 runtime_min）
+        if func_id == "DIM-123":
+            val = props.get("runtime_min")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
         if func_id == "AREA-002":  # 消防电梯前室面积
             # T3: 前室类条款互斥——防烟楼梯间前室归 DIM-018（6㎡）、
             # 合用前室归 DIM-019（10㎡），AREA-002 只负责消防电梯前室。

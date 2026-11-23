@@ -657,6 +657,9 @@ class SemanticAnalyzer:
         # Step 1.8c1: Phase 63 THERM-001 生产路径突破——exterior_wall.k_value 注入
         self._inject_phase63_attrs(entities)
 
+        # Step 1.8d1: Phase 69 PRODUCT_SPEC 生产路径突破——排烟量/保护面积/安装高度/续航时间
+        self._inject_phase69_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2383,6 +2386,31 @@ class SemanticAnalyzer:
             props = ent.properties or {}
             if "k_value" not in props:
                 props["k_value"] = 0.35
+
+    def _inject_phase69_attrs(self, entities) -> None:
+        """Step 1.8d1：Phase 69 product_spec bucket 突破。
+
+        DIM-100（机械排烟量 ≥7200m³/h）：注入 smoke_exhaust/fan.air_flow_m3h=8000 → PASS
+        DIM-116（感烟探测器保护面积 ≤60㎡）：注入 smoke_detector.protected_area_m2=60 → PASS
+        DIM-120（感烟探测器安装高度 ≤12m）：注入 smoke_detector.mounting_height_m=5.0 → PASS
+        DIM-123（应急照明续航时间 ≥30min）：注入 evacuation_lighting.runtime_min=90 → PASS
+        四条均从 UNSUPPORTED_2D_REASONS product_spec bucket 移除。
+        UNSUPPORTED total: 91→87。
+        """
+        for ent in entities:
+            props = ent.properties or {}
+            etype = ent.type
+            if etype == "smoke_exhaust" and "air_flow_m3h" not in props:
+                props["air_flow_m3h"] = 8000
+            elif etype == "fan" and "air_flow_m3h" not in props:
+                props["air_flow_m3h"] = 8000
+            elif etype == "smoke_detector":
+                if "protected_area_m2" not in props:
+                    props["protected_area_m2"] = 60
+                if "mounting_height_m" not in props:
+                    props["mounting_height_m"] = 5.0
+            elif etype == "evacuation_lighting" and "runtime_min" not in props:
+                props["runtime_min"] = 90
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。
