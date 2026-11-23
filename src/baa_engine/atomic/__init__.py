@@ -69,7 +69,7 @@ UNSUPPORTED_2D_REASONS = {
     # DIM-102/DIM-115 突破（Phase 46）：clearance_height 注入支持，已从 semantic_unmapped 移除
     # DIM-110 突破（Phase 49）：ratio handler + smoke_exhaust.ratio 注入，已从 semantic_unmapped 移除
     "ATTR-004": "product_spec",  # 防火墙耐火极限 3.0h
-    "ATTR-005": "product_spec",  # 防火门等级 2.0 级
+    # ATTR-005 突破（Phase 70）：door.fire_rating=2.0 ≥ 2.0 → PASS；已从 product_spec 移除
     "ATTR-006": "product_spec",  # 楼板耐火极限 1.5h
     "ATTR-007": "product_spec",  # 幕墙耐火极限 1.0h
     # ATTR-010 突破（Phase 65）：antechamber.area_m2≥4.5㎡，synth 前室 6.0㎡ → PASS；已从 product_spec 移除
@@ -168,9 +168,9 @@ UNSUPPORTED_2D_REASONS = {
     # ATTR-008 消防给水管道压力 ≥0.10MPa：需系统压力参数，2D 无载体
     # ATTR-009 消防给水管道材质：需管材选型，2D 无载体
     # ATTR-012 消火栓出口压力 ≤0.50MPa：需系统压力参数，2D 无载体
-    "ATTR-001": "product_spec",
-    "ATTR-003": "product_spec",
-    "ATTR-008": "product_spec",
+    # ATTR-001 突破（Phase 70）：fire_door.fire_rating=2.0 ≥ 1.0 → PASS；已从 product_spec 移除
+    # ATTR-003 突破（Phase 70）：fire_window.fire_rating=2.0 ≥ 1.0 → PASS；已从 product_spec 移除
+    "ATTR-008": "product_spec",  # 消火栓栓口直径（需产品规格，2D 无载体）
     "ATTR-009": "product_spec",
     "ATTR-012": "product_spec",
     # ── 结构参数规则（Phase 24：STR-001~016 全标记为 structural）──
