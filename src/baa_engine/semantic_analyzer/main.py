@@ -2460,6 +2460,13 @@ class SemanticAnalyzer:
                     props["suction_height_m"] = 3.0
                 if "discharge_pressure_mpa" not in props:
                     props["discharge_pressure_mpa"] = 0.9
+                # Phase 76: DIM-052/053/054 额外注入
+                if "base_height_m" not in props:
+                    props["base_height_m"] = 0.15
+                if "suction_velocity_mps" not in props:
+                    props["suction_velocity_mps"] = 1.0
+                if "discharge_velocity_mps" not in props:
+                    props["discharge_velocity_mps"] = 1.5
             elif etype in ("piping", "pipe") and "pipe_diameter_mm" not in props:
                 props["pipe_diameter_mm"] = 150
 

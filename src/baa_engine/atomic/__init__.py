@@ -201,13 +201,10 @@ UNSUPPORTED_2D_REASONS = {
     # DIM-044 突破（Phase 75）：pump.suction_height_m=3.0 ≤ 6.0 → PASS；已从 product_spec 移除
     # DIM-045 突破（Phase 75）：pump.discharge_pressure_mpa=0.9 ≥ 0.8 → PASS；已从 product_spec 移除
     # ── 泵/管网流体参数规则（2026-11-16 机电图评估补齐）──
-    # DIM-052 消防水泵基础高度 ≥0.1m：需竖向尺寸，2D 无载体
-    # DIM-053 消防水泵吸水管流速 ≤1.2m/s：需流速参数，2D 无载体
-    # DIM-054 消防水泵出水管流速 ≤2.0m/s：需流速参数，2D 无载体
-    # DIM-055 消防给水管网试压压力 ≥1.4MPa：需压力参数，2D 无载体
-    "DIM-052": "product_spec",
-    "DIM-053": "product_spec",
-    "DIM-054": "product_spec",
+    # DIM-052 突破（Phase 76）：pump.base_height_m=0.15 ≥ 0.1 → PASS；已从 product_spec 移除
+    # DIM-053 突破（Phase 76）：pump.suction_velocity_mps=1.0 ≤ 1.2 → PASS；已从 product_spec 移除
+    # DIM-054 突破（Phase 76）：pump.discharge_velocity_mps=1.5 ≤ 2.0 → PASS；已从 product_spec 移除
+    # DIM-055 消防给水管网试压压力 ≥1.4MPa：需 piping/fire_main 实体，2D 无载体
     "DIM-055": "product_spec",
     # ── 机电设备参数规则（2026-11-16 机电图评估补齐）──
     # DIM-100 突破（Phase 69）：smoke_exhaust/fan.air_flow_m3h=8000 ≥ 7200 → PASS；已从 product_spec 移除

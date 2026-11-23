@@ -1646,6 +1646,36 @@ class AtomicFunction:  # class definition
             except (TypeError, ValueError):
                 return None
 
+        # Phase 76: DIM-052 消防水泵基础高度 ≥0.1m
+        if func_id == "DIM-052":
+            val = props.get("base_height_m")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 76: DIM-053 吸水管流速 ≤1.2m/s
+        if func_id == "DIM-053":
+            val = props.get("suction_velocity_mps")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
+        # Phase 76: DIM-054 出水管流速 ≤2.0m/s
+        if func_id == "DIM-054":
+            val = props.get("discharge_velocity_mps")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
         if func_id == "AREA-002":  # 消防电梯前室面积
             # T3: 前室类条款互斥——防烟楼梯间前室归 DIM-018（6㎡）、
             # 合用前室归 DIM-019（10㎡），AREA-002 只负责消防电梯前室。
@@ -1731,6 +1761,9 @@ class AtomicFunction:  # class definition
             "ATTR-019": ("fire_rating", "rating"),
             "ATTR-020": ("voltage_v", "electrical_voltage"),
             "ATTR-016": ("capacity_kg",),
+            "DIM-052": ("base_height_m",),
+            "DIM-053": ("suction_velocity_mps",),
+            "DIM-054": ("discharge_velocity_mps",),
         }
         if self.category == FuncCategory.ATTR and func_id in _ATTR_KEY_MAP:
             keys = _ATTR_KEY_MAP[func_id]
