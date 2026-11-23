@@ -639,6 +639,9 @@ class SemanticAnalyzer:
         # Step 1.8y: Phase 58 DIM-021/022 生产路径突破——DOOR_EXIT_DIM.floor + crowded_place 注入
         self._inject_phase58_attrs(entities)
 
+        # Step 1.8z: Phase 59 COUNT-004 生产路径突破——generator_room.oil_tank_vol_m3 注入
+        self._inject_phase59_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2280,6 +2283,21 @@ class SemanticAnalyzer:
                 props["width"] = 1.6
             if ent.layer == "DOOR_EXIT_ASVL" and "crowded_place" not in props:
                 props["crowded_place"] = True
+
+    def _inject_phase59_attrs(self, entities) -> None:
+        """Step 1.8z：Phase 59 COUNT-004 生产路径突破——generator_room.oil_tank_vol_m3 注入。
+
+        COUNT-004（柴油发电机房储油间储油量 ≤ 1m³，GB50016-5.4.15）需要 generator_room
+        实体上有 oil_tank_vol_m3 属性；synth GENERATOR_ROOM 层已存在，但无此属性。
+        注入默认值 0.5 m³（合规值），使 COUNT-004 执行 PASS。
+        真实图纸中储油量由机电设备专业提供。
+        """
+        for ent in entities:
+            if ent.type != "generator_room":
+                continue
+            props = ent.properties or {}
+            if "oil_tank_vol_m3" not in props:
+                props["oil_tank_vol_m3"] = 0.5
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

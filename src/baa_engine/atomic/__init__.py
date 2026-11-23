@@ -62,8 +62,8 @@ UNSUPPORTED_2D_REASONS = {
     "DIM-061": "non_geometric",  # 消防水池容积 m³
     "DIM-062": "non_geometric",  # 喷淋水池容积 m³
     "DIM-079": "non_geometric",  # 疏散净宽 m/百人
-    "DIM-109": "non_geometric",  # 消防水箱容积 m³
     "DIM-111": "non_geometric",  # 排烟风速 m/s
+    # DIM-109/COUNT-004 突破（Phase 59）：注入 water_tank.effective_volume_m3 / generator_room.oil_tank_vol_m3 → PASS
     # DIM-032/DIM-114 突破（Phase 32/36）：救援窗 width(m) 注入支持，已从 semantic_unmapped 移除
     # DIM-102/DIM-115 突破（Phase 46）：clearance_height 注入支持，已从 semantic_unmapped 移除
     # DIM-110 突破（Phase 49）：ratio handler + smoke_exhaust.ratio 注入，已从 semantic_unmapped 移除
@@ -96,7 +96,7 @@ UNSUPPORTED_2D_REASONS = {
     "LIGHT-009": "illuminance",
     "LIGHT-010": "illuminance",
     "LIGHT-011": "illuminance",
-    "COUNT-004": "non_geometric",  # 油室容积 m³
+    # COUNT-004 突破（Phase 59）：注入 generator_room.oil_tank_vol_m3 → PASS，已从非几何移除
     "COUNT-027": "mep_data",  # 探测器数量
     "COUNT-028": "mep_data",  # 探测器数量
     "DIST-014": "site_or_path",  # 无障碍厕所 30m

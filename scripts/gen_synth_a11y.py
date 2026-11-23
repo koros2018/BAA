@@ -235,6 +235,14 @@ def _make_synth_a11y(path: Path) -> None:
     lbl_gen = msp.add_text("发电机房", height=300, dxfattribs={"layer": "TEXT"})
     lbl_gen.dxf.insert = (61500, 17500)
 
+    # ── Row 7c：Phase 59 新增实体 ───────────────────────────────────────
+    # WATER_TANK → type=water_tank（LWPOLYLINE 矩形 15m×7.5m，area=112.5㎡）
+    # effective_volume_m3 = area × 1.5 ≈ 168.75m³ ≥ 100 → PASS（DIM-109）
+    wt_pts = [(60000, 18500), (75000, 18500), (75000, 26000), (60000, 26000)]
+    msp.add_lwpolyline(wt_pts, close=True, dxfattribs={"layer": "WATER_TANK"})
+    lbl_wt = msp.add_text("消防水池", height=300, dxfattribs={"layer": "TEXT"})
+    lbl_wt.dxf.insert = (62000, 26300)
+
     # OBSTACLE → type=obstacle（ACCESS-012 target：盲道与障碍物距离 ≥ 0.25m）
     # 用方形线框表示障碍区域，放置在 TACTILE_GUIDE 旁
     obst_pts = [(32000, 2200), (32800, 2200), (32800, 2500), (32000, 2500)]

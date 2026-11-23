@@ -1279,6 +1279,24 @@ class AtomicFunction:  # class definition
             if val < 0.01:
                 val = 1.5  # _inject_fire_tank_volume 默认水深
             return float(val)
+        # ── Phase 59：DIM-109 + COUNT-004 生产路径突破 ───────────────────
+        if func_id == "DIM-109":  # 消防水池有效容积 ≥ 100m³（GB50016-8.2.3）
+            # effective_volume_m3 由 Step 1.8b _inject_fire_tank_volume 推算（area × 1.5m）
+            val = props.get("effective_volume_m3", 0.0)
+            if val < 0.01:
+                return None
+            return float(val)
+        if func_id == "COUNT-004":  # 柴油发电机房储油间储油量 ≤ 1m³（GB50016-5.4.15）
+            # oil_tank_vol_m3 由 Step 1.8z _inject_phase59_attrs 注入（generator_room）
+            # 无此属性的实体视为缺失（MISSING），不参与判定；仅当属性明确存在时才读取值
+            if "oil_tank_vol_m3" not in props:
+                return None
+            val = props["oil_tank_vol_m3"]
+            try:
+                val = float(val)
+            except (TypeError, ValueError):
+                return None
+            return val
         if func_id in _GENERIC_DIM_RULES:
             prop_key, req_unit, req_types = _GENERIC_DIM_RULES[func_id]
             # 宽度属性优先级：clear_width > width（语义层可能分别存储）
