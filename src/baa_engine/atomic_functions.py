@@ -1676,6 +1676,16 @@ class AtomicFunction:  # class definition
             except (TypeError, ValueError):
                 return None
 
+        # Phase 78: DIM-055 消防给水管网试验压力 ≥1.4MPa（读 test_pressure_mpa）
+        if func_id == "DIM-055":
+            val = props.get("test_pressure_mpa")
+            if val is None:
+                return None
+            try:
+                return float(val)
+            except (TypeError, ValueError):
+                return None
+
         # Phase 77: DIM-118 声光报警器音量 ≥60dB
         if func_id == "DIM-118":
             val = props.get("volume_db")
@@ -1786,6 +1796,8 @@ class AtomicFunction:  # class definition
             "DIM-054": ("discharge_velocity_mps",),
             "DIM-118": ("volume_db",),
             "DIM-119": ("power_w",),
+            "ATTR-008": ("min_pressure_mpa",),
+            "ATTR-009": ("material_grade", "grade"),
         }
         if self.category == FuncCategory.ATTR and func_id in _ATTR_KEY_MAP:
             keys = _ATTR_KEY_MAP[func_id]

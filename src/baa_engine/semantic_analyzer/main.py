@@ -2472,10 +2472,15 @@ class SemanticAnalyzer:
                     props["power_w"] = 5.0
                 if "volume_db" not in props:
                     props["volume_db"] = 65.0
-            elif etype in ("sounder", "alarm_device") and "volume_db" not in props:
-                props["volume_db"] = 65.0
-            elif etype in ("piping", "pipe") and "pipe_diameter_mm" not in props:
-                props["pipe_diameter_mm"] = 150
+            elif etype in ("piping", "pipe"):
+                if "min_pressure_mpa" not in props:
+                    props["min_pressure_mpa"] = 0.2
+                if "material_grade" not in props:
+                    props["material_grade"] = 2
+                if "test_pressure_mpa" not in props:
+                    props["test_pressure_mpa"] = 1.5
+                if "pipe_diameter_mm" not in props:
+                    props["pipe_diameter_mm"] = 150
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

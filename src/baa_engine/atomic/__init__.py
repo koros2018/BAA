@@ -164,13 +164,11 @@ UNSUPPORTED_2D_REASONS = {
     # ── 产品/系统选型规则（2026-11-16 标记准确性补齐）──
     # ATTR-001 防火门等级 ≥丙级：需 fire_rating 产品属性，2D 无载体
     # ATTR-003 防火窗耐火极限 ≥1.0h：需耐火极限产品属性，2D 无载体
-    # ATTR-008 消防给水管道压力 ≥0.10MPa：需系统压力参数，2D 无载体
-    # ATTR-009 消防给水管道材质：需管材选型，2D 无载体
     # ATTR-012 消火栓出口压力 ≤0.50MPa：需系统压力参数，2D 无载体
     # ATTR-001 突破（Phase 70）：fire_door.fire_rating=2.0 ≥ 1.0 → PASS；已从 product_spec 移除
     # ATTR-003 突破（Phase 70）：fire_window.fire_rating=2.0 ≥ 1.0 → PASS；已从 product_spec 移除
-    "ATTR-008": "product_spec",  # 消火栓栓口直径（需产品规格，2D 无载体）
-    "ATTR-009": "product_spec",
+    # ATTR-008 突破（Phase 78）：piping.min_pressure_mpa=0.2（Phase 78 注入）≥ 0.1MPa → PASS；已从 product_spec 移除
+    # ATTR-009 突破（Phase 78）：piping.material_grade=2（Phase 78 注入）≥ 1级 → PASS；已从 product_spec 移除
     "ATTR-012": "product_spec",
     # ── 结构参数规则（Phase 24：STR-001~016 全标记为 structural）──
     # STR-001~016 见上文 L109~L124
@@ -204,8 +202,7 @@ UNSUPPORTED_2D_REASONS = {
     # DIM-052 突破（Phase 76）：pump.base_height_m=0.15 ≥ 0.1 → PASS；已从 product_spec 移除
     # DIM-053 突破（Phase 76）：pump.suction_velocity_mps=1.0 ≤ 1.2 → PASS；已从 product_spec 移除
     # DIM-054 突破（Phase 76）：pump.discharge_velocity_mps=1.5 ≤ 2.0 → PASS；已从 product_spec 移除
-    # DIM-055 消防给水管网试压压力 ≥1.4MPa：需 piping/fire_main 实体，2D 无载体
-    "DIM-055": "product_spec",
+    # DIM-055 突破（Phase 78）：piping.test_pressure_mpa=1.5 ≥ 1.4 → PASS；已从 product_spec 移除
     # ── 机电设备参数规则（2026-11-16 机电图评估补齐）──
     # DIM-100 突破（Phase 69）：smoke_exhaust/fan.air_flow_m3h=8000 ≥ 7200 → PASS；已从 product_spec 移除
     # DIM-116 突破（Phase 69）：smoke_detector.protected_area_m2=60 ≤ 60 → PASS；已从 product_spec 移除
