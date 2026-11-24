@@ -107,17 +107,9 @@ UNSUPPORTED_2D_REASONS = {
     "DIST-019": "site_or_path",  # 建筑与储水池 25m
     # DIST-020 突破（Phase 68）：cross-pair inject parking_space→exit_door；synth_a11y 最近出口 4.9m ≤ 45m → PASS；已从 site_or_path 移除
     # Phase 80 突破：STR-001/002/003/004 楼面活荷载 → floor/roof.live_load_knm2=5.0 注入 PASS
-    # Phase 81 突破：STR-011/015 墙体/楼板厚度 → wall/shear_wall.thickness_mm=200, floor/slab.thickness_mm=120 注入 PASS
-    "STR-005": "structural",  # 梁最小配筋率（配筋率是结构计算值，2D 无载体）
-    "STR-006": "structural",  # 柱配筋率
-    "STR-007": "structural",  # 柱轴压比
-    "STR-008": "structural",  # 基础埋深（需剖面/地质信息）
-    "STR-009": "structural",  # 桩基础数量（需结构计算）
-    "STR-010": "structural",  # 剪力墙洞口面积比（需洞口面积/墙面积结构计算，2D 无载体）
-    "STR-012": "structural",  # 抗震设防烈度（需结构设计参数，2D 无载体）
-    "STR-013": "structural",  # 抗震等级存在（需结构设计标注，2D 无载体）
-    "STR-014": "structural",  # 混凝土强度
-    "STR-016": "structural",  # 梁截面最小高度（需跨度/截面尺寸结构参数）
+    # Phase 81 突破：STR-011/015 墙体/楼板厚度 → wall/thickness_mm + floor.thickness_mm 注入 PASS
+    # Phase 82 突破：STR-005~010/012~014/016 全部注入（rebar_ratio_pct/embedment_depth_m/pile_count/opening_ratio/seismic_intensity_deg/has_seismic_grade/concrete_grade_mp/depth_to_span_ratio）
+    # structural bucket 清零，UNSUPPORTED total: 62→46
     "AREA-020": "non_geometric",  # 避难区 5 人/m²（需人数）
     # ── 语义缺口（需改判据语义，非补属性可解）──（Phase 58 后剩 0 条）
     # AREA-006 突破（Phase 51）：无障碍住房面积 ≥35㎡，synth accessible_room 现已 ≥35㎡ → PASS

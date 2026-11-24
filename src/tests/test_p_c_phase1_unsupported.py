@@ -163,8 +163,8 @@ class TestPCPhase1UnsupportedMetadata:
 
     def test_unsupported_size_is_71_after_phase1(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        # Phase 1 后应为 62；Phase 80/81 累计移除 6 条 structural，当前为 56
-        assert len(UNSUPPORTED_2D_REASONS) == 56
+        # Phase 1 后应为 62；Phase 80~82 累计移除 16 条 structural，当前为 46
+        assert len(UNSUPPORTED_2D_REASONS) == 46
 
     def test_every_unsupported_id_has_flag(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS, ATOMIC_FUNCTIONS

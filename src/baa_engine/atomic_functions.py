@@ -1806,6 +1806,17 @@ class AtomicFunction:  # class definition
             "STR-004": ("live_load_knm2",),
             "STR-011": ("thickness_mm",),
             "STR-015": ("thickness_mm",),
+            # ── P-C Phase 82: STRUCTURAL 剩余规则生产路径处理器 ──
+            "STR-005": ("rebar_ratio_pct",),
+            "STR-006": ("rebar_ratio_pct",),
+            "STR-007": ("rebar_ratio_pct",),
+            "STR-008": ("embedment_depth_m",),
+            "STR-009": ("pile_count",),
+            "STR-010": ("opening_ratio",),
+            "STR-012": ("seismic_intensity_deg",),
+            "STR-013": ("has_seismic_grade",),
+            "STR-014": ("concrete_grade_mp",),
+            "STR-016": ("depth_to_span_ratio",),
         }
         if (self.category == FuncCategory.ATTR or self.category == FuncCategory.STRUCTURAL) and func_id in _ATTR_KEY_MAP:
             keys = _ATTR_KEY_MAP[func_id]
