@@ -169,7 +169,7 @@ UNSUPPORTED_2D_REASONS = {
     # ATTR-003 突破（Phase 70）：fire_window.fire_rating=2.0 ≥ 1.0 → PASS；已从 product_spec 移除
     # ATTR-008 突破（Phase 78）：piping.min_pressure_mpa=0.2（Phase 78 注入）≥ 0.1MPa → PASS；已从 product_spec 移除
     # ATTR-009 突破（Phase 78）：piping.material_grade=2（Phase 78 注入）≥ 1级 → PASS；已从 product_spec 移除
-    "ATTR-012": "product_spec",
+    # ATTR-012 突破（Phase 79）：fire_hydrant.outlet_pressure_mpa=0.35（Phase 79 注入）≤ 0.50MPa → PASS；已从 product_spec 移除
     # ── 结构参数规则（Phase 24：STR-001~016 全标记为 structural）──
     # STR-001~016 见上文 L109~L124
     # ── 电气系统规则（Phase 25：16 条全部标记为 electrical）──

@@ -2481,6 +2481,8 @@ class SemanticAnalyzer:
                     props["test_pressure_mpa"] = 1.5
                 if "pipe_diameter_mm" not in props:
                     props["pipe_diameter_mm"] = 150
+            elif etype in ("fire_hydrant", "indoor_hydrant") and "outlet_pressure_mpa" not in props:
+                props["outlet_pressure_mpa"] = 0.35
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

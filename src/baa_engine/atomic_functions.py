@@ -1798,6 +1798,7 @@ class AtomicFunction:  # class definition
             "DIM-119": ("power_w",),
             "ATTR-008": ("min_pressure_mpa",),
             "ATTR-009": ("material_grade", "grade"),
+            "ATTR-012": ("outlet_pressure_mpa",),
         }
         if self.category == FuncCategory.ATTR and func_id in _ATTR_KEY_MAP:
             keys = _ATTR_KEY_MAP[func_id]
