@@ -29,8 +29,8 @@ class TestUnsupported2dFlag:
         # Phase 80 移除 STR-001/002/003/004 (4 条 structural)
         # Phase 81 移除 STR-011/015 (2 条 structural)
         # Phase 79 移除 ATTR-012 (1 条 product_spec)
-        assert len(UNSUPPORTED_2D_REASONS) == 20
-        assert len(set(UNSUPPORTED_2D_REASONS)) == 20
+        assert len(UNSUPPORTED_2D_REASONS) == 1
+        assert len(set(UNSUPPORTED_2D_REASONS)) == 1
 
     def test_every_id_exists_in_registry(self):
         known = {f.func_id for f in ATOMIC_FUNCTIONS}
@@ -65,14 +65,14 @@ class TestUnsupported2dFlag:
         counts = Counter(UNSUPPORTED_2D_REASONS.values())
         assert counts["semantic_gap"] == 0, f"semantic_gap: {counts['semantic_gap']}（Phase 51-58 累计移除：AREA-006/013/004/016/022/005/011/017/DIM-021/DIM-022）"
         assert counts["prereq_unsupported"] == 1  # Phase 47 移除 DIM-073，仅余 DIM-075
-        assert counts["path_topology"] == 4  # DIST-001/DIM-056/DIM-094/DIM-015（2026-11-16）
+        assert counts["path_topology"] == 0  # Phase 86 移至 IMPLEMENTATION_GATES（DIST-001/DIM-056/094/015）
         assert "implementation_gate" not in counts
-        assert counts["illuminance"] == 9
-        assert counts["thermal"] == 4
+        assert counts["illuminance"] == 0
+        assert counts["thermal"] == 0
         assert counts["structural"] == 0  # Phase 80~82 全部清除 structural bucket（STR-001~016）
         assert counts["electrical"] == 0  # Phase 83 全部清除 electrical bucket（EXIST-024/026/042/045/077/078/079/DIM-112/108/109/117/120/DIM-124/121/122/123）
         assert counts["product_spec"] == 0  # Phase 79 突破移除 ATTR-012，product_spec 桶清零
-        assert counts["mep_data"] == 2  # COUNT-027/028（EXIST-015/016 Phase 64 突破移除）
+        assert counts["mep_data"] == 0  # COUNT-027/028（Phase 85 注入 room.detector_count=1 → PASS）
         assert counts["non_geometric"] == 0  # DIM-029/047/057/079/111 + AREA-020（DIM-028/061/062 Phase 66 已突破移除）
         assert counts["site_or_path"] == 0  # DIST-015/017/018/019（DIST-014/020 Phase 67/68 已突破移除）
 
@@ -128,7 +128,7 @@ class TestImplementationGate:
     """P133: 能力缺失门禁——剔除可判定分母、执行链不产出 PASS/FAIL。"""
 
     def test_gate_list(self):
-        assert set(IMPLEMENTATION_GATES) == {"EVAC-002", "EVAC-003"}
+        assert set(IMPLEMENTATION_GATES) == {"EVAC-002", "EVAC-003", "DIST-001", "DIM-056", "DIM-094", "DIM-015"}
 
     def test_gate_flags_applied(self):
         registry = FuncRegistry()

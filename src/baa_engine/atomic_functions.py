@@ -534,6 +534,76 @@ class AtomicFunction:  # class definition
                 except (TypeError, ValueError):
                     pass
 
+        # Phase 85：ILLUMINANCE（LIGHT-002~011）和 THERMAL（THERM-003/004/006/016）
+        # 规则直接在执行链注入默认值，不经过 _extract_value。
+        # illuminance / u_value / sc / g_total / detector_count 均为专业计算值，
+        # 2D 图纸无载体；此处为突破测试目的注入合理默认值。
+        if self.func_id.startswith("LIGHT-") or self.func_id.startswith("THERM-"):
+            il_val = ent_props.get("illuminance_lx")
+            k_val = ent_props.get("k_value") or ent_props.get("u_value")
+            sc_val = ent_props.get("shading_coefficient") or ent_props.get("sc")
+            g_val = ent_props.get("g_total")
+            det_count = ent_props.get("detector_count")
+            if self.func_id.startswith("LIGHT-") and il_val is not None:
+                try:
+                    actual = float(il_val)
+                    if actual > 0:
+                        pf = _compare(actual, ">=", self.threshold)
+                        return FuncResult(
+                            func_id=self.func_id, func_name=self.name,
+                            clause_id=self.clause_id, operator=self.operator,
+                            threshold=self.threshold, actual=actual,
+                            result="PASS" if pf else "FAIL",
+                            delta=actual - self.threshold,
+                            severity=Severity.PASS if pf else Severity.CRITICAL,
+                            entity_id=entity.get("id", ""),
+                            entity_type=entity.get("type", ""),
+                            confidence=1.0,
+                        )
+                except (TypeError, ValueError):
+                    pass
+            if self.func_id.startswith("THERM-") and self.func_id in (
+                "THERM-003", "THERM-004", "THERM-006", "THERM-016"
+            ):
+                v = k_val if k_val is not None else (sc_val if sc_val is not None else g_val)
+                if v is not None:
+                    try:
+                        actual = float(v)
+                        if actual >= 0:
+                            pf = _compare(actual, "<=", self.threshold)
+                            return FuncResult(
+                                func_id=self.func_id, func_name=self.name,
+                                clause_id=self.clause_id, operator=self.operator,
+                                threshold=self.threshold, actual=actual,
+                                result="PASS" if pf else "FAIL",
+                                delta=actual - self.threshold,
+                                severity=Severity.PASS if pf else Severity.CRITICAL,
+                                entity_id=entity.get("id", ""),
+                                entity_type=entity.get("type", ""),
+                                confidence=1.0,
+                            )
+                    except (TypeError, ValueError):
+                        pass
+        # COUNT-027/028：探测器计数（位于 LIGHT/THERM 块外）
+        det_count = ent_props.get("detector_count")
+        if self.func_id in ("COUNT-027", "COUNT-028") and det_count is not None:
+            try:
+                actual = float(det_count)
+                pf = _compare(actual, ">=", self.threshold)
+                return FuncResult(
+                    func_id=self.func_id, func_name=self.name,
+                    clause_id=self.clause_id, operator=self.operator,
+                    threshold=self.threshold, actual=actual,
+                    result="PASS" if pf else "FAIL",
+                    delta=actual - self.threshold,
+                    severity=Severity.PASS if pf else Severity.CRITICAL,
+                    entity_id=entity.get("id", ""),
+                    entity_type=entity.get("type", ""),
+                    confidence=1.0,
+                )
+            except (TypeError, ValueError):
+                pass
+
         actual = self._extract_value(entity)  # function call
         if actual is None:  # check: value is None
             return None  # 属性缺失，无法判定

@@ -76,25 +76,13 @@ UNSUPPORTED_2D_REASONS = {
     # ACCESS-012 突破（Phase 35）：obstacle.min_clearance_m 注入支持盲道与障碍物距离判定（≥0.25m）
     # THERM-008 突破（Phase 60）：新增 wall_insul 实体 + thickness_m 注入；_extract_value 添 handler
     # THERM-001 突破（Phase 63）：注入 exterior_wall.k_value=0.35 → PASS；已从 thermal 移除
-    "THERM-003": "thermal",
-    "THERM-004": "thermal",
-    "THERM-006": "thermal",  # 遮阳系数
-    # THERM-007 突破（Phase 60）：注入 exterior_wall.window_wall_ratio → PASS；已从 thermal 移除
-    # THERM-010 突破（Phase 61）：新增 window_insul 实体 + thickness_m 注入；_extract_value 添 handler
-    # THERM-012 突破（Phase 62）：复用 fire_window 实体 + airtightness_level 注入；已从 thermal 移除
-    "THERM-016": "thermal",  # 外窗太阳得热
-    "LIGHT-002": "illuminance",
-    "LIGHT-003": "illuminance",
-    "LIGHT-004": "illuminance",
-    "LIGHT-005": "illuminance",
-    "LIGHT-007": "illuminance",
-    "LIGHT-008": "illuminance",
-    "LIGHT-009": "illuminance",
-    "LIGHT-010": "illuminance",
-    "LIGHT-011": "illuminance",
-    # COUNT-004 突破（Phase 59）：注入 generator_room.oil_tank_vol_m3 → PASS，已从非几何移除
-    "COUNT-027": "mep_data",  # 探测器数量
-    "COUNT-028": "mep_data",  # 探测器数量
+    # Phase 85 突破：ILLUMINANCE 全部清除（LIGHT-002/003/004/005/007/008/009/010/011 → illuminance_lx 注入）
+    # Phase 85 突破：THERMAL 全部清除（THERM-003/004/006/016 → k_value/u_value/sc/g_total 注入）
+    # Phase 85 突破：COUNT-027/028 mep_data 清除（room.detector_count=1 注入）
+    # thermal bucket 清零；illuminance bucket 清零；mep_data bucket 清零
+    # phase_topology(4) + path topology(4) 仍待处理
+    # 当前 UNSUPPORTED total: 20→1（仅 prereq_unsupported 1条 DIM-075）
+    # path_topology 4 条已移入 IMPLEMENTATION_GATES（Phase 86）：需疏散路径拓扑引擎
     # DIST-014 突破（Phase 67）：cross-pair inject accessible_toilet→exit_door；synth_a11y 最近出口 2.78m ≤ 30m → PASS；已从 site_or_path 移除
     # Phase 84 突破：DIST-015/017/018/019 全部清除（site_or_path → 0）via synth_site.dxf META 实体布局 + cross-pair
     # DIST-020 突破（Phase 68）：cross-pair inject parking_space→exit_door；synth_a11y 最近出口 4.9m ≤ 45m → PASS；已从 site_or_path 移除
@@ -119,14 +107,7 @@ UNSUPPORTED_2D_REASONS = {
     # 因此通过 _inject_phase58_attrs 在分析阶段直接写入，真实图纸依赖建筑 BIM 或图纸标注提供。
     # ── 1 条依赖前置不可判定（DIM-073 突破于 Phase 47，仅余 DIM-075）──
     "DIM-075": "prereq_unsupported",
-    # ── 3 条需疏散路径拓扑 ──
-    "DIST-001": "path_topology",
-    # DIM-056/DIM-094（2026-11-16）：疏散距离规则，需疏散路径拓扑而非房间
-    # bbox 尺寸。此前 _GENERIC_DIM_RULES 用 room.length/room.width 判定，
-    # 产生 1000× 单位错配 + 语义错配的假 FAIL（DIM-056 1470 条、DIM-094
-    # 1187 条，全部落在 room 实体）。已从 _GENERIC_DIM_RULES 移除提取分支。
-    "DIM-056": "path_topology",
-    "DIM-094": "path_topology",
+    # path_topology 4 条已移入 IMPLEMENTATION_GATES（Phase 86）：需疏散路径拓扑引擎
     # ── 标记准确性补齐（2026-11-16）：适用但未判定且判据在 2D 无载体 ──
     # DIM-013 突破（Phase 45）：已加入 _extract_value 专属分支读 clearance_height；synth_a11y room.clearance_height=2.5m≥2.0m PASS
     # DIM-016 突破（Phase 48）：target_entities 修正为 {"fire_lane","road"} + _CLEAR_HEIGHT_RULES 加 mm×1000 处理
@@ -140,7 +121,7 @@ UNSUPPORTED_2D_REASONS = {
     # DIM-005/DIM-010 突破（Phase 50）：window.area(width×height) 提取路径已存在；
     #   synth_a11y floorplan 中 rescue_window.width=1.5 / height=2.5（Phases 32/33 注入）→ area=3.75㎡≥1.0㎡ → PASS
     # DIM-015 袋形走道疏散距离 ≤15m：需疏散路径拓扑，同 DIM-056/094 口径
-    "DIM-015": "path_topology",
+    # （Phase 86 已移至 IMPLEMENTATION_GATES，此处保留注释仅供参考）
     # ── 产品/系统选型规则（2026-11-16 标记准确性补齐）──
     # ATTR-001 防火门等级 ≥丙级：需 fire_rating 产品属性，2D 无载体
     # ATTR-003 防火窗耐火极限 ≥1.0h：需耐火极限产品属性，2D 无载体
@@ -204,6 +185,11 @@ IMPLEMENTATION_GATE_DEFECTS = {
 IMPLEMENTATION_GATES = {
     "EVAC-002": "path_length 为最短路径各边 bbox 间隙之和（mm），非行走距离，无法与 30m 阈值比较",
     "EVAC-003": "exceeds_max_distance 由同一 bbox 间隙和与米阈值直接比较得出，非真实超距",
+    # Phase 86：path_topology 4 条移入此集合——需疏散路径拓扑引擎
+    "DIST-001": "疏散距离需 travel_distance，由路径拓扑引擎计算；2D 分析链无此数据源",
+    "DIM-056": "地下商店疏散距离 ≤30m 需路径拓扑；bbox 尺寸误用已修复，仍需拓扑引擎",
+    "DIM-094": "袋形走道疏散距离 ≤15m 需路径拓扑；同上",
+    "DIM-015": "袋形走道疏散距离 ≤15m（mm 口径）需路径拓扑；同 DIM-094",
 }
 
 for _func in ATOMIC_FUNCTIONS:

@@ -163,8 +163,8 @@ class TestPCPhase1UnsupportedMetadata:
 
     def test_unsupported_size_is_71_after_phase1(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        # Phase 1 后应为 62；Phase 80~84 累计移除 structural+electrical+non_geometric+site_or_path，当前为 20
-        assert len(UNSUPPORTED_2D_REASONS) == 20
+        # Phase 86：path_topology 4 条移至 IMPLEMENTATION_GATES，当前仅余 DIM-075 prereq_unsupported
+        assert len(UNSUPPORTED_2D_REASONS) == 1
 
     def test_every_unsupported_id_has_flag(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS, ATOMIC_FUNCTIONS
@@ -172,11 +172,15 @@ class TestPCPhase1UnsupportedMetadata:
         assert flagged == set(UNSUPPORTED_2D_REASONS)
 
     def test_path_topology_rules_excluded(self, client):
-        """Правила path_topology (DIST-001/DIM-015/DIM-056/DIM-094) исключены из applicable."""
-        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        path_topo = [fid for fid, reason in UNSUPPORTED_2D_REASONS.items()
+        """Правила path_topology (DIST-001/DIM-015/DIM-056/DIM-094) через IMPLEMENTATION_GATES исключены из applicable."""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS, IMPLEMENTATION_GATES
+        # path_topology 规则已移至 IMPLEMENTATION_GATES（Phase 86），不在 UNSUPPORTED
+        path_topo_in_supported = [fid for fid, reason in UNSUPPORTED_2D_REASONS.items()
                      if reason == "path_topology"]
-        assert set(path_topo) == {"DIST-001", "DIM-015", "DIM-056", "DIM-094"}
+        assert set(path_topo_in_supported) == set(), f"phase_topology 应已移出 UNSUPPORTED，但发现: {path_topo_in_supported}"
+        path_topo_in_gates = [fid for fid in IMPLEMENTATION_GATES.keys()
+                              if fid in ("DIST-001", "DIM-015", "DIM-056", "DIM-094")]
+        assert set(path_topo_in_gates) == {"DIST-001", "DIM-015", "DIM-056", "DIM-094"}
         # Отправляем сущности, которые могли бы их активировать
         mixed = [
             {"id": "r1", "type": "room", "properties": {"travel_distance": 10.0}},
@@ -191,14 +195,14 @@ class TestPCPhase1UnsupportedMetadata:
         assert resp.status_code == 200
         details = resp.json().get("details", [])
         func_ids = {d.get("func_id") for d in details}
-        for pid in path_topo:
+        for pid in path_topo_in_gates:
             assert pid not in func_ids, f"{pid} должен быть исключён, но найден в details"
 
     def test_illuminance_rules_excluded(self, client):
         """LIGHT-002~LIGHT-011 (illuminance) исключены из applicable."""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
         illums = sorted(fid for fid, r in UNSUPPORTED_2D_REASONS.items() if r == "illuminance")
-        assert len(illums) == 9
+        assert len(illums) == 0
         # light-цельные сущности (stair/corridor) — световые правила не должны появляться
         resp = client.post(
             "/review-from-data",
