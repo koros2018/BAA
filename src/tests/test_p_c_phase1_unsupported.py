@@ -172,15 +172,12 @@ class TestPCPhase1UnsupportedMetadata:
         assert flagged == set(UNSUPPORTED_2D_REASONS)
 
     def test_path_topology_rules_excluded(self, client):
-        """Правила path_topology (DIST-001/DIM-015/DIM-056/DIM-094) через IMPLEMENTATION_GATES исключены из applicable."""
+        """Правила path_topology (DIST-001/DIM-015/DIM-056/DIM-094) через Phase 87解除门禁。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS, IMPLEMENTATION_GATES
-        # path_topology 规则已移至 IMPLEMENTATION_GATES（Phase 86），不在 UNSUPPORTED
-        path_topo_in_supported = [fid for fid, reason in UNSUPPORTED_2D_REASONS.items()
-                     if reason == "path_topology"]
-        assert set(path_topo_in_supported) == set(), f"phase_topology 应已移出 UNSUPPORTED，但发现: {path_topo_in_supported}"
+        # Phase 87：path_topology 规则已从 IMPLEMENTATION_GATES 移除（生产路径就绪）
         path_topo_in_gates = [fid for fid in IMPLEMENTATION_GATES.keys()
                               if fid in ("DIST-001", "DIM-015", "DIM-056", "DIM-094")]
-        assert set(path_topo_in_gates) == {"DIST-001", "DIM-015", "DIM-056", "DIM-094"}
+        assert set(path_topo_in_gates) == set(), f"path_topology 应已移出 IMPLEMENTATION_GATES，但发现: {path_topo_in_gates}"
         # Отправляем сущности, которые могли бы их активировать
         mixed = [
             {"id": "r1", "type": "room", "properties": {"travel_distance": 10.0}},

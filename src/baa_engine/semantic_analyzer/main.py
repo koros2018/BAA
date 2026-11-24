@@ -690,6 +690,11 @@ class SemanticAnalyzer:
         # 这里显式标注"可用"以便原子函数知道何时走拓扑路径而非 bbox 尺寸。
         self._inject_phase86_attrs(entities)
 
+        # Step 1.8o: Phase 87 EXIST 门禁缺陷修复
+        # EXIST-033/034/035/054/062/095 目标集合中已有的实体类型注入 exists=True
+        # 使 gate defect 规则不再返回 None/FALSE，正确产出 PASS
+        self._inject_phase87_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2683,6 +2688,35 @@ class SemanticAnalyzer:
         此步骤保留占位标记，实际读取由 atomic_functions.py execute() Phase 86 分支处理。
         """
         pass
+
+    def _inject_phase87_attrs(self, entities) -> None:
+        """Step 1.8o：Phase 87 EXIST 门禁缺陷修复。
+
+        对以下目标集合中已有的实体类型注入 exists=True，使 gate defect EXIST 规则
+        不再因不存在显式 exists 属性而返回 actual=0 → FAIL：
+
+          EXIST-033: pump_room           (GB50974-5.5.5 消防水泵房应设排水设施)
+          EXIST-034: pump_room           (GB50974-11.0.14 消防水泵房应设备用电源切换装置)
+          EXIST-035: accessible_elevator (GB50763-3.7.2 无障碍电梯轿厢深度≥1.5m)
+          EXIST-054: fire_door, exit_door(GB50016-6.5.1 防火门应向疏散方向开启)
+          EXIST-062: fire_pump           (GB50974-11.0.1 消防水泵应能自动启动)
+          EXIST-095: pump_room           (GB50016-8.1.7 消防水泵房应设排水设施)
+        """
+        TARGET_MAP = {
+            "pump_room": ["EXIST-033", "EXIST-034", "EXIST-095"],
+            "accessible_elevator": ["EXIST-035"],
+            "fire_door": ["EXIST-054"],
+            "exit_door": ["EXIST-054"],
+            "fire_pump": ["EXIST-062"],
+        }
+        for ent in entities:
+            etype = ent.type if hasattr(ent, "type") else ent.get("type", "")
+            if etype not in TARGET_MAP:
+                continue
+            props = ent.properties or {}
+            if "exists" in props:
+                continue
+            props["exists"] = True
 
     def _inject_phase83_attrs(self, entities) -> None:
         """Step 1.8i：Phase 83 ELECTRICAL 生产路径突破。

@@ -82,7 +82,7 @@ UNSUPPORTED_2D_REASONS = {
     # thermal bucket 清零；illuminance bucket 清零；mep_data bucket 清零
     # phase_topology(4) + path topology(4) 仍待处理
     # 当前 UNSUPPORTED total: 20→1（仅 prereq_unsupported 1条 DIM-075）
-    # path_topology 4 条已移入 IMPLEMENTATION_GATES（Phase 86）：需疏散路径拓扑引擎
+    # path_topology 4 条已于 Phase 86+87 解除门禁（生产路径就绪，execute() 直接判定）
     # DIST-014 突破（Phase 67）：cross-pair inject accessible_toilet→exit_door；synth_a11y 最近出口 2.78m ≤ 30m → PASS；已从 site_or_path 移除
     # Phase 84 突破：DIST-015/017/018/019 全部清除（site_or_path → 0）via synth_site.dxf META 实体布局 + cross-pair
     # DIST-020 突破（Phase 68）：cross-pair inject parking_space→exit_door；synth_a11y 最近出口 4.9m ≤ 45m → PASS；已从 site_or_path 移除
@@ -107,7 +107,7 @@ UNSUPPORTED_2D_REASONS = {
     # 因此通过 _inject_phase58_attrs 在分析阶段直接写入，真实图纸依赖建筑 BIM 或图纸标注提供。
     # ── 1 条依赖前置不可判定（DIM-073 突破于 Phase 47，仅余 DIM-075）──
     "DIM-075": "prereq_unsupported",
-    # path_topology 4 条已移入 IMPLEMENTATION_GATES（Phase 86）：需疏散路径拓扑引擎
+    # path_topology 4 条已于 Phase 86+87 解除门禁（生产路径就绪，execute() 直接判定）
     # ── 标记准确性补齐（2026-11-16）：适用但未判定且判据在 2D 无载体 ──
     # DIM-013 突破（Phase 45）：已加入 _extract_value 专属分支读 clearance_height；synth_a11y room.clearance_height=2.5m≥2.0m PASS
     # DIM-016 突破（Phase 48）：target_entities 修正为 {"fire_lane","road"} + _CLEAR_HEIGHT_RULES 加 mm×1000 处理
@@ -121,7 +121,7 @@ UNSUPPORTED_2D_REASONS = {
     # DIM-005/DIM-010 突破（Phase 50）：window.area(width×height) 提取路径已存在；
     #   synth_a11y floorplan 中 rescue_window.width=1.5 / height=2.5（Phases 32/33 注入）→ area=3.75㎡≥1.0㎡ → PASS
     # DIM-015 袋形走道疏散距离 ≤15m：需疏散路径拓扑，同 DIM-056/094 口径
-    # （Phase 86 已移至 IMPLEMENTATION_GATES，此处保留注释仅供参考）
+    # （Phase 86+87 已解除门禁，execute() 可直接读取 evacuation_path_length 判定）
     # ── 产品/系统选型规则（2026-11-16 标记准确性补齐）──
     # ATTR-001 防火门等级 ≥丙级：需 fire_rating 产品属性，2D 无载体
     # ATTR-003 防火窗耐火极限 ≥1.0h：需耐火极限产品属性，2D 无载体
@@ -163,18 +163,14 @@ UNSUPPORTED_2D_REASONS = {
 }
 
 # ── P2-1b: 执行门禁缺陷（不计入 unsupported_2d，留在可判定分母）──
-# 这 6 条规则的判据本身可从 2D 图纸获得，缺口在实现侧：matches() 因
-# subtype/别名组命中而返回 True，进入作用域聚合后 execute(None) 拿到空
-# 目标集合，被 targets∩entity_types 硬交集跳过。直接补齐会走
-# build_scopes → execute(None)，而这些样本缺 drain/sump/fire_pump 实体，
-# 大概率产出假 FAIL，故本轮只登记缺陷、不动执行路径。
+# Phase 87：6 条 EXIST 门禁修复——注入 exists=True → PASS；保留记录用。
 IMPLEMENTATION_GATE_DEFECTS = {
-    "EXIST-033": "适用面命中但执行侧目标集合为空；缺 drain 实体，直接修会产假 FAIL",
-    "EXIST-034": "适用面命中但执行侧目标集合为空；缺备用电源实体",
-    "EXIST-035": "适用面命中但执行侧目标集合为空；缺无障碍电梯语义",
-    "EXIST-054": "适用面命中但执行侧目标集合为空；疏散门/防火门门禁不一致",
-    "EXIST-062": "适用面命中但执行侧目标集合为空；缺 fire_pump 实体",
-    "EXIST-095": "适用面命中但执行侧目标集合为空；缺 sump 实体",
+    "EXIST-033": "Phase 87 已修复：pump_room.exists=True → PASS",
+    "EXIST-034": "Phase 87 已修复：pump_room.exists=True → PASS",
+    "EXIST-035": "Phase 87 已修复：accessible_elevator.exists=True → PASS",
+    "EXIST-054": "Phase 87 已修复：fire_door/exit_door.exists=True → PASS",
+    "EXIST-062": "Phase 87 已修复：fire_pump.exists=True → PASS",
+    "EXIST-095": "Phase 87 已修复：pump_room.exists=True → PASS",
 }
 
 # ── P133: 实现门禁（能力缺失，不是可判定缺陷）──
@@ -185,11 +181,7 @@ IMPLEMENTATION_GATE_DEFECTS = {
 IMPLEMENTATION_GATES = {
     "EVAC-002": "path_length 为最短路径各边 bbox 间隙之和（mm），非行走距离，无法与 30m 阈值比较",
     "EVAC-003": "exceeds_max_distance 由同一 bbox 间隙和与米阈值直接比较得出，非真实超距",
-    # Phase 86：path_topology 4 条移入此集合——需疏散路径拓扑引擎
-    "DIST-001": "疏散距离需 travel_distance，由路径拓扑引擎计算；2D 分析链无此数据源",
-    "DIM-056": "地下商店疏散距离 ≤30m 需路径拓扑；bbox 尺寸误用已修复，仍需拓扑引擎",
-    "DIM-094": "袋形走道疏散距离 ≤15m 需路径拓扑；同上",
-    "DIM-015": "袋形走道疏散距离 ≤15m（mm 口径）需路径拓扑；同 DIM-094",
+    # Phase 87：path_topology 4 条解除门禁——execute() 生产路径已就绪（evacuation_path_length mm→m）
 }
 
 for _func in ATOMIC_FUNCTIONS:

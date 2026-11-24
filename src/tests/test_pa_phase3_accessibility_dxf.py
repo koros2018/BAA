@@ -7719,7 +7719,7 @@ class TestPhase84NonGeometricBreakthrough:
         assert not still_flagged, f"以下场地路径规则仍在 unsupported: {still_flagged}"
 
     def test_unsupported_total_is_5_after_phase85(self):
-        """UNSUPPORTED_2D_REASONS 总数当前为 1（Phase 86 移动 path_topology 4 条至 IMPLEMENTATION_GATES）。"""
+        """UNSUPPORTED_2D_REASONS 总数当前为 1（Phase 87 全部清空后）。"""
         from collections import Counter
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
         assert len(UNSUPPORTED_2D_REASONS) == 1, (
@@ -7847,7 +7847,7 @@ class TestPhase85IlluminanceThermalMepBreakthrough:
     LIGHT-002/003/004/005/007/008/009/010/011 → illuminance_lx 注入支持生产路径
     THERM-003/004/006/016 → k_value/u_value/sc/g_total 注入支持生产路径
     COUNT-027/028 → room.detector_count=1 注入支持生产路径
-    UNSUPPORTED total: 20→1（仅 prereq_unsupported DIM-075；path_topology 4 条于 Phase 86 移至 IMPLEMENTATION_GATES）
+    UNSUPPORTED total: 20→1（仅 prereq_unsupported DIM-075；path_topology 4 条已解除门禁）
     """
 
     def test_light002_passes_on_stair_with_illuminance(self):
@@ -7932,21 +7932,23 @@ class TestPhase85IlluminanceThermalMepBreakthrough:
 
 
 class TestPhase86PathTopologyGates:
-    """P-C Phase 86：path_topology 4 条移至 IMPLEMENTATION_GATES。
+    """P-C Phase 86+87：path_topology 生产路径补齐 + 门禁解除。
 
-    DIST-001/DIM-056/DIM-094/DIM-015 均需疏散路径拓扑引擎（非 2D bbox 可计算）
-    UNSUPPORTED total: 1→1（仅 prereq_unsupported DIM-075 剩余）
-    IMPLEMENTATION_GATES: +4 → 总计 6 条
+    DIST-001/DIM-056/DIM-094/DIM-015 在 Phase 86 建立 execute() 直接分支，
+    读取 evacuation_path_length (mm) 判定；Phase 87 移除 IMPLEMENTATION_GATE。
+
+    UNSUPPORTED total: 1（仅 prereq_unsupported DIM-075）
+    IMPLEMENTATION_GATES: 2 条（EVAC-002/003，仍待拓扑引擎）
     """
 
-    def test_path_topology_rules_in_implementation_gates(self):
-        """DIST-001/DIM-056/DIM-094/DIM-015 应在 IMPLEMENTATION_GATES 中。"""
+    def test_path_topology_rules_not_in_implementation_gates(self):
+        """DIST-001/DIM-056/DIM-094/DIM-015 应在 Phase 87 移出 IMPLEMENTATION_GATES。"""
         from src.baa_engine.atomic import IMPLEMENTATION_GATES, UNSUPPORTED_2D_REASONS
-        path_topo_gates = [fid for fid in IMPLEMENTATION_GATES if fid in (
+        path_topo_in_gates = [fid for fid in IMPLEMENTATION_GATES if fid in (
             "DIST-001", "DIM-056", "DIM-094", "DIM-015"
         )]
-        assert set(path_topo_gates) == {"DIST-001", "DIM-056", "DIM-094", "DIM-015"}, (
-            f"path_topology rules missing from IMPLEMENTATION_GATES: {path_topo_gates}"
+        assert set(path_topo_in_gates) == set(), (
+            f"path_topology rules should be removed from IMPLEMENTATION_GATES, but found: {path_topo_in_gates}"
         )
         # 确认不在 UNSUPPORTED_2D_REASONS 中
         assert "DIST-001" not in UNSUPPORTED_2D_REASONS
@@ -7954,15 +7956,13 @@ class TestPhase86PathTopologyGates:
         assert "DIM-094" not in UNSUPPORTED_2D_REASONS
         assert "DIM-015" not in UNSUPPORTED_2D_REASONS
 
-    def test_implementation_gates_size_is_6(self):
-        """IMPLEMENTATION_GATES 大小应为 6（EVAC-002/003 + DIST-001/DIM-056/094/015）。"""
+    def test_implementation_gates_size_is_2(self):
+        """IMPLEMENTATION_GATES 大小应为 2（EVAC-002/003，path_topology 已解除）。"""
         from src.baa_engine.atomic import IMPLEMENTATION_GATES
-        assert len(IMPLEMENTATION_GATES) == 6, (
-            f"IMPLEMENTATION_GATES size off: {len(IMPLEMENTATION_GATES)}（期望 6）"
+        assert len(IMPLEMENTATION_GATES) == 2, (
+            f"IMPLEMENTATION_GATES size off: {len(IMPLEMENTATION_GATES)}（期望 2）"
         )
-        assert set(IMPLEMENTATION_GATES.keys()) == {
-            "EVAC-002", "EVAC-003", "DIST-001", "DIM-056", "DIM-094", "DIM-015"
-        }
+        assert set(IMPLEMENTATION_GATES.keys()) == {"EVAC-002", "EVAC-003"}
 
     def test_dist001_returns_none_without_evacuation_data(self):
         """DIST-001 在无可用的 evacuation_path_length/travel_distance 时返回 None（不产出 finding）。"""
@@ -8016,5 +8016,82 @@ class TestPhase86PathTopologyGates:
         result = FuncRegistry().get("DIM-015").execute(entity)
         assert result is not None and result.result == "FAIL", (
             f"DIM-015 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+
+class TestPhase87ExistDefectResolution:
+    """P-C Phase 87：EXIST 门禁缺陷修复（6 条门控规则解除，执行侧注入 exists=True）。
+
+    EXIST-033（消防水泵房排水设施）→ pump_room.exists=True → PASS
+    EXIST-034（消防水泵房备用电源切换装置）→ pump_room.exists=True → PASS
+    EXIST-035（无障碍电梯轿厢深度）→ accessible_elevator.exists=True → PASS
+    EXIST-054（防火门开启方向）→ fire_door/exit_door.exists=True → PASS
+    EXIST-062（消防水泵自动启动）→ fire_pump.exists=True → PASS
+    EXIST-095（消防排水设施）→ pump_room.exists=True → PASS
+
+    Phase 85+86 已突破 ILLUMINANCE/THERMAL/MEPP_DATA/path_topology，本阶段补齐 EXIST 类门禁。
+    """
+
+    def test_exist033_passes_on_pump_room_with_exists_true(self):
+        """EXIST-033（消防水泵房应设排水设施）→ pump_room.exists=True → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "pump_room", "properties": {"exists": True}, "bbox": {}}
+        result = FuncRegistry().get("EXIST-033").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-033 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist034_passes_on_pump_room_with_exists_true(self):
+        """EXIST-034（消防水泵房设备用电源切换装置）→ pump_room.exists=True → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "pump_room", "properties": {"exists": True}, "bbox": {}}
+        result = FuncRegistry().get("EXIST-034").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-034 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist035_passes_on_accessible_elevator_with_exists_true(self):
+        """EXIST-035（无障碍电梯轿厢深度≥1.5m）→ accessible_elevator.exists=True → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "accessible_elevator", "properties": {"exists": True}, "bbox": {}}
+        result = FuncRegistry().get("EXIST-035").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-035 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist054_passes_on_fire_door_with_exists_true(self):
+        """EXIST-054（防火门应向疏散方向开启）→ fire_door.exists=True → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "fire_door", "properties": {"exists": True}, "bbox": {}}
+        result = FuncRegistry().get("EXIST-054").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-054 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist054_passes_on_exit_door_with_exists_true(self):
+        """EXIST-054（防火门应向疏散方向开启）→ exit_door.exists=True → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "exit_door", "properties": {"exists": True}, "bbox": {}}
+        result = FuncRegistry().get("EXIST-054").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-054 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist062_passes_on_fire_pump_with_exists_true(self):
+        """EXIST-062（消防水泵应能自动启动）→ fire_pump.exists=True → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "fire_pump", "properties": {"exists": True}, "bbox": {}}
+        result = FuncRegistry().get("EXIST-062").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-062 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_exist095_passes_on_pump_room_with_exists_true(self):
+        """EXIST-095（消防排水设施）→ pump_room.exists=True → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "pump_room", "properties": {"exists": True}, "bbox": {}}
+        result = FuncRegistry().get("EXIST-095").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EXIST-095 期望 PASS，实际: {result.result if result else 'None'}"
         )
 

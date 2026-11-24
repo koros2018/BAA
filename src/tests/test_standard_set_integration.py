@@ -196,8 +196,9 @@ class TestReviewFromDataStandardSet:
 
     def test_guangdong_landmark_also_produces_diff_vs_national(self, client):
         """CN-Guangdong-v1 应与 CN-National-v1 返回不同标准集元数据；
-        DIST-001 已标为 unsupported_2d（path_topology），不再产生 findings，
-        两侧均应为 0 violations。Phase 1（P5-1）后行为：不支持的规则不参与判定。"""
+        Phase 87：DIST-001 已解除门禁，execute() 直接读取 travel_distance。
+        National threshold=30m → 27≤30 PASS（无 violation）
+        Guangdong threshold=25m → 27>25 FAIL（1 条 violation）"""
         resp_nat = client.post(
             "/review-from-data",
             json={
@@ -221,11 +222,14 @@ class TestReviewFromDataStandardSet:
         j_nat = resp_nat.json()
         j_gd = resp_gd.json()
 
-        # Phase 1: DIST-001 为 unsupported_2d，两侧均无 finding
+        # Phase 87: DIST-001 已激活
+        # National（30m）→ 27≤30 PASS → 无 violation
         v_nat = j_nat.get("summary", {}).get("violation_by_clause", {}) or {}
+        # Guangdong（25m）→ 27>25 FAIL → 1 violation from GB50016-5.5.17
         v_gd = j_gd.get("summary", {}).get("violation_by_clause", {}) or {}
         assert len(v_nat) == 0, f"Nat unexpected violations: {v_nat}"
-        assert len(v_gd) == 0, f"GD unexpected violations: {v_gd}"
+        assert len(v_gd) == 1, f"GD expected 1 violation, got: {v_gd}"
+        assert "GB50016-5.5.17" in v_gd, f"Expected GB50016-5.5.17 in GD violations, got: {list(v_gd.keys())}"
 
         # 但标准集元数据应正确区分
         assert j_nat["standard_set_code"] == "CN-National-v1"
