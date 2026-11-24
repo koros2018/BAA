@@ -160,23 +160,10 @@ UNSUPPORTED_2D_REASONS = {
     # ATTR-012 突破（Phase 79）：fire_hydrant.outlet_pressure_mpa=0.35（Phase 79 注入）≤ 0.50MPa → PASS；已从 product_spec 移除
     # ── 结构参数规则（Phase 24：STR-001~016 全标记为 structural）──
     # STR-001~016 见上文 L109~L124
-    # ── 电气系统规则（Phase 25：16 条全部标记为 electrical）──
-    "EXIST-024": "electrical",  # 消防配电线路阻燃防火保护（GB50016-10.2.1）
-    "EXIST-026": "electrical",  # 消防水泵双电源（GB50974-11.0.4）
-    "EXIST-042": "electrical",  # 应急电源设置（GB50016-10.1.6）
-    "EXIST-045": "electrical",  # 配电箱防火判定（GB50016-10.2.3）
-    "EXIST-077": "electrical",  # 一类高层消防电源负荷等级（GB50016-10.1.6）
-    "EXIST-078": "electrical",  # 消防配电线路穿管保护（GB50016-10.2.1）
-    "EXIST-079": "electrical",  # 配电箱安装基材防火（GB50016-10.2.3）
-    "DIM-112": "electrical",    # 消防电源切换时间≤30s（GB50016-10.1.6）
-    "EXIST-108": "electrical",  # 消防控制室备用电源（GB50116-3.8.1）
-    "EXIST-109": "electrical",  # 消防控制室接地干线（GB50116-3.8.2）
-    "EXIST-117": "electrical",  # 非消防电源联动切断（GB50116-4.9.1）
-    "EXIST-120": "electrical",  # 消防控制室电缆保护（GB50116-6.6.1）
-    "DIM-124": "electrical",    # 消防系统接地电阻≤4Ω（GB50116-6.7.1）
-    "EXIST-121": "electrical",  # 消防报警系统双电源（GB50116-7.1.1）
-    "EXIST-122": "electrical",  # 消防报警系统布线保护（GB50116-7.2.1）
-    "EXIST-123": "electrical",  # 消防报警系统防雷接地（GB50116-7.3.1）
+    # Phase 83 突破：电气 bucket 全部 16 条清除（power_supply/cable/conduit/grounding
+    # 等合成实体通过 META 层 + _inject_phase83_attrs exists=True / switch_time_s /
+    # grounding_resistance_ohm 注入支持）。
+    # UNSUPPORTED total: 46→30；electrical: 16→0。
     # ── HVAC EXIST 规则（Phase 27：需 MEP 设计数据，2D 无载体）──
     # EXIST-015 突破（Phase 64）：smoke_exhaust/fan 实体自带属性 → PASS；已从 mep_data 移除
     # EXIST-016 突破（Phase 64）：synth_refuge_floor refuge_floor 实体支持判定；已从 mep_data 移除

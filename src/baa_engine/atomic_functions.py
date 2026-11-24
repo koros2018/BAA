@@ -1817,8 +1817,25 @@ class AtomicFunction:  # class definition
             "STR-013": ("has_seismic_grade",),
             "STR-014": ("concrete_grade_mp",),
             "STR-016": ("depth_to_span_ratio",),
+            # ── P-C Phase 83: ELECTRICAL 规则生产路径处理器 ──
+            "EXIST-024": ("exists",),   # cable/conduit 存在性
+            "EXIST-026": ("exists",),   # fire_pump/power_supply 存在性
+            "EXIST-042": ("exists",),   # emergency_power/power_supply 存在性
+            "EXIST-045": ("exists",),   # distribution_box/electrical 存在性
+            "EXIST-077": ("exists",),   # power_supply/emergency_power 等存在性
+            "EXIST-078": ("exists",),   # cable/conduit/electrical 等存在性
+            "EXIST-079": ("exists",),   # distribution_box/electrical/panel 等存在性
+            "DIM-112": ("switch_time_s",),  # 消防电源切换时间 ≤30s
+            "EXIST-108": ("exists",),     # power_supply/emergency_power/battery/ups 存在性
+            "EXIST-109": ("exists",),     # grounding/earth/ground_bus 存在性
+            "EXIST-117": ("exists",),     # power_supply/electrical/distribution_panel/breaker 存在性
+            "EXIST-120": ("exists",),     # cable/conduit/electrical/wiring/trunking 存在性
+            "DIM-124": ("grounding_resistance_ohm",),  # 接地电阻 ≤4Ω
+            "EXIST-121": ("exists",),     # power_supply/emergency_power/battery/ups 存在性
+            "EXIST-122": ("exists",),     # cable/conduit/wiring/trunking/electrical 存在性
+            "EXIST-123": ("exists",),     # grounding/earth/lightning_protection/ground_bus 存在性
         }
-        if (self.category == FuncCategory.ATTR or self.category == FuncCategory.STRUCTURAL) and func_id in _ATTR_KEY_MAP:
+        if (self.category in (FuncCategory.ATTR, FuncCategory.STRUCTURAL, FuncCategory.ELECTRICAL)) and func_id in _ATTR_KEY_MAP:
             keys = _ATTR_KEY_MAP[func_id]
             for key in keys:
                 val = props.get(key)
