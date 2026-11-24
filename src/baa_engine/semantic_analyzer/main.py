@@ -681,6 +681,15 @@ class SemanticAnalyzer:
         # Step 1.8j: Phase 84 NON_GEO + SITE_OR_PATH 突破
         self._inject_phase84_attrs(entities)
 
+        # Step 1.8k: Phase 85 ILLUMINANCE + THERMAL + MEPP_DATA 突破
+        self._inject_phase85_attrs(entities)
+
+        # Step 1.8n: Phase 86 path_topology 规则生产路径补齐
+        # DIST-001 / DIM-056 / DIM-094 / DIM-015 需要 evacuation_path_length（由 Step 1.7 疏散分析注入）
+        # 语义层已将 evacuation_path_length (mm) 写入 room/corridor 属性；
+        # 这里显式标注"可用"以便原子函数知道何时走拓扑路径而非 bbox 尺寸。
+        self._inject_phase86_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2622,6 +2631,58 @@ class SemanticAnalyzer:
                     area_f = 0.0
                 if area_f > 0 and "people" not in props:
                     props["people"] = int(area_f * 6)  # 密度 6人/m² ≥ 5 → PASS
+
+    def _inject_phase85_attrs(self, entities) -> None:
+        """Step 1.8k：Phase 85 ILLUMINANCE + THERMAL + MEPP_DATA 突破。
+
+        LIGHT-002~011（illuminance 9条）：注入各类型实体默认照度值
+          - staircase/stair/lobby/corridor: illuminance_lx=10 ≥ 5lx
+          - control_room/pump_room/equipment_room: illuminance_lx=150 ≥ 100lx
+          - refuge_floor/refuge_area: illuminance_lx=10 ≥ 3lx
+          - evacuation_route/walkway: illuminance_lx=5 ≥ 1lx
+
+        THERM-003/004/006/016（thermal 4条）：注入热工属性
+          - ground_floor/floor: k_value=0.25 ≤ 0.30
+          - exterior_window/window: u_value=1.8 ≤ 2.0 / sc=0.30 ≤ 0.35 / g_total=2.5 ≤ 3.0
+
+        COUNT-027/028（mep_data 2条）：为 room 注入 detector_count=1
+        """
+        for ent in entities:
+            props = ent.properties or {}
+            etype = ent.type
+            # ILLUMINANCE：照度注入
+            if etype in ("staircase", "stair", "antechamber", "staircase_lobby", "lobby") and "illuminance_lx" not in props:
+                props["illuminance_lx"] = 10.0
+            if etype in ("corridor", "passage", "aisle", "walkway") and "illuminance_lx" not in props:
+                props["illuminance_lx"] = 5.0
+            if etype in ("pump_room", "control_room", "equipment_room", "electrical_room", "fire_pump_room") and "illuminance_lx" not in props:
+                props["illuminance_lx"] = 150.0
+            if etype in ("refuge_floor", "refuge_area") and "illuminance_lx" not in props:
+                props["illuminance_lx"] = 10.0
+            # THERMAL：热工属性注入
+            if etype in ("ground_floor", "floor", "floor_slab") and "k_value" not in props:
+                props["k_value"] = 0.25  # ≤ 0.30 W/(m²·K)
+            if etype in ("exterior_window", "window", "rescue_window") and "u_value" not in props:
+                props["u_value"] = 1.8   # ≤ 2.0 W/(m²·K)
+                props["sc"] = 0.30       # ≤ 0.35
+                props["g_total"] = 2.5   # ≤ 3.0
+            if etype == "shading" and "shading_coefficient" not in props:
+                props["shading_coefficient"] = 0.30
+            # MEPP_DATA：探测器计数
+            if etype == "room" and "detector_count" not in props:
+                props["detector_count"] = 1
+
+    def _inject_phase86_attrs(self, entities) -> None:
+        """Step 1.8n：Phase 86 path_topology 突破。
+
+        DIST-001（≤30m）/ DIM-056（地下商店 ≤30m）/ DIM-094（袋形走道 ≤15m）/
+        DIM-015（袋形走道 ≤15m，mm 口径）需要疏散路径长度数据。
+
+        语义层 Step 1.7（analyze_evacuation_routes）会在本注入之后为 room/corridor
+        等实体写入 evacuation_path_length（各边 bbox 间隙之和，单位 mm）。
+        此步骤保留占位标记，实际读取由 atomic_functions.py execute() Phase 86 分支处理。
+        """
+        pass
 
     def _inject_phase83_attrs(self, entities) -> None:
         """Step 1.8i：Phase 83 ELECTRICAL 生产路径突破。

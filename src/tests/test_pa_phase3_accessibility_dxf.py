@@ -7964,12 +7964,57 @@ class TestPhase86PathTopologyGates:
             "EVAC-002", "EVAC-003", "DIST-001", "DIM-056", "DIM-094", "DIM-015"
         }
 
-    def test_dist001_returns_none_without_travel_distance(self):
-        """DIST-001 在没有 travel_distance 时不应产出 finding（IMPLEMENTATION_GATE 行为）。"""
+    def test_dist001_returns_none_without_evacuation_data(self):
+        """DIST-001 在无可用的 evacuation_path_length/travel_distance 时返回 None（不产出 finding）。"""
         from src.baa_engine.atomic_functions import FuncRegistry
         entity = {"id": "E1", "type": "room", "properties": {}, "bbox": {}}
         result = FuncRegistry().get("DIST-001").execute(entity)
         assert result is None, (
-            f"DIST-001 无 travel_distance 应返回 None，实际: {result}"
+            f"DIST-001 无疏散路径数据应返回 None，实际: {result}"
+        )
+
+    def test_dist001_passes_with_short_evacuation_path(self):
+        """DIST-001：evacuation_path_length=8000mm → actual=8.0m ≤ 30m → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_path_length": 8000.0}, "bbox": {}}
+        result = FuncRegistry().get("DIST-001").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"DIST-001 期望 PASS（actual={result.actual if result else None}m），实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim056_passes_with_basement_shop_short_path(self):
+        """DIM-056：basement_shop evacuation_path_length=12000mm → 12.0m ≤ 30m → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "basement_shop", "properties": {"evacuation_path_length": 12000.0}, "bbox": {}}
+        result = FuncRegistry().get("DIM-056").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"DIM-056 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim094_fails_with_long_dead_end_corridor_path(self):
+        """DIM-094：dead_end_corridor evacuation_path_length=20000mm → 20.0m > 15m → FAIL。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "dead_end_corridor", "properties": {"evacuation_path_length": 20000.0}, "bbox": {}}
+        result = FuncRegistry().get("DIM-094").execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"DIM-094 期望 FAIL（20m > 15m），实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim015_passes_with_corridor_within_mm_threshold(self):
+        """DIM-015：corridor evacuation_path_length=10000mm → 10000mm ≤ 15000mm → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "corridor", "properties": {"evacuation_path_length": 10000.0}, "bbox": {}}
+        result = FuncRegistry().get("DIM-015").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"DIM-015 期望 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim015_fails_with_corridor_exceeding_mm_threshold(self):
+        """DIM-015：corridor evacuation_path_length=18000mm → 18000mm > 15000mm → FAIL。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "corridor", "properties": {"evacuation_path_length": 18000.0}, "bbox": {}}
+        result = FuncRegistry().get("DIM-015").execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"DIM-015 期望 FAIL，实际: {result.result if result else 'None'}"
         )
 

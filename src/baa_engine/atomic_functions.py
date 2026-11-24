@@ -604,6 +604,31 @@ class AtomicFunction:  # class definition
             except (TypeError, ValueError):
                 pass
 
+        # Phase 86：path_topology（DIST-001/DIM-056/DIM-094/DIM-015）
+        # 读取语义层 Step 1.7 注入的 evacuation_path_length（单位 mm）直接判定，
+        # 绕过 _extract_value 通用 bbox 尺寸路径（后者对距离规则语义错配）。
+        if self.func_id in ("DIST-001", "DIM-056", "DIM-094", "DIM-015"):
+            el_val = ent_props.get("evacuation_path_length")
+            if el_val is not None:
+                try:
+                    mm_val = float(el_val)
+                    # unit=m 时把 mm→m；unit=mm 时直接用 mm
+                    actual_m = mm_val / 1000.0 if self.unit == "m" else mm_val
+                    pf = _compare(actual_m, "<=", self.threshold)
+                    return FuncResult(
+                        func_id=self.func_id, func_name=self.name,
+                        clause_id=self.clause_id, operator=self.operator,
+                        threshold=self.threshold, actual=actual_m,
+                        result="PASS" if pf else "FAIL",
+                        delta=actual_m - self.threshold,
+                        severity=Severity.PASS if pf else Severity.CRITICAL,
+                        entity_id=entity.get("id", ""),
+                        entity_type=entity.get("type", ""),
+                        confidence=0.6,
+                    )
+                except (TypeError, ValueError):
+                    pass
+
         actual = self._extract_value(entity)  # function call
         if actual is None:  # check: value is None
             return None  # 属性缺失，无法判定
@@ -965,7 +990,8 @@ class AtomicFunction:  # class definition
 
         if func_id == "DIST-001":  # 距离判定
             # P71 修复: 只认 travel_distance（真实疏散距离），不再 fallback 到 length（楼板尺寸）
-            val = props.get("travel_distance")
+            # Phase 86：兼容 evacuation_path_length（语义层 Step 1.8n 注入）
+            val = props.get("travel_distance") or props.get("evacuation_path_length")
             if val is None:
                 return None  # 无疏散距离数据，跳过判定
             if unit == "mm":  # 单位转换
