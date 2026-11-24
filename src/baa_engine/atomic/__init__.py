@@ -80,7 +80,7 @@ UNSUPPORTED_2D_REASONS = {
     # Phase 85 突破：THERMAL 全部清除（THERM-003/004/006/016 → k_value/u_value/sc/g_total 注入）
     # Phase 85 突破：COUNT-027/028 mep_data 清除（room.detector_count=1 注入）
     # thermal bucket 清零；illuminance bucket 清零；mep_data bucket 清零
-    # phase_topology(4) + path topology(4) 仍待处理
+    # Phase 86+87 已全部解决，无残留
     # 当前 UNSUPPORTED total: 20→1（仅 prereq_unsupported 1条 DIM-075）
     # path_topology 4 条已于 Phase 86+87 解除门禁（生产路径就绪，execute() 直接判定）
     # DIST-014 突破（Phase 67）：cross-pair inject accessible_toilet→exit_door；synth_a11y 最近出口 2.78m ≤ 30m → PASS；已从 site_or_path 移除
