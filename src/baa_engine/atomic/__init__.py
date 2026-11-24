@@ -81,7 +81,9 @@ UNSUPPORTED_2D_REASONS = {
     # Phase 85 突破：COUNT-027/028 mep_data 清除（room.detector_count=1 注入）
     # thermal bucket 清零；illuminance bucket 清零；mep_data bucket 清零
     # Phase 86+87 已全部解决，无残留
-    # 当前 UNSUPPORTED total: 20→1（仅 prereq_unsupported 1条 DIM-075）
+    # Phase 88 突破：DIM-075 depends_on 切至 []（原依赖 AREA-001 无人口数据）；
+    # area_m2 语义层已传播给 smoke_proof_lobby/staircase_lobby → PASS/FAIL。
+    # UNSUPPORTED_2D_REASONS 现清零（0条）。
     # path_topology 4 条已于 Phase 86+87 解除门禁（生产路径就绪，execute() 直接判定）
     # DIST-014 突破（Phase 67）：cross-pair inject accessible_toilet→exit_door；synth_a11y 最近出口 2.78m ≤ 30m → PASS；已从 site_or_path 移除
     # Phase 84 突破：DIST-015/017/018/019 全部清除（site_or_path → 0）via synth_site.dxf META 实体布局 + cross-pair
@@ -105,8 +107,7 @@ UNSUPPORTED_2D_REASONS = {
     # 注：DIM-021（首层外门≥1.1m）需在 entity 上有 floor="F1" 证据；DIM-022
     # （人员密集场所疏散门≥1.4m）需在 entity 上有 occupancy 证据。合成图无楼层元数据，
     # 因此通过 _inject_phase58_attrs 在分析阶段直接写入，真实图纸依赖建筑 BIM 或图纸标注提供。
-    # ── 1 条依赖前置不可判定（DIM-073 突破于 Phase 47，仅余 DIM-075）──
-    "DIM-075": "prereq_unsupported",
+    # ── 依赖前置不可判定（DIM-073/074 已突破，本 bucket 清零）──
     # path_topology 4 条已于 Phase 86+87 解除门禁（生产路径就绪，execute() 直接判定）
     # ── 标记准确性补齐（2026-11-16）：适用但未判定且判据在 2D 无载体 ──
     # DIM-013 突破（Phase 45）：已加入 _extract_value 专属分支读 clearance_height；synth_a11y room.clearance_height=2.5m≥2.0m PASS

@@ -163,8 +163,8 @@ class TestPCPhase1UnsupportedMetadata:
 
     def test_unsupported_size_is_71_after_phase1(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        # Phase 86：path_topology 4 条移至 IMPLEMENTATION_GATES，当前仅余 DIM-075 prereq_unsupported
-        assert len(UNSUPPORTED_2D_REASONS) == 1
+        # Phase 88: DIM-075 depends_on 切至 []，已突破；UNSUPPORTED_2D_REASONS 清零
+        assert len(UNSUPPORTED_2D_REASONS) == 0
 
     def test_every_unsupported_id_has_flag(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS, ATOMIC_FUNCTIONS

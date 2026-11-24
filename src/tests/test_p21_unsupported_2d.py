@@ -29,8 +29,8 @@ class TestUnsupported2dFlag:
         # Phase 80 移除 STR-001/002/003/004 (4 条 structural)
         # Phase 81 移除 STR-011/015 (2 条 structural)
         # Phase 79 移除 ATTR-012 (1 条 product_spec)
-        assert len(UNSUPPORTED_2D_REASONS) == 1
-        assert len(set(UNSUPPORTED_2D_REASONS)) == 1
+        assert len(UNSUPPORTED_2D_REASONS) == 0
+        assert len(set(UNSUPPORTED_2D_REASONS)) == 0
 
     def test_every_id_exists_in_registry(self):
         known = {f.func_id for f in ATOMIC_FUNCTIONS}
@@ -64,7 +64,7 @@ class TestUnsupported2dFlag:
     def test_reason_bucket_totals(self):
         counts = Counter(UNSUPPORTED_2D_REASONS.values())
         assert counts["semantic_gap"] == 0, f"semantic_gap: {counts['semantic_gap']}（Phase 51-58 累计移除：AREA-006/013/004/016/022/005/011/017/DIM-021/DIM-022）"
-        assert counts["prereq_unsupported"] == 1  # Phase 47 移除 DIM-073，仅余 DIM-075
+        assert counts["prereq_unsupported"] == 0  # Phase 88: DIM-075 depends_on 切至 []，已突破
         assert counts["path_topology"] == 0  # Phase 86 移至 IMPLEMENTATION_GATES（DIST-001/DIM-056/094/015）
         assert "implementation_gate" not in counts
         assert counts["illuminance"] == 0
@@ -128,7 +128,7 @@ class TestImplementationGate:
     """P133: 能力缺失门禁——剔除可判定分母、执行链不产出 PASS/FAIL。"""
 
     def test_gate_list(self):
-        assert set(IMPLEMENTATION_GATES) == {"EVAC-002", "EVAC-003", "DIST-001", "DIM-056", "DIM-094", "DIM-015"}
+        assert set(IMPLEMENTATION_GATES) == {"EVAC-002", "EVAC-003"}
 
     def test_gate_flags_applied(self):
         registry = FuncRegistry()

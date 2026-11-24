@@ -23,6 +23,7 @@ import hmac  # HMAC 签名
 import hashlib  # 哈希函数
 import base64  # Base64 编码
 import logging  # 日志
+import os  # 环境变量/文件系统操作（云端部署注入前端 API 地址）
 from datetime import datetime  # 日期时间处理
 
 # ── P120 异常处理全量修复 ──────────────────────────────────
@@ -339,8 +340,18 @@ async def lifespan(app: FastAPI):  # function call
     else:
         logger.info("[E4-T4] 生产配置校验通过")
 
+    # cpolar 隧道域名探针：检测公网域名变化，自动更新 BAA_FRONTEND_API_BASE
+    # （融入 BAA 服务，无需单独运行探针进程）
+    from src.api.cpolar_probe import probe_loop
+
+    _cpolar_stop = asyncio.Event()
+    _cpolar_task = asyncio.create_task(probe_loop(_cpolar_stop))
+    logger.info("[cpolar-probe] 探针后台任务已启动")
+
     yield  # 生成
-    # 关闭时：清理线程池
+    # 关闭时：停止探针并清理线程池
+    _cpolar_stop.set()
+    _cpolar_task.cancel()
     ENGINE_THREAD_POOL.shutdown(wait=False)  # function call
 
 
@@ -461,6 +472,14 @@ async def root():  # function call
     index_path = FRONTEND_DIR / "index.html"  # assignment
     if index_path.exists():  # condition: index_path.exists():
         content = index_path.read_text(encoding="utf-8")  # function call
+        # 云端部署：用 BAA_FRONTEND_API_BASE 注入前端默认 API 地址（公网后端地址），
+        # 使浏览器加载的 index.html 默认指向正确后端，而非 localhost。
+        frontend_api_base = os.environ.get("BAA_FRONTEND_API_BASE", "").strip()
+        if frontend_api_base:
+            content = content.replace(
+                'id="api-base" value=""',
+                f'id="api-base" value="{frontend_api_base}"',
+            )
         return HTMLResponse(content=content, status_code=200)  # return
     # 降级：返回 JSON 信息（前端文件未部署时使用）
     return {  # return: dict

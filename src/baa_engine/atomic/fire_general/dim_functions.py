@@ -581,7 +581,7 @@ MODULE_FUNCS = [
         operator="ge",
         threshold=4.5,
         unit="m²",
-        depends_on=["AREA-001"],
+        depends_on=[],
     ),
     AtomicFunction(
         func_id="DIM-078",

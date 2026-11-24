@@ -2722,11 +2722,11 @@ class TestPhase24StructuralCoverage:
                 f"{fid} 应在 Phase 80/81/82 突破后移除，实际仍在 UNSUPPORTED"
             )
 
-    def test_unsupported_total_is_1_after_phase86(self):
-        """UNSUPPORTED_2D_REASONS 总数当前为 1（Phase 85+86 突破后，仅余 DIM-075）。"""
+    def test_unsupported_total_is_0_after_phase86(self):
+        """UNSUPPORTED_2D_REASONS 总数当前为 0（Phase 85+86/88 全部清空）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 1, (
-            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（当前为 1）"
+        assert len(UNSUPPORTED_2D_REASONS) == 0, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（当前为 0）"
         )
 
     # ── execute 行为验证：注入属性后 PASS ─────────────────────────────
@@ -2830,11 +2830,11 @@ class TestPhase25ElectricalCoverage:
             f"以下 ELECTRICAL 规则仍标记为 unsupported: {still_unsupported}"
         )
 
-    def test_unsupported_total_is_1_after_phase86(self):
-        """UNSUPPORTED_2D_REASONS 总数当前为 1（Phase 85+86 突破后，仅余 DIM-075）。"""
+    def test_unsupported_total_is_0_after_phase86(self):
+        """UNSUPPORTED_2D_REASONS 总数当前为 0（Phase 85+86/88 全部清空）。"""
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
-        assert len(UNSUPPORTED_2D_REASONS) == 1, (
-            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（当前为 1）"
+        assert len(UNSUPPORTED_2D_REASONS) == 0, (
+            f"UNSUPPORTED_2D_REASONS 总数偏离：{len(UNSUPPORTED_2D_REASONS)}（当前为 0）"
         )
 
     # ── execute 行为验证：注入属性后全部 PASS ─────────────────────────
@@ -4548,7 +4548,7 @@ def test_unsupported_total_is_113_after_phase54():
     assert "DIM-115" not in UNSUPPORTED_2D_REASONS
     assert "DIM-073" not in UNSUPPORTED_2D_REASONS
     assert "DIM-016" not in UNSUPPORTED_2D_REASONS  # Phase 48 target_entities 修正+mm handler
-    assert "DIM-075" in UNSUPPORTED_2D_REASONS  # 仍 prereq_unsupported（AREA-001 无人口数据）
+    assert "DIM-075" not in UNSUPPORTED_2D_REASONS  # Phase 88: depends_on 切至 []，生产路径就绪
 
 
 # ════════════════════════════════════════════════════════════════════════════
@@ -7847,7 +7847,7 @@ class TestPhase85IlluminanceThermalMepBreakthrough:
     LIGHT-002/003/004/005/007/008/009/010/011 → illuminance_lx 注入支持生产路径
     THERM-003/004/006/016 → k_value/u_value/sc/g_total 注入支持生产路径
     COUNT-027/028 → room.detector_count=1 注入支持生产路径
-    UNSUPPORTED total: 20→1（仅 prereq_unsupported DIM-075；path_topology 4 条已解除门禁）
+    UNSUPPORTED total: 0（Phase 88 DIM-075 突破；path_topology 4 条已解除门禁）
     """
 
     def test_light002_passes_on_stair_with_illuminance(self):
@@ -7937,7 +7937,7 @@ class TestPhase86PathTopologyGates:
     DIST-001/DIM-056/DIM-094/DIM-015 在 Phase 86 建立 execute() 直接分支，
     读取 evacuation_path_length (mm) 判定；Phase 87 移除 IMPLEMENTATION_GATE。
 
-    UNSUPPORTED total: 1（仅 prereq_unsupported DIM-075）
+    UNSUPPORTED total: 0（Phase 87 EXIST 已修复；path_topology 4 条已解除门禁）
     IMPLEMENTATION_GATES: 2 条（EVAC-002/003，仍待拓扑引擎）
     """
 
@@ -8094,4 +8094,55 @@ class TestPhase87ExistDefectResolution:
         assert result is not None and result.result == "PASS", (
             f"EXIST-095 期望 PASS，实际: {result.result if result else 'None'}"
         )
+
+
+class TestPhase88Dim075AreaBreakthrough:
+    """P-C Phase 88：DIM-075（防烟楼梯间前室面积判定）突破。
+
+    DIM-075 原 depends_on=['AREA-001']（避难层每平米≥5人，需 people_count），
+    AREA-001 UNSUPPORTED → DIM-075 prereq_unsupported 被阻断。
+    本阶段将 DIM-075 depends_on 切至 []（与 DIM-073 同样策略），
+    area_m2 由语义层 propagate_areas() 自动传播到 smoke_proof_lobby/staircase_lobby。
+    UNSUPPORTED total: 1→0（全清零）。
+    """
+
+    def test_dim075_not_in_unsupported_after_phase88(self):
+        """DIM-075 应在 Phase 88 后从 UNSUPPORTED_2D_REASONS 移除。"""
+        from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
+        assert "DIM-075" not in UNSUPPORTED_2D_REASONS, (
+            f"DIM-075 应已突破，仍留在 UNSUPPORTED: {UNSUPPORTED_2D_REASONS}"
+        )
+
+    def test_dim075_no_prereq_dependency(self):
+        """DIM-075 depends_on=[]（不再依赖 AREA-001）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        dim075 = FuncRegistry().get("DIM-075")
+        assert dim075.depends_on == [], (
+            f"DIM-075 depends_on 期望 []，实际: {dim075.depends_on}"
+        )
+
+    def test_dim075_passes_on_smoke_proof_lobby_with_area(self):
+        """DIM-075：smoke_proof_lobby.area_m2=6.0㎡ ≥ 4.5m² → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "smoke_proof_lobby", "properties": {"area_m2": 6.0}, "bbox": {}}
+        result = FuncRegistry().get("DIM-075").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"DIM-075 期望 PASS（area={result.actual}㎡≥4.5㎡），实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim075_fails_on_small_staircase_lobby(self):
+        """DIM-075：staircase_lobby.area_m2=3.0㎡ < 4.5m² → FAIL。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "staircase_lobby", "properties": {"area_m2": 3.0}, "bbox": {}}
+        result = FuncRegistry().get("DIM-075").execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"DIM-075 期望 FAIL（area={result.actual}㎡<4.5㎡），实际: {result.result if result else 'None'}"
+        )
+
+    def test_dim075_returns_none_without_area_data(self):
+        """DIM-075：无 area_m2 时返回 None（不产出 finding）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "smoke_proof_lobby", "properties": {}, "bbox": {}}
+        result = FuncRegistry().get("DIM-075").execute(entity)
+        assert result is None, f"DIM-075 无 area_m2 应返回 None，实际: {result}"
 
