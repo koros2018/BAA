@@ -467,6 +467,73 @@ class AtomicFunction:  # class definition
                 },  # code
             )  # code
 
+        # Phase 84：非几何规则直接在执行链注入属性值，避免 _extract_value 路径
+        # 被其他门禁提前 return None。这些规则的阈值单位不是长度（s/℃/m/百人/m/s），
+        # 不经过通用宽度提取逻辑。
+        ent_props = entity.get("properties") or {}
+        def _phase84_result(actual_val, pass_flag):
+            """辅助函数：构造 Phase 84 规则结果。"""
+            return FuncResult(
+                func_id=self.func_id, func_name=self.name,
+                clause_id=self.clause_id, operator=self.operator,
+                threshold=self.threshold, actual=actual_val,
+                result="PASS" if pass_flag else "FAIL",
+                delta=actual_val - self.threshold,
+                severity=Severity.PASS if pass_flag else Severity.CRITICAL,
+                entity_id=entity.get("id", ""),
+                entity_type=entity.get("type", ""),
+                confidence=1.0,
+            )
+        if self.func_id == "DIM-029":
+            val = ent_props.get("drop_time_s")
+            if val is not None:
+                try:
+                    actual = float(val)
+                    if actual >= 0:
+                        return _phase84_result(actual, _compare(actual, "<=", self.threshold))
+                except (TypeError, ValueError):
+                    pass
+        if self.func_id == "DIM-047":
+            val = ent_props.get("temperature_c")
+            if val is not None:
+                try:
+                    actual = float(val)
+                    if -40 <= actual <= 100:
+                        return _phase84_result(actual, _compare(actual, ">=", self.threshold))
+                except (TypeError, ValueError):
+                    pass
+        if self.func_id == "DIM-057":
+            wc = ent_props.get("width_m", ent_props.get("width"))
+            pc = ent_props.get("people_count", ent_props.get("people", 0))
+            try:
+                wc_f = float(wc) if wc else 0.0
+                pc_f = float(pc) if pc else 0
+                if wc_f >= 0.5 and pc_f > 0:
+                    actual = wc_f / (pc_f / 100.0)  # m/百人
+                    return _phase84_result(actual, _compare(actual, ">=", self.threshold))
+            except (TypeError, ValueError):
+                pass
+        if self.func_id == "DIM-079":
+            wc = ent_props.get("width_m", ent_props.get("width"))
+            pc = ent_props.get("people_count", ent_props.get("people", 0))
+            try:
+                wc_f = float(wc) if wc else 0.0
+                pc_f = float(pc) if pc else 0
+                if wc_f >= 0.5 and pc_f > 0:
+                    actual = wc_f / (pc_f / 100.0)
+                    return _phase84_result(actual, _compare(actual, ">=", self.threshold))
+            except (TypeError, ValueError):
+                pass
+        if self.func_id == "DIM-111":
+            val = ent_props.get("wind_speed_mps")
+            if val is not None:
+                try:
+                    actual = float(val)
+                    if 0 <= actual <= 50:
+                        return _phase84_result(actual, _compare(actual, "<=", self.threshold))
+                except (TypeError, ValueError):
+                    pass
+
         actual = self._extract_value(entity)  # function call
         if actual is None:  # check: value is None
             return None  # 属性缺失，无法判定
@@ -1494,6 +1561,11 @@ class AtomicFunction:  # class definition
             "DIST-008": "nearest_exit_mm",
             "DIST-009": "nearest_rescue_area_mm",
             "DIST-010": "nearest_hydrant_mm",
+            # Phase 84: 室外场地设施距离规则
+            "DIST-015": "nearest_siamese_door_mm",    # 水泵接合器距门窗 ≥2m
+            "DIST-017": "nearest_bedroom_water_mm",   # 水箱与卧室不相邻（≥0m）
+            "DIST-018": "nearest_pump_assembly_mm",   # 泵房与人员密集场所防火分隔 ≥6m
+            "DIST-019": "nearest_building_reservoir_mm",  # 消防水池距建筑 ≥25m
         }
         if func_id in _DIST_PAIR_ATTR:
             val = props.get(_DIST_PAIR_ATTR[func_id])
@@ -1502,7 +1574,9 @@ class AtomicFunction:  # class definition
             # 单位：注入值为 mm。DIST-004 阈值单位 m（20m），需转 m；
             # DIST-005~010 阈值单位 mm（5000/1500/120000/30000/150000），
             # 保持 mm 原值比较。
-            if func_id == "DIST-004":
+            # Phase 84: DIST-015/017/018/019 阈值单位均为 m，需 mm→m 转换
+            _MM_TO_M_RULES = {"DIST-004", "DIST-015", "DIST-017", "DIST-018", "DIST-019"}
+            if func_id in _MM_TO_M_RULES:
                 return float(val) / 1000.0  # mm→m
             return float(val)  # mm 原值
 
@@ -2002,6 +2076,57 @@ class AtomicFunction:  # class definition
                 ent_type = entity.get("type", "")
                 if ent_type in ("sink", "washbasin", "accessible_toilet"):
                     return 0.60
+            # ── P-C Phase 84: NON_GEO + SITE_OR_PATH 生产路径处理器 ────────────
+            # DIM-029: 消防电梯迫降时间 ≤ 60s（GB50016-7.3.8）
+            if func_id == "DIM-029":
+                import sys as _sys
+                print(f"[DEBUG] DIM-029: props={props}, entity_type={entity_type}", file=_sys.stderr)
+                val = props.get("drop_time_s")
+                if val is None:
+                    return None
+                try:
+                    val = float(val)
+                except (TypeError, ValueError):
+                    return None
+                if val < 0:
+                    return None
+                return val  # threshold 单位 s，直接比较
+            # DIM-047: 消防水箱间温度 ≥ 5℃（GB50974-5.2.4）
+            if func_id == "DIM-047":
+                val = props.get("temperature_c")
+                if val is None:
+                    return None
+                try:
+                    val = float(val)
+                except (TypeError, ValueError):
+                    return None
+                if val < -40 or val > 100:
+                    return None
+                return val  # threshold 单位 ℃，直接比较
+            # DIM-111: 排烟口风速 ≤ 10 m/s（GB50016-9.3.1）
+            if func_id == "DIM-111":
+                val = props.get("wind_speed_mps")
+                if val is None:
+                    return None
+                try:
+                    val = float(val)
+                except (TypeError, ValueError):
+                    return None
+                if val < 0 or val > 50:
+                    return None
+                return val  # threshold 单位 m/s，直接比较
+            # DIM-057/DIM-079: 宽度指标 m/百人 = width_m ÷ (people_count ÷ 100)
+            if func_id in ("DIM-057", "DIM-079"):
+                wc = props.get("width_m", props.get("width"))
+                pc = props.get("people_count", props.get("people", 0))
+                try:
+                    wc_f = float(wc) if wc is not None else 0.0
+                    pc_f = float(pc) if pc is not None else 0
+                except (TypeError, ValueError):
+                    return None
+                if wc_f < 0.5 or pc_f <= 0:
+                    return None
+                return wc_f / (pc_f / 100.0)  # 返回 m/百人
             return None
 
         # ── 通用 AREA 类别分支 ────────────────────────────────

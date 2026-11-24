@@ -1141,6 +1141,27 @@ _DIST_CROSS_PAIRS = {
         ("exit_door", "exit", "accessible_door", "door", "doorway"),
         "nearest_parking_exit_mm",
     ),
+    # Phase 84: DIST-015~019 室外场地设施定位突破
+    "DIST-015": (
+        ("siamese_connection", "fire_department_connection"),
+        ("window", "door"),
+        "nearest_siamese_door_mm",
+    ),
+    "DIST-017": (
+        ("water_tank",),
+        ("bedroom",),
+        "nearest_bedroom_water_mm",
+    ),
+    "DIST-018": (
+        ("pump_room",),
+        ("assembly_hall",),
+        "nearest_pump_assembly_mm",
+    ),
+    "DIST-019": (
+        ("water_reservoir",),
+        ("building",),
+        "nearest_building_reservoir_mm",
+    ),
 }
 
 # DIST-004 的 window 语义门禁：window 需显式救援窗语义才参与

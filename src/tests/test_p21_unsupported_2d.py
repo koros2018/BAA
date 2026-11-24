@@ -29,8 +29,8 @@ class TestUnsupported2dFlag:
         # Phase 80 移除 STR-001/002/003/004 (4 条 structural)
         # Phase 81 移除 STR-011/015 (2 条 structural)
         # Phase 79 移除 ATTR-012 (1 条 product_spec)
-        assert len(UNSUPPORTED_2D_REASONS) == 30
-        assert len(set(UNSUPPORTED_2D_REASONS)) == 30
+        assert len(UNSUPPORTED_2D_REASONS) == 20
+        assert len(set(UNSUPPORTED_2D_REASONS)) == 20
 
     def test_every_id_exists_in_registry(self):
         known = {f.func_id for f in ATOMIC_FUNCTIONS}
@@ -73,8 +73,8 @@ class TestUnsupported2dFlag:
         assert counts["electrical"] == 0  # Phase 83 全部清除 electrical bucket（EXIST-024/026/042/045/077/078/079/DIM-112/108/109/117/120/DIM-124/121/122/123）
         assert counts["product_spec"] == 0  # Phase 79 突破移除 ATTR-012，product_spec 桶清零
         assert counts["mep_data"] == 2  # COUNT-027/028（EXIST-015/016 Phase 64 突破移除）
-        assert counts["non_geometric"] == 6  # DIM-029/047/057/079/111 + AREA-020（DIM-028/061/062 Phase 66 已突破移除）
-        assert counts["site_or_path"] == 4  # DIST-015/017/018/019（DIST-014/020 Phase 67/68 已突破移除）
+        assert counts["non_geometric"] == 0  # DIM-029/047/057/079/111 + AREA-020（DIM-028/061/062 Phase 66 已突破移除）
+        assert counts["site_or_path"] == 0  # DIST-015/017/018/019（DIST-014/020 Phase 67/68 已突破移除）
 
     def test_flag_does_not_change_matching(self):
         """标记前后 matches() 结果一致：标记不是判据门禁。"""

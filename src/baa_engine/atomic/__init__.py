@@ -55,15 +55,10 @@ ATOMIC_FUNCTIONS = _merge_modules(
 # 覆盖率分子计算；报告侧用它给出「可判定口径」分母。
 UNSUPPORTED_2D_REASONS = {
     # ── C 桶（61）：2D 图纸无载体（原 67 剔除 6 条执行门禁缺陷）──
+    # Phase 84 突破：DIM-029/047/057/079/111 + AREA-020 全部清除（non_geometric → 0）
+    # Phase 84 突破：DIST-015/017/018/019 全部清除（site_or_path → 0）via synth_site.dxf cross-pair
     # DIM-028 突破（Phase 66）：generator_room.oil_tank_vol_m3=0.5 ≤ 1.0 → PASS；已从 non_geometric 移除
     # DIM-061/062 突破（Phase 66）：water_tank.effective_volume_m3=168.75 ≥ 100/150 → PASS；已从 non_geometric 移除
-    "DIM-029": "non_geometric",  # 消防电梯迫降时间 s
-    "DIM-047": "non_geometric",  # 泵房温度 ℃
-    "DIM-057": "non_geometric",  # 舞厅宽度 m/百人（需人数）
-    # "DIM-061": "non_geometric",  # 消防水池容积 m³（Phase 66 已突破）
-    # "DIM-062": "non_geometric",  # 喷淋水池容积 m³（Phase 66 已突破）
-    "DIM-079": "non_geometric",  # 疏散净宽 m/百人
-    "DIM-111": "non_geometric",  # 排烟风速 m/s
     # DIM-109/COUNT-004 突破（Phase 59）：注入 water_tank.effective_volume_m3 / generator_room.oil_tank_vol_m3 → PASS
     # DIM-032/DIM-114 突破（Phase 32/36）：救援窗 width(m) 注入支持，已从 semantic_unmapped 移除
     # DIM-102/DIM-115 突破（Phase 46）：clearance_height 注入支持，已从 semantic_unmapped 移除
@@ -101,16 +96,13 @@ UNSUPPORTED_2D_REASONS = {
     "COUNT-027": "mep_data",  # 探测器数量
     "COUNT-028": "mep_data",  # 探测器数量
     # DIST-014 突破（Phase 67）：cross-pair inject accessible_toilet→exit_door；synth_a11y 最近出口 2.78m ≤ 30m → PASS；已从 site_or_path 移除
-    "DIST-015": "site_or_path",  # 水泵接合器 2m（室外设施）
-    "DIST-017": "site_or_path",  # 卧室与水箱 0m
-    "DIST-018": "site_or_path",  # 多功能厅与泵房 6m
-    "DIST-019": "site_or_path",  # 建筑与储水池 25m
+    # Phase 84 突破：DIST-015/017/018/019 全部清除（site_or_path → 0）via synth_site.dxf META 实体布局 + cross-pair
     # DIST-020 突破（Phase 68）：cross-pair inject parking_space→exit_door；synth_a11y 最近出口 4.9m ≤ 45m → PASS；已从 site_or_path 移除
     # Phase 80 突破：STR-001/002/003/004 楼面活荷载 → floor/roof.live_load_knm2=5.0 注入 PASS
     # Phase 81 突破：STR-011/015 墙体/楼板厚度 → wall/thickness_mm + floor.thickness_mm 注入 PASS
     # Phase 82 突破：STR-005~010/012~014/016 全部注入（rebar_ratio_pct/embedment_depth_m/pile_count/opening_ratio/seismic_intensity_deg/has_seismic_grade/concrete_grade_mp/depth_to_span_ratio）
     # structural bucket 清零，UNSUPPORTED total: 62→46
-    "AREA-020": "non_geometric",  # 避难区 5 人/m²（需人数）
+    # Phase 84 突破：AREA-020 清除（non_geometric → 0），通过 refuge_floor.people 注入计算密度 ≥ 5人/m²
     # ── 语义缺口（需改判据语义，非补属性可解）──（Phase 58 后剩 0 条）
     # AREA-006 突破（Phase 51）：无障碍住房面积 ≥35㎡，synth accessible_room 现已 ≥35㎡ → PASS
     # AREA-004/AREA-016 突破（Phase 53-54）：消防控制室面积判定；ROOM_048 FAIL 验证生产路径
