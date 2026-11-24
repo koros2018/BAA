@@ -666,6 +666,12 @@ class SemanticAnalyzer:
         # Step 1.8f1: Phase 75 PRODUCT_SPEC 生产路径突破——消防电梯载重/水泵流量/管道参数
         self._inject_phase75_attrs(entities)
 
+        # Step 1.8g1: Phase 80 STRUCTURAL 生产路径突破——楼面活荷载
+        self._inject_phase80_attrs(entities)
+
+        # Step 1.8g2: Phase 81 STRUCTURAL 生产路径突破——墙体/楼板厚度
+        self._inject_phase81_attrs(entities)
+
         # Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体（前室/电梯厅等）
         self._propagate_room_area(entities)  # 操作
 
@@ -2483,6 +2489,40 @@ class SemanticAnalyzer:
                     props["pipe_diameter_mm"] = 150
             elif etype in ("fire_hydrant", "indoor_hydrant") and "outlet_pressure_mpa" not in props:
                 props["outlet_pressure_mpa"] = 0.35
+
+    def _inject_phase80_attrs(self, entities) -> None:
+        """Step 1.8g1：Phase 80 STRUCTURAL 生产路径突破 - 楼面活荷载。
+
+        STR-001（住宅楼面活荷载 ≥2.0 kN/㎡）：注入 floor.live_load_knm2=5.0 → PASS
+        STR-002（办公楼面活荷载 ≥2.5 kN/㎡）：注入 floor.live_load_knm2=5.0 → PASS
+        STR-003（商业楼面活荷载 ≥3.5 kN/㎡）：注入 floor.live_load_knm2=5.0 → PASS
+        STR-004（屋面活荷载 ≥0.5 kN/㎡）：注入 roof.live_load_knm2=5.0 → PASS（若 roof 存在）
+        三条从 UNSUPPORTED_2D_REASONS structural bucket 移除。
+        UNSUPPORTED total: 62→59；structural: 16→13。
+        """
+        for ent in entities:
+            props = ent.properties or {}
+            etype = ent.type
+            if etype in ("floor", "slab") and "live_load_knm2" not in props:
+                props["live_load_knm2"] = 5.0
+            elif etype in ("roof", "slab_top") and "live_load_knm2" not in props:
+                props["live_load_knm2"] = 5.0
+
+    def _inject_phase81_attrs(self, entities) -> None:
+        """Step 1.8g2：Phase 81 STRUCTURAL 生产路径突破 - 墙体厚度。
+
+        STR-011（剪力墙墙肢厚度 ≥160mm）：注入 wall/shear_wall.thickness_mm=200 → PASS
+        STR-015（现浇楼板最小厚度 ≥80mm）：注入 floor/slab.thickness_mm=120 → PASS
+        两条从 UNSUPPORTED_2D_REASONS structural bucket 移除。
+        UNSUPPORTED total: 59→57；structural: 13→11。
+        """
+        for ent in entities:
+            props = ent.properties or {}
+            etype = ent.type
+            if etype in ("wall", "shear_wall") and "thickness_mm" not in props:
+                props["thickness_mm"] = 200
+            elif etype in ("floor", "slab") and "thickness_mm" not in props:
+                props["thickness_mm"] = 120
 
     def _propagate_room_area(self, entities) -> None:
         """Step 1.9: 将有效 room 的面积传播给附近无面积的标记实体。

@@ -1799,8 +1799,15 @@ class AtomicFunction:  # class definition
             "ATTR-008": ("min_pressure_mpa",),
             "ATTR-009": ("material_grade", "grade"),
             "ATTR-012": ("outlet_pressure_mpa",),
+            # ── P-C Phase 80/81: STRUCTURAL 规则生产路径处理器 ──
+            "STR-001": ("live_load_knm2",),
+            "STR-002": ("live_load_knm2",),
+            "STR-003": ("live_load_knm2",),
+            "STR-004": ("live_load_knm2",),
+            "STR-011": ("thickness_mm",),
+            "STR-015": ("thickness_mm",),
         }
-        if self.category == FuncCategory.ATTR and func_id in _ATTR_KEY_MAP:
+        if (self.category == FuncCategory.ATTR or self.category == FuncCategory.STRUCTURAL) and func_id in _ATTR_KEY_MAP:
             keys = _ATTR_KEY_MAP[func_id]
             for key in keys:
                 val = props.get(key)
