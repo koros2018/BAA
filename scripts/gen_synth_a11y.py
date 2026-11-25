@@ -97,10 +97,12 @@ def _make_synth_a11y(path: Path) -> None:
     wc_lbl.dxf.insert = (33500, 4400)
 
     # ── Row 2：Phase 2 新增实体 ──────────────────────────────────────
-    # 1. ELEVATOR → accessible_elevator（ACCESS-006 / EXIST-035）
+    # 1. WHEEL → accessible_elevator（ACCESS-006 / EXIST-035）
     # 用矩形表示轿厢轮廓（1500mm×1500mm，符合最小深度要求）
+    # P6 修复：无障碍电梯用专门图层 WHEEL（p74 已定义），
+    # 普通 ELEVATOR 图层识别为 elevator（p70_freq），不再泛化为 accessible_elevator。
     elev_pts = [(0, 6000), (1500, 6000), (1500, 7500), (0, 7500)]
-    msp.add_lwpolyline(elev_pts, close=True, dxfattribs={"layer": "ELEVATOR"})
+    msp.add_lwpolyline(elev_pts, close=True, dxfattribs={"layer": "WHEEL"})
     lbl = msp.add_text("无障碍电梯", height=300, dxfattribs={"layer": "TEXT"})
     lbl.dxf.insert = (300, 6300)
 

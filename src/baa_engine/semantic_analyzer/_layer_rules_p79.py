@@ -136,7 +136,13 @@ LAYER_RULES_P79 = {
     "卫生间": "accessible_toilet",
     "WC": "accessible_toilet",
     "D_ACCESS": "accessible_door",
-    "ELEVATOR": "accessible_elevator",
+    # P6 修复：ELEVATOR 图层应识别为普通 elevator（p70_freq 已定义），
+    # 无障碍电梯用专门图层 WHEEL/无障碍电梯（p74 已定义）。
+    # 原 ELEVATOR→accessible_elevator 过度泛化，导致普通电梯无法识别为 elevator，
+    # 且与 block_semantics 的 ELEVATOR→elevator（INSERT 块名）语义冲突。
+    # ALARM_BUTTON 专门图层：优先于 ALARM→alarm_device 泛化（子串匹配），
+    # 使手动报警按钮识别为 alarm_button（DIM-117/122/125 所需）。
+    "ALARM_BUTTON": "alarm_button",
     "FIRE_WARN_PANEL": "alarm_button",
     "FIRE_ALARM_SYSTEM": "fire_alarm",
     "ANTEROOM": "antechamber",

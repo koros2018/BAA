@@ -195,7 +195,11 @@ class TestPhase2EntityRecognition:
         return semantic["entities"]
 
     def test_accessible_elevator_exists(self, parsed):
-        """ELEVATOR 层 LWPOLYLINE → type=accessible_elevator（ACCESS-006/EXIST-035 所需）。"""
+        """WHEEL 层 LWPOLYLINE → type=accessible_elevator（ACCESS-006/EXIST-035 所需）。
+
+        P6 修复：无障碍电梯用专门图层 WHEEL（p74 已定义），普通 ELEVATOR 图层
+        识别为 elevator（p70_freq），不再泛化为 accessible_elevator。
+        """
         elevs = [e for e in parsed if e.get("type") == "accessible_elevator"]
         assert len(elevs) >= 1, f"缺少 accessible_elevator，当前 types={set(e.get('type') for e in parsed)}"
 
