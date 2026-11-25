@@ -83,3 +83,21 @@ data/drawings/real/_backup_old_variants/
 scripts/collect_*.py
 scripts/entity_baseline_output.txt
 scripts/baseline_output*.txt
+
+# ── 敏感数据与本地迁移产物（严禁入库）─────────────────────────
+# 数据库备份（含完整 schema + 数据，可能含 API key 哈希）
+baa_backup.sql
+# 迁移后的数据目录（含 .key_encryption.key / api_keys.json / DWG/DXF 图纸）
+data/baa_data_migrated/
+# 一次性/临时调试脚本与基线输出（非生产代码）
+scripts/tmp_*.py
+scripts/check_p79.py
+scripts/entity_baseline_output.json
+scripts/apply_plan2_firelane.py
+scripts/audit_unprocessed.py
+scripts/fix_drawing52_corridors.py
+# Windows 启动脚本含硬编码密钥（仅本地使用，不入库）
+start_baa_windows.ps1
+start_baa_windows.bat
+# NSSM 服务管理工具（第三方二进制，不入库）
+tools/
