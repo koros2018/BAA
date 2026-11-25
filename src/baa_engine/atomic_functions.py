@@ -2130,8 +2130,14 @@ class AtomicFunction:  # class definition
                 # 200~1500mm 合理范围），正是 ACCESS-014 的判据（踏步宽）。
                 # 仅带来源的踏步宽参与判定（同 DIM-020/025/026 守卫口径）。
                 # Phase 40：通过 _inject_phase40_attrs 注入的合成值标记为 phase40_inject。
-                ws = props.get("_width_source", "")
-                if ws not in ("stair_bbox_long_edge", "stair_bbox_span", "phase40_inject"):
+                # G9：_inject_geometry_lengths 写 _attribute_source=geometry_bbox
+                # （bbox 短边注入的面状实体宽度）。STAIRCASE_035 bbox=1500x3000
+                # → width=1.5（短边），是真实楼梯间宽度，可参与判定。
+                ws = props.get("_width_source") or props.get("_attribute_source", "")
+                if ws not in (
+                    "stair_bbox_long_edge", "stair_bbox_span", "phase40_inject",
+                    "geometry_bbox",
+                ):
                     return None
                 val = props.get("width", props.get("clear_width", 0.0))
                 if val < 0.01:

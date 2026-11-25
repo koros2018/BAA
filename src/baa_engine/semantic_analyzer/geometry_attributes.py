@@ -41,10 +41,18 @@ from .text_attributes import (
 _WALL_TYPES = {"wall", "shear_wall", "fire_wall", "exterior_wall"}
 # 线元长度注入范围：尺寸可标注类型（与 tools/dimension_coverage.py 口径一致）
 # + 墙族。不对 "other"/设备类注入，避免噪声。
+# G9 补全：面状实体（bbox 宽高均真实）也注入 width/length——antechamber/
+# fire_elevator/water_reservoir/equipment_room/column/stair 等此前 width/length
+# 全为 None（bbox 有真实宽高但未提升），东莞通复测 15 类实体缺 width。
 _LENGTH_TYPES = (
     _WALL_TYPES
     | {"door", "doorway", "exit_door", "fire_door", "window", "fire_window"}
     | {"corridor", "staircase", "stair", "fire_lane", "room", "exit"}
+    | {
+        "antechamber", "fire_elevator", "water_reservoir", "equipment_room",
+        "column", "fire_compartment", "fire_zone", "boiler_room", "oil_room",
+        "refuge_area", "garage", "fire_pool", "water_tank", "fire_water_tank",
+    }
 )
 
 # ── 合理区间（米）──────────────────────────────────────
@@ -143,22 +151,42 @@ def _inject_native_instance_fields(entities: List[SemanticEntity]) -> List[Seman
 
 
 def _inject_geometry_lengths(entities: List[SemanticEntity]) -> List[SemanticEntity]:
-    """bbox 退化的线元实体：注入 length=长边（图元真实跨度，非臆测）。
+    """bbox 退化线元 + 面状实体尺寸注入。
 
-    仅处理「长边 ≥300mm 且短边 ≤1mm」的退化实体；厚度/净宽不做几何臆测。
+    1. 退化线元（短边 ≤1mm）：注入 length=长边（图元真实跨度，非臆测），
+       厚度/净宽不做几何臆测（误报风险）。
+    2. 面状实体（短边 >1mm，bbox 宽高均真实）：注入 width=短边、length=长边。
+       G9 补全：antechamber/fire_elevator/water_reservoir/equipment_room/
+       column/stair 等面状实体此前 width/length 全为 None（bbox 有真实宽高
+       但未提升），东莞通复测 15 类实体缺 width、13 类缺 length。
     """
     for ent in entities:
         if ent.type not in _LENGTH_TYPES:
             continue
-        existing = ent.properties.get("length")
-        if isinstance(existing, (int, float)) and existing > 0:
+        props = ent.properties
+        long_mm, short_mm, degenerate = _bbox_span_m(ent.bbox)
+        if long_mm is None or long_mm < _MIN_SPAN_MM:
             continue
-        long_mm, _short_mm, degenerate = _bbox_span_m(ent.bbox)
-        if not degenerate or long_mm is None or long_mm < _MIN_SPAN_MM:
-            continue
-        span_m = _to_meters(long_mm, _LENGTH_MIN_M, _LENGTH_MAX_M)
-        if span_m is not None:
-            _inject_attr(ent, "length", span_m, "geometry_length")
+        if degenerate:
+            # 退化线元：只注入 length=长边（不臆测厚度/净宽）
+            existing = props.get("length")
+            if isinstance(existing, (int, float)) and existing > 0:
+                continue
+            span_m = _to_meters(long_mm, _LENGTH_MIN_M, _LENGTH_MAX_M)
+            if span_m is not None:
+                _inject_attr(ent, "length", span_m, "geometry_length")
+        else:
+            # 面状实体：注入 width=短边、length=长边（bbox 真实跨度）
+            existing_w = props.get("width")
+            if not (isinstance(existing_w, (int, float)) and existing_w > 0):
+                w_m = _to_meters(short_mm, _WIDTH_MIN_M, _WIDTH_MAX_M)
+                if w_m is not None:
+                    _inject_attr(ent, "width", w_m, "geometry_bbox")
+            existing_l = props.get("length")
+            if not (isinstance(existing_l, (int, float)) and existing_l > 0):
+                span_m = _to_meters(long_mm, _LENGTH_MIN_M, _LENGTH_MAX_M)
+                if span_m is not None:
+                    _inject_attr(ent, "length", span_m, "geometry_bbox")
     return entities
 
 

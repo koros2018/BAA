@@ -157,10 +157,15 @@ def test_degenerate_door_gets_length_only():
 
 
 def test_non_degenerate_entity_skipped():
-    """bbox 非退化（2000×1500 楼梯间）→ 不注入（短边非零非线元）。"""
+    """bbox 非退化（2000×1500 楼梯间）→ G9 注入 width=短边、length=长边。
+
+    G9 补全：面状实体（bbox 宽高均真实）此前 width/length 全为 None，
+    现在从 bbox 注入真实跨度（width=1.5、length=2.0）。
+    """
     stair = _ent("S1", "stair", 0, 0, 2000, 1500)
     out = _inject_geometry_lengths([stair])
-    assert "length" not in out[0].properties
+    assert out[0].properties["length"] == pytest.approx(2.0)
+    assert out[0].properties["width"] == pytest.approx(1.5)
 
 
 def test_tiny_fragment_skipped():
@@ -191,6 +196,38 @@ def test_other_type_skipped():
     ent = _ent("O1", "other", 0, 0, 3000, 0)
     out = _inject_geometry_lengths([ent])
     assert "length" not in out[0].properties
+
+
+def test_face_entity_gets_width_and_length():
+    """G9：面状实体（bbox 宽高均真实）注入 width=短边、length=长边。
+
+    东莞通复测：antechamber/fire_elevator/water_reservoir/equipment_room 等
+    面状实体此前 width/length 全为 None（bbox 有真实宽高但未提升）。
+    """
+    ent = _ent("A1", "antechamber", 0, 0, 1972, 1314)
+    out = _inject_geometry_lengths([ent])
+    assert out[0].properties["width"] == pytest.approx(1.314)
+    assert out[0].properties["length"] == pytest.approx(1.972)
+    assert out[0].properties["_attribute_source"] == "geometry_bbox"
+
+
+def test_face_entity_bbox_short_edge_too_small_skipped():
+    """面状实体短边 < 300mm 不注入 width（碎片/退化），长边仍注入 length。
+
+    500x200：长边 500mm ≥ 300mm → length=0.5；短边 200mm < 300mm → 不注入 width。
+    """
+    ent = _ent("F2", "antechamber", 0, 0, 500, 200)
+    out = _inject_geometry_lengths([ent])
+    assert out[0].properties["length"] == pytest.approx(0.5)
+    assert "width" not in out[0].properties
+
+
+def test_face_entity_existing_width_not_overwritten():
+    """面状实体已有 width 不覆盖（G9 只补缺失）。"""
+    ent = _ent("A2", "antechamber", 0, 0, 1972, 1314, {"width": 1.0})
+    out = _inject_geometry_lengths([ent])
+    assert out[0].properties["width"] == pytest.approx(1.0)
+    assert out[0].properties["length"] == pytest.approx(1.972)
 
 
 def test_empty_entities_noop():
