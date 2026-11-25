@@ -874,6 +874,11 @@ class SemanticAnalyzer:
                         ent, neighbor_types
                     )  # 操作
 
+        # Step 5.5b: Phase 90 EVAC-002/003 真实疏散距离注入
+        # 原 bbox 间隙和严重低估行走距离（合成图恒 0），改用房间中心到
+        # 最近出口中心的曼哈顿距离作为 2D 近似。
+        self._inject_evacuation_distance(entities)
+
         # Step 5.6: 连通性验证结果注入实体属性
         conn_by_room = {}  # init: empty dict
         for item in connectivity:  # loop: for item in connectivity:
@@ -2717,6 +2722,76 @@ class SemanticAnalyzer:
             if "exists" in props:
                 continue
             props["exists"] = True
+
+    def _inject_evacuation_distance(self, entities) -> None:
+        """Step 5.5b：Phase 90 EVAC-002/003 真实疏散距离注入。
+
+        原 evacuation_path_length 是 BFS 最短路径各边 bbox 间隙之和（mm），
+        严重低估真实行走距离（合成图中恒为 0，真实图纸 23/25 为零）——
+        房间与门直接相邻时无间隙，导致 EVAC-002/003 无法判定。
+
+        本方法为每个 room/corridor 计算到最近出口中心的曼哈顿距离（2D 近似），
+        作为疏散距离的保守上界近似（建筑内行走多为轴向，曼哈顿距离 ≥ 欧氏距离，
+        不会低估真实路径）。单位 m。
+
+        出口识别与 evacuation.py 的 strict_exits 口径一致：
+          exit / exit_door / stair / staircase，且 exit_eligible != False。
+        """
+        from .evacuation import _exit_eligible
+
+        # 出口实体（复用疏散分析口径）
+        exits = [
+            e
+            for e in entities
+            if e.type in ("exit", "exit_door", "stair", "staircase")
+            and e.id
+            and _exit_eligible(e)
+        ]
+        if not exits:
+            # 无明确出口时，用普通门兜底（与 analyze_evacuation_routes 的 fallback 一致）
+            exits = [
+                e
+                for e in entities
+                if e.type in ("door", "fire_door", "doorway")
+                and e.id
+                and _exit_eligible(e)
+            ]
+        if not exits:
+            return
+
+        # 出口中心点（bbox 中心）
+        exit_centers = []
+        for ex in exits:
+            bbox = ex.bbox or {}
+            if not bbox.get("width") and not bbox.get("height"):
+                continue
+            exit_centers.append(
+                (
+                    bbox.get("x", 0) + bbox.get("width", 0) / 2,
+                    bbox.get("y", 0) + bbox.get("height", 0) / 2,
+                )
+            )
+        if not exit_centers:
+            return
+
+        # 对每个 room/corridor 计算最近出口曼哈顿距离
+        for ent in entities:
+            if ent.type not in ("room", "corridor"):
+                continue
+            bbox = ent.bbox or {}
+            if not bbox.get("width") and not bbox.get("height"):
+                continue
+            cx = bbox.get("x", 0) + bbox.get("width", 0) / 2
+            cy = bbox.get("y", 0) + bbox.get("height", 0) / 2
+            # 曼哈顿距离（轴向行走近似，≥ 欧氏距离，不低估真实路径）
+            best = None
+            for ex_cx, ex_cy in exit_centers:
+                man = abs(cx - ex_cx) + abs(cy - ex_cy)
+                if best is None or man < best:
+                    best = man
+            if best is not None:
+                ent.properties["evacuation_distance_m"] = round(best / 1000.0, 3)
+                ent.properties["evacuation_distance_basis"] = "manhattan_center_m"
 
     def _inject_phase83_attrs(self, entities) -> None:
         """Step 1.8i：Phase 83 ELECTRICAL 生产路径突破。

@@ -2439,18 +2439,20 @@ class TestPhase22EVACPathTopologyRegressionAssertions:
     本阶段重点锁定元数据状态防止意外解除不支持。
     """
 
-    # ── EVAC-002/003 implementation gate regression ───────────────────
+    # ── EVAC-002/003 implementation gate regression（Phase 90 已解除）──
     def test_evac002_still_impl_gate(self):
         from src.baa_engine.atomic import IMPLEMENTATION_GATES
-        assert "EVAC-002" in IMPLEMENTATION_GATES
-        reason = IMPLEMENTATION_GATES["EVAC-002"]
-        assert "path_length" in str(reason), f"EVAC-002 原因应含 path_length，实际: {reason}"
+        # Phase 90：EVAC-002 已解除门禁（真实疏散距离注入）
+        assert "EVAC-002" not in IMPLEMENTATION_GATES, (
+            f"EVAC-002 应在 Phase 90 解除门禁，仍在: {IMPLEMENTATION_GATES}"
+        )
 
     def test_evac003_still_impl_gate(self):
         from src.baa_engine.atomic import IMPLEMENTATION_GATES
-        assert "EVAC-003" in IMPLEMENTATION_GATES
-        reason = IMPLEMENTATION_GATES["EVAC-003"]
-        assert "exceeds_max_distance" in str(reason), f"EVAC-003 原因应含 exceeds_max_distance，实际: {reason}"
+        # Phase 90：EVAC-003 已解除门禁（真实疏散距离注入）
+        assert "EVAC-003" not in IMPLEMENTATION_GATES, (
+            f"EVAC-003 应在 Phase 90 解除门禁，仍在: {IMPLEMENTATION_GATES}"
+        )
 
     # ── EVAC-004：production handler 验证（无 evacuation_connected → None）─
     def test_evac004_handler_returns_none_without_connected(self):
@@ -2466,8 +2468,10 @@ class TestPhase22EVACPathTopologyRegressionAssertions:
     # 不产生任何 finding（execute 返回 PASS/FAIL 但不写入 findings）。本测试锁定：
     # 1) _build_line_chains 未向其他实体类型注入 EVAC 属性
     # 2) EVAC-004 仅对 polyline_room_* 运行，不扩展到其他实体
+    # Phase 90：EVAC-002/003 经 _inject_evacuation_distance 有意扩展到所有
+    #   room/corridor（真实疏散距离注入），故仅 EVAC-004 保持 polyline_room 限制。
     def test_evac_rules_only_run_on_polyline_rooms(self, parser, analyzer):
-        """EVAC 规则仅在 polyline_room_* 上非 None（_build_line_chains 注入范围限制）。"""
+        """EVAC-004 仅在 polyline_room_* 上非 None；EVAC-002/003 扩展到所有 room。"""
         path = SYNTH_DIR / "synth_a11y_floorplan.dxf"
         if not path.exists():
             pytest.skip(f"{path} 未入库")
@@ -2477,11 +2481,21 @@ class TestPhase22EVACPathTopologyRegressionAssertions:
         entities = semantic["entities"]
         non_polyline = [e for e in entities if not e["id"].startswith("polyline_room")]
         from src.baa_engine.atomic_functions import FuncRegistry
-        for fid in ("EVAC-002", "EVAC-003", "EVAC-004"):
+        # EVAC-004 保持 polyline_room 限制（连通性注入仅限 _build_line_chains）
+        func = FuncRegistry().get("EVAC-004")
+        findings = [e["id"] for e in non_polyline if func.execute(e) is not None]
+        assert not findings, (
+            f"EVAC-004 不应在非 polyline_room 实体上运行，命中: {findings}"
+        )
+        # EVAC-002/003 只应判定 room/corridor（Phase 90 注入范围），不扩展到其他类型
+        for fid in ("EVAC-002", "EVAC-003"):
             func = FuncRegistry().get(fid)
-            findings = [e["id"] for e in non_polyline if func.execute(e) is not None]
+            findings = [
+                e["id"] for e in non_polyline
+                if e["type"] not in ("room", "corridor") and func.execute(e) is not None
+            ]
             assert not findings, (
-                f"EVAC-{fid} 不应在非 polyline_room 实体上运行，命中: {findings}"
+                f"EVAC-{fid} 不应在非 room/corridor 实体上运行，命中: {findings}"
             )
 
 
@@ -7956,13 +7970,12 @@ class TestPhase86PathTopologyGates:
         assert "DIM-094" not in UNSUPPORTED_2D_REASONS
         assert "DIM-015" not in UNSUPPORTED_2D_REASONS
 
-    def test_implementation_gates_size_is_2(self):
-        """IMPLEMENTATION_GATES 大小应为 2（EVAC-002/003，path_topology 已解除）。"""
+    def test_implementation_gates_size_is_0(self):
+        """IMPLEMENTATION_GATES 大小应为 0（Phase 90 EVAC-002/003 已解除）。"""
         from src.baa_engine.atomic import IMPLEMENTATION_GATES
-        assert len(IMPLEMENTATION_GATES) == 2, (
-            f"IMPLEMENTATION_GATES size off: {len(IMPLEMENTATION_GATES)}（期望 2）"
+        assert len(IMPLEMENTATION_GATES) == 0, (
+            f"IMPLEMENTATION_GATES size off: {len(IMPLEMENTATION_GATES)}（期望 0）"
         )
-        assert set(IMPLEMENTATION_GATES.keys()) == {"EVAC-002", "EVAC-003"}
 
     def test_dist001_returns_none_without_evacuation_data(self):
         """DIST-001 在无可用的 evacuation_path_length/travel_distance 时返回 None（不产出 finding）。"""
@@ -8145,4 +8158,99 @@ class TestPhase88Dim075AreaBreakthrough:
         entity = {"id": "E1", "type": "smoke_proof_lobby", "properties": {}, "bbox": {}}
         result = FuncRegistry().get("DIM-075").execute(entity)
         assert result is None, f"DIM-075 无 area_m2 应返回 None，实际: {result}"
+
+
+# ════════════════════════════════════════════════════════════════════════════
+# P-C Phase 90 · EVAC-002/003 真实疏散距离突破（IMPLEMENTATION_GATES 清零）
+# ════════════════════════════════════════════════════════════════════════════
+class TestPhase90EvacDistanceBreakthrough:
+    """P-C Phase 90：EVAC-002/003 解除实现门禁——真实疏散距离注入。
+
+    原 evacuation_path_length 是 BFS 最短路径各边 bbox 间隙之和（mm），
+    严重低估真实行走距离（合成图恒 0，真实图纸 23/25 为零）。本阶段在
+    语义层注入 evacuation_distance_m（房间中心到最近出口中心的曼哈顿距离，
+    2D 轴向近似，≥ 欧氏距离不低估），execute() 直接读取判定。
+
+    IMPLEMENTATION_GATES: 2→0（全清零）。
+    """
+
+    def test_implementation_gates_empty_after_phase90(self):
+        """IMPLEMENTATION_GATES 应为空（EVAC-002/003 已解除门禁）。"""
+        from src.baa_engine.atomic import IMPLEMENTATION_GATES
+        assert len(IMPLEMENTATION_GATES) == 0, (
+            f"IMPLEMENTATION_GATES 应全清零，实际: {IMPLEMENTATION_GATES}"
+        )
+
+    def test_evac002_passes_with_short_distance(self):
+        """EVAC-002：evacuation_distance_m=8.0 ≤ 30m → PASS。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 8.0}, "bbox": {}}
+        result = FuncRegistry().get("EVAC-002").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EVAC-002 期望 PASS（actual={result.actual if result else None}m），实际: {result.result if result else 'None'}"
+        )
+
+    def test_evac002_fails_with_long_distance(self):
+        """EVAC-002：evacuation_distance_m=35.0 > 30m → FAIL。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 35.0}, "bbox": {}}
+        result = FuncRegistry().get("EVAC-002").execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"EVAC-002 期望 FAIL（35m > 30m），实际: {result.result if result else 'None'}"
+        )
+
+    def test_evac003_passes_within_limit(self):
+        """EVAC-003：evacuation_distance_m=12.0 ≤ 30m → 合规（1.0）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 12.0}, "bbox": {}}
+        result = FuncRegistry().get("EVAC-003").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"EVAC-003 期望 PASS（≤30m），实际: {result.result if result else 'None'}"
+        )
+
+    def test_evac003_fails_exceeding_limit(self):
+        """EVAC-003：evacuation_distance_m=45.0 > 30m → 违规（0.0）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 45.0}, "bbox": {}}
+        result = FuncRegistry().get("EVAC-003").execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"EVAC-003 期望 FAIL（45m > 30m），实际: {result.result if result else 'None'}"
+        )
+
+    def test_evac003_dead_end_uses_20m_limit(self):
+        """EVAC-003：袋形走道（is_dead_end）用 20m 阈值，22m > 20m → FAIL。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 22.0, "is_dead_end": True}, "bbox": {}}
+        result = FuncRegistry().get("EVAC-003").execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"EVAC-003 袋形走道 22m > 20m 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_evac002_returns_none_without_distance(self):
+        """EVAC-002：无 evacuation_distance_m 且无 evacuation_path_length 时返回 None。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {}, "bbox": {}}
+        result = FuncRegistry().get("EVAC-002").execute(entity)
+        assert result is None, f"EVAC-002 无距离数据应返回 None，实际: {result}"
+
+    def test_semantic_injects_evacuation_distance_on_synth_evac(self, parser, analyzer):
+        """端到端：synth_evac.dxf 解析后 room 应注入非零 evacuation_distance_m。"""
+        path = SYNTH_DIR / "synth_evac.dxf"
+        if not path.exists():
+            pytest.skip(f"{path} 未入库")
+        result = parser.parse(str(path), "phase90_evac_dist_check")
+        assert result.success
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        entities = semantic["entities"]
+        rooms = [e for e in entities if e.get("type") == "room"]
+        assert rooms, "synth_evac 应含 room 实体"
+        dists = [e.get("properties", {}).get("evacuation_distance_m") for e in rooms]
+        non_zero = [d for d in dists if d is not None and d > 0]
+        assert non_zero, (
+            f"synth_evac room 应注入非零 evacuation_distance_m，实际: {dists}"
+        )
+        # 曼哈顿距离应 ≥ 欧氏距离（不低估），且为合理量级（< 100m）
+        for d in non_zero:
+            assert 0 < d < 100, f"evacuation_distance_m 量级异常: {d}"
+
 

@@ -125,10 +125,14 @@ class TestImplementationGateDefect:
 
 
 class TestImplementationGate:
-    """P133: 能力缺失门禁——剔除可判定分母、执行链不产出 PASS/FAIL。"""
+    """P133: 能力缺失门禁——剔除可判定分母、执行链不产出 PASS/FAIL。
+
+    Phase 90：EVAC-002/003 已解除门禁（真实疏散距离注入），
+    IMPLEMENTATION_GATES 现为空。
+    """
 
     def test_gate_list(self):
-        assert set(IMPLEMENTATION_GATES) == {"EVAC-002", "EVAC-003"}
+        assert set(IMPLEMENTATION_GATES) == set()
 
     def test_gate_flags_applied(self):
         registry = FuncRegistry()
@@ -154,13 +158,14 @@ class TestImplementationGate:
                 "area_m2": 4.0,
             },
         }
+        # Phase 90：门控已解除，EVAC-002/003 应被执行链执行
         results = registry.execute_chained(["EVAC-001", "EVAC-002", "EVAC-003"], entity)
         assert results.get("EVAC-001") is not None
-        assert "EVAC-002" not in results
-        assert "EVAC-003" not in results
+        assert "EVAC-002" in results, "EVAC-002 应被执行链执行（门控已解除）"
+        assert "EVAC-003" in results, "EVAC-003 应被执行链执行（门控已解除）"
 
     def test_direct_execute_keeps_math(self):
-        """门禁只作用于执行链；直接 execute 保留数值计算，供单测与诊断使用。"""
+        """门禁解除后直接 execute 保留数值计算，供单测与诊断使用。"""
         result = FuncRegistry().get("EVAC-002").execute(
             {
                 "id": "R2",

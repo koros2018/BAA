@@ -2493,6 +2493,15 @@ class AtomicFunction:  # class definition
                 return None  # 模型完整性缺口（insufficient_evidence）
             return 1.0 if props.get("has_evacuation_route", False) else 0.0  # return
         if func_id == "EVAC-002":  # 疏散路径长度
+            # Phase 90：优先读取真实疏散距离（evacuation_distance_m，房间中心到
+            # 最近出口中心的曼哈顿距离，单位 m）。原 evacuation_path_length 是
+            # bbox 间隙和（mm），严重低估行走距离（合成图恒 0），不再作为主判据。
+            dist_m = props.get("evacuation_distance_m")
+            if dist_m is not None:
+                try:
+                    return float(dist_m)
+                except (TypeError, ValueError):
+                    return None
             if (
                 "evacuation_path_length" not in props and "travel_distance" not in props
             ):  # check: membership test
@@ -2514,6 +2523,15 @@ class AtomicFunction:  # class definition
                 "evacuation_path_length", props.get("travel_distance", 0.0)
             )  # return
         if func_id == "EVAC-003":  # 疏散路径是否超距
+            # Phase 90：优先读取真实疏散距离判断超距（>30m，袋形走道 >20m）。
+            dist_m = props.get("evacuation_distance_m")
+            if dist_m is not None:
+                try:
+                    d = float(dist_m)
+                    limit = 20.0 if props.get("is_dead_end", False) else 30.0
+                    return 0.0 if d > limit else 1.0
+                except (TypeError, ValueError):
+                    return None
             if "evacuation_too_far" not in props:  # check: membership test
                 return None  # 无疏散路径分析结果，跳过判定
             # 路由级指标去重：同一疏散路径的非代表房间跳过（由代表房间上报一次）

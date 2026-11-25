@@ -179,10 +179,12 @@ IMPLEMENTATION_GATE_DEFECTS = {
 # 为空，仍留在可判定分母；本组所需的判据数据在实现侧根本不存在（path_length
 # 是 bbox 间隙和而非行走距离），因此剔除出可判定分母，同时保留在全规则口径
 # 分母——对外披露的分母不因能力缺失而缩放。
+# Phase 90：EVAC-002/003 解除门禁——语义层注入真实疏散距离
+# （evacuation_distance_m，房间中心到最近出口中心的曼哈顿距离），
+# execute() 直接读取判定。IMPLEMENTATION_GATES 现清零。
 IMPLEMENTATION_GATES = {
-    "EVAC-002": "path_length 为最短路径各边 bbox 间隙之和（mm），非行走距离，无法与 30m 阈值比较",
-    "EVAC-003": "exceeds_max_distance 由同一 bbox 间隙和与米阈值直接比较得出，非真实超距",
     # Phase 87：path_topology 4 条解除门禁——execute() 生产路径已就绪（evacuation_path_length mm→m）
+    # Phase 90：EVAC-002/003 解除门禁——真实疏散距离注入（evacuation_distance_m）
 }
 
 for _func in ATOMIC_FUNCTIONS:
