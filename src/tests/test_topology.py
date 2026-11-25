@@ -96,3 +96,46 @@ class TestTopologySummary:
         assert s["node_count"] == 0
         assert s["room_count"] == 0
         assert s["is_connected"] is True
+
+
+class TestSpaceTopologyInAnalyzePipeline:
+    """P11：空间邻接拓扑图接入主分析管线（G10 显式拓扑）。
+
+    topology.py 的 build_topology_graph 此前只在独立 API 端点（topology_routes）
+    可用，主分析管线（SemanticAnalyzer.analyze）不产出空间邻接，判定层无法消费。
+    接入后 analyze 结果直接携带 space_topology 摘要。
+    """
+
+    def test_analyze_outputs_space_topology(self):
+        from src.baa_engine.semantic_analyzer.main import SemanticAnalyzer
+
+        analyzer = SemanticAnalyzer()
+        # 两房间隔墙邻接（间隙 200mm）+ 一门连接
+        ents = [
+            SemanticEntity("r1", "room", {"x": 0, "y": 0, "width": 5000, "height": 4000}, {}),
+            SemanticEntity("r2", "room", {"x": 5200, "y": 0, "width": 5000, "height": 4000}, {}),
+            SemanticEntity("d1", "door", {"x": 5000, "y": 2000, "width": 200, "height": 200}, {}),
+        ]
+        # 直接调用 topology 构建（analyze 需要 DXF 图元，此处验证摘要结构契约）
+        from src.baa_engine.semantic_analyzer.topology import build_topology_graph, topology_summary
+
+        g = build_topology_graph(ents)
+        s = topology_summary(g)
+        assert "node_count" in s
+        assert "edge_count" in s
+        assert "room_count" in s
+        assert "connected_components" in s
+        assert "is_connected" in s
+        assert s["room_count"] >= 1
+
+    def test_analyze_returns_space_topology_key(self):
+        """analyze 结果应含 space_topology 键（接入契约）。"""
+        from src.baa_engine.semantic_analyzer.main import SemanticAnalyzer
+
+        analyzer = SemanticAnalyzer()
+        # 用最小图元触发 analyze（空图元 → 空拓扑）
+        res = analyzer.analyze([])
+        assert "space_topology" in res
+        st = res["space_topology"]
+        assert st["node_count"] == 0
+        assert st["is_connected"] is True

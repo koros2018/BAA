@@ -32,6 +32,7 @@ from .relations import (
     _infer_attribute_name,
     _inject_pair_distances,
 )
+from .topology import build_topology_graph, topology_summary
 from .text_attributes import _inject_text_attributes
 from .geometry_attributes import _inject_geometry_attributes
 from .pairing_attributes import _inject_paired_attributes
@@ -906,6 +907,12 @@ class SemanticAnalyzer:
             "attributes": attributes,  # 字段
             "building_type": building_type,  # 字段
             "corridor_topology": corridor_topology,  # 字段
+            # P11：空间邻接拓扑图（G10 显式拓扑）。topology.py 的
+            # build_topology_graph 此前只在独立 API 端点（topology_routes）可用，
+            # 主分析管线不产出空间邻接，判定层无法消费。接入后主分析结果
+            # 直接携带空间拓扑摘要（房间邻接/门窗连接/连通分量），供
+            # 作用域聚合与疏散判定消费。
+            "space_topology": topology_summary(build_topology_graph(entities)),  # 字段
             "evacuation_routes": evacuation_routes,  # 字段
             "evacuation_connectivity": connectivity,  # 字段
             "floor_levels": floor_levels,  # 字段
