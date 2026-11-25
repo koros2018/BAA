@@ -121,6 +121,50 @@ class TestDrawing52V5NoRegression:
         )
 
 
+class TestP7CorridorTopology:
+    """P7 走廊拓扑优化：墙薄片不再误判为走廊（drawing-52 复测）。
+
+    drawing-52 的 fino/medio 墙线上有大量双线墙薄片（短边 46~187mm，墙厚），
+    被几何兜底误判为 corridor，合并后 bbox 短边 0.63~1.09m 是墙片段空间跨度
+    而非净宽，导致 DIM-004/DIM-012/ACCESS-004 对墙片段误判 FAIL。
+    修复：短边 < 400mm 的狭长闭合多边形一律判 wall，不判 corridor。
+    """
+
+    def test_drawing52_v5_no_wall_fragment_corridors(self, parser, analyzer):
+        """drawing-52 v5 的 corridor 不应是墙薄片（短边 < 400mm）。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "p7_corridor_topology")
+        assert result.success
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        entities = semantic["entities"]
+        corridors = [e for e in entities if e.get("type") == "corridor"]
+        # 修复前 7 条误判墙薄片；修复后仅保留真实走廊（短边 ≥ 400mm）
+        for c in corridors:
+            bb = c.get("bbox", {})
+            w = bb.get("width", 0)
+            h = bb.get("height", 0)
+            short = min(w, h) if w > 0 and h > 0 else 0
+            assert short >= 400, (
+                f"{c.get('id')} 短边 {short:.0f}mm < 400mm 是墙薄片，不应判为走廊"
+            )
+
+    def test_drawing52_v5_corridor_closed_true(self, parser, analyzer):
+        """drawing-52 v5 的真实走廊应 closed=True（几何兜底回填），可判定净宽。"""
+        if not DRAWING_52_V5.exists():
+            pytest.skip(f"{DRAWING_52_V5} 未入库")
+        result = parser.parse(str(DRAWING_52_V5), "p7_corridor_closed")
+        assert result.success
+        semantic = analyzer.analyze(result.primitives, result.dimensions)
+        entities = semantic["entities"]
+        corridors = [e for e in entities if e.get("type") == "corridor"]
+        assert corridors, "drawing-52 v5 应至少保留 1 条真实走廊"
+        for c in corridors:
+            assert c.get("properties", {}).get("closed") is True, (
+                f"{c.get('id')} 应 closed=True（几何兜底闭合多边形回填）"
+            )
+
+
 class TestAccessRulesApplicable:
     """ACCESS 规则在 synth_a11y 图上应被激活（applicable ≥ 1）。"""
 

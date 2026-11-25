@@ -207,6 +207,59 @@ class TestE6_T5B_CorridorAspectThreshold:
         assert _classify_by_geometry(self.analyzer, prim2) == "other"
 
 
+class TestP7_CorridorShortEdgeGuard:
+    """P7 走廊拓扑优化：狭长闭合多边形的短边守卫。
+
+    drawing-52 复测：fino/medio 墙线上的双线墙薄片（短边 46~187mm，墙厚）
+    被几何兜底误判为 corridor，合并后 bbox 短边 0.63~1.09m 是墙片段空间跨度
+    而非净宽，导致 DIM-004/DIM-012/ACCESS-004 对墙片段误判 FAIL。
+    修复：短边 < 400mm 的狭长闭合多边形一律判 wall（墙片段），不判 corridor。
+    """
+
+    def setup_method(self):
+        from src.baa_engine.semantic_analyzer.main import SemanticAnalyzer
+
+        self.analyzer = SemanticAnalyzer()
+
+    def _polyline(self, w_mm, h_mm, layer="WALL", length_override=None):
+        """构造 LWPOLYLINE：bbox 决定 area/bw/bh，properties.length 用于 wall 分支。
+
+        默认 layer="WALL"：避免 layer="0" 的「area<5m² AND aspect>5 → other」
+        拒绝规则干扰守卫验证（该规则只针对默认图层）。
+        """
+        return MockPrimitive(
+            "LWPOLYLINE",
+            layer,
+            {
+                "point_count": 4,
+                "length": length_override
+                if length_override is not None
+                else max(w_mm, h_mm) + min(w_mm, h_mm),
+            },
+        )
+
+    @pytest.mark.parametrize(
+        "w_mm,h_mm,length_mm,expected",
+        [
+            # 墙薄片：短边 < 400mm（墙厚），狭长 → wall（不再是 corridor）
+            (5000, 200, 2500, "wall"),
+            (4800, 150, 2000, "wall"),
+            (3000, 300, 1500, "wall"),
+            # 边界：短边正好 400mm → 不触发守卫，走原逻辑（aspect>4 → corridor）
+            (5000, 400, 2500, "corridor"),
+            # 真实走廊：短边 ≥ 800mm（疏散走道净宽下限）→ corridor
+            (5000, 800, 2500, "corridor"),
+            (4800, 1000, 2000, "corridor"),
+        ],
+    )
+    def test_corridor_short_edge_guard(self, w_mm, h_mm, length_mm, expected):
+        """短边 < 400mm 的狭长闭合多边形应判 wall，不判 corridor。"""
+        prim = self._polyline(w_mm, h_mm, length_override=length_mm)
+        prim.bbox = {"x": 0, "y": 0, "width": w_mm, "height": h_mm}
+        result = _classify_by_geometry(self.analyzer, prim)
+        assert result == expected, f"w={w_mm}h={h_mm}: 期望 {expected}, 得到 {result}"
+
+
 class TestE6_T4_EzdwgDirect:
     """E6-T4: DWG ezdwg 直读优先，保留图层信息。"""
 

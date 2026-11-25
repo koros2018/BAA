@@ -471,6 +471,16 @@ def _classify_entities(self, primitives: List[RawPrimitive]) -> List[SemanticEnt
                 # PUB_HATCH 等填充层已由 LAYER_RULES 正确返回 "other" 被过滤，
                 # 真实 DOOR_FIRE/SLAB/窗图层返回 "unknown" 走几何兜底保留 door/window
                 entity_type = geo_type
+                # P7：几何兜底 corridor/room 闭合性回填——几何分类确认
+                # 闭合多边形（area>0 或 point_count>=3）时，将 closed=True 写入
+                # props，使 DIM-004/DIM-012/ACCESS-004（走廊净宽）可判定。
+                # 原几何兜底不设 closed 标志，导致几何兜底 corridor 全部
+                # closed=None，被净宽门禁拦截（drawing-52 真实走廊全拦截）。
+                if entity_type in ("corridor", "room"):
+                    _pc = props.get("point_count", 0)
+                    _pa = props.get("area", 0)
+                    if _pa > 0 or _pc >= 3:
+                        props["closed"] = True
 
         # 防火分区/防火单元类型守卫（T-B2 遗留治理）：
         # 无论来自图层规则（A-FIRE/防火分区）还是块名命中（防火分区图例块），
@@ -741,6 +751,15 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
             # room 最大面积 500m²（500,000,000mm²），过滤图纸边界框/标题栏框
             if area > 500000000:  # > 500m² → 图纸边界/标题栏，不是房间
                 return "other"
+            # P7 走廊拓扑优化：狭长闭合多边形的短边守卫。
+            # 真实走廊净宽 ≥ 800mm（疏散走道最小净宽），而双线墙薄片/墙间隙
+            # 的短边是墙厚（≤300mm，剪力墙可达 400mm）。drawing-52 复测：
+            # fino/medio 墙线上的 7 条"走廊"全部由短边 46~187mm 的墙薄片
+            # 合并而来，bbox 短边 0.63~1.09m 是墙片段空间跨度而非净宽，
+            # 导致 DIM-004/DIM-012/ACCESS-004 对墙片段误判 FAIL。
+            # 短边 < 400mm 的狭长闭合多边形一律判 wall（墙片段），不判 corridor。
+            if aspect_ratio > 4 and short_edge < 400:
+                return "wall"
             if area > 1000000:  # > 1m²
                 # E6-T5-B: 从 5 降至 4，回收 aspect_ratio∈(4,5] 的狭长多边形为走廊
                 # （东莞通中 aspect_ratio∈(3,5] 有 ~72 个候选）
