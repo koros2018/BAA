@@ -2054,6 +2054,13 @@ class SemanticAnalyzer:
                 if key in props:
                     continue
                 props[key] = value
+                # P9：标记兜底注入来源。antechamber 的 area_m2=5.0 是 Phase 30
+                # 为激活 ATTR-010（前室面积 ≥4.5㎡）的硬编码激活值，并非真实面积。
+                # 东莞通复测：真实面积缺失的前室被注入 5.0㎡，DIM-018/DIM-019
+                # 读该值判定（5.0 < 6.0/10.0 → 15 条 FAIL 误报）。DIM-018/019
+                # 应只对真实面积判定，兜底注入值不参与（见 atomic_functions.py）。
+                if etype == "antechamber" and key == "area_m2":
+                    props["_area_source"] = "phase30_default"
 
     def _inject_phase31_attrs(self, entities) -> None:
         """Step 1.8h：Phase 31 ATTR 生产路径激活属性注入。

@@ -96,6 +96,38 @@ class TestLobbyExclusivity:
         assert registry.get("AREA-002").execute(ent) is None
 
 
+class TestPhase30DefaultAreaGuard:
+    """P9：前室面积兜底注入守卫。
+
+    _inject_phase30_attrs 给真实面积缺失的 antechamber 注入 area_m2=5.0
+    （Phase 30 激活 ATTR-010 的硬编码值），并非真实面积。DIM-018/019/
+    AREA-018/019/021 读该值会误判（5.0 < 6.0/10.0 → FAIL）。东莞通复测：
+    15 条 DIM-018/019 FAIL + 15 条 AREA-021 FAIL 全部来自兜底注入。
+    兜底值不参与前室面积判定（与「数据缺失不判定」一致）。
+    """
+
+    def test_dim018_skips_phase30_default_area(self, registry):
+        """DIM-018 对兜底注入面积（_area_source=phase30_default）返回 None。"""
+        ent = {"type": "antechamber", "properties": {"area_m2": 5.0, "_area_source": "phase30_default"}}
+        assert registry.get("DIM-018").execute(ent) is None
+
+    def test_dim019_skips_phase30_default_area(self, registry):
+        """DIM-019 对兜底注入面积返回 None。"""
+        ent = {"type": "antechamber", "properties": {"area_m2": 5.0, "_area_source": "phase30_default", "text": "合用前室"}}
+        assert registry.get("DIM-019").execute(ent) is None
+
+    def test_area021_skips_phase30_default_area(self, registry):
+        """AREA-021 对兜底注入面积返回 None。"""
+        ent = {"type": "antechamber", "properties": {"area_m2": 5.0, "_area_source": "phase30_default"}}
+        assert registry.get("AREA-021").execute(ent) is None
+
+    def test_real_area_still_judged(self, registry):
+        """真实面积（无兜底标记）仍正常判定。"""
+        ent = {"type": "antechamber", "properties": {"area_m2": 8.0}}
+        r = registry.get("DIM-018").execute(ent)
+        assert r is not None and r.result == "PASS"
+
+
 class TestArea002ValueSource:
     """AREA-002 面积口径：area_m2 优先，文字框不做 bbox 兜底"""
 

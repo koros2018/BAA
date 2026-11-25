@@ -565,7 +565,15 @@ class AtomicFunction:  # class definition
             if self.func_id.startswith("THERM-") and self.func_id in (
                 "THERM-003", "THERM-004", "THERM-006", "THERM-016"
             ):
-                v = k_val if k_val is not None else (sc_val if sc_val is not None else g_val)
+                # P9：THERM-006 是外窗遮阳系数（Sc）判定，应优先读
+                # shading_coefficient/sc，而非 k_value/u_value。东莞通复测：
+                # window 实体同时带 u_value=1.8（传热系数）与 sc=0.3（遮阳系数），
+                # 原统一提取优先取 u_value=1.8 误作 Sc，产生 14 条 critical 误报。
+                # THERM-003/004/016 是传热系数（K 值）判定，保持优先读 k_value。
+                if self.func_id == "THERM-006":
+                    v = sc_val if sc_val is not None else (k_val if k_val is not None else g_val)
+                else:
+                    v = k_val if k_val is not None else (sc_val if sc_val is not None else g_val)
                 if v is not None:
                     try:
                         actual = float(v)
@@ -2328,6 +2336,17 @@ class AtomicFunction:  # class definition
             if func_id == "DIM-018" and _lobby_entity_kind(entity) != "stair":
                 return None
             if func_id == "DIM-019" and _lobby_entity_kind(entity) != "shared":
+                return None
+            # P9：前室面积兜底注入守卫。_inject_phase30_attrs 给真实面积缺失的
+            # antechamber 注入 area_m2=5.0（Phase 30 激活 ATTR-010 的硬编码值），
+            # 并非真实面积。DIM-018/DIM-019/AREA-018/019/021 读该值会误判
+            # （5.0 < 6.0/10.0 → FAIL）。东莞通复测：15 条 DIM-018/019 FAIL +
+            # 15 条 AREA-021 FAIL 全部来自兜底注入。兜底值不参与前室面积判定
+            # （与「数据缺失不判定」一致）。
+            if func_id in (
+                "DIM-018", "DIM-019",
+                "AREA-018", "AREA-019", "AREA-021",
+            ) and props.get("_area_source") == "phase30_default":
                 return None
 
             # P130: AREA-018/019/021/前室面积：极小 ante chamber（<2m²）几乎一定是误分类

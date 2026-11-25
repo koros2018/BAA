@@ -7976,6 +7976,29 @@ class TestPhase85IlluminanceThermalMepBreakthrough:
             f"THERM-006 期望 PASS，actual={result.actual if result else None}，实际: {result.result if result else 'None'}"
         )
 
+    def test_therm006_prefers_sc_over_u_value(self):
+        """P9：THERM-006 外窗遮阳系数应优先读 sc，而非 u_value（传热系数）。
+
+        东莞通复测：window 实体同时带 u_value=1.8（传热系数）与 sc=0.3（遮阳系数），
+        原提取逻辑优先取 u_value=1.8 误作 Sc，产生 14 条 critical 误报。
+        修复后应读 sc=0.3（≤0.35 → PASS）。
+        """
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {
+            "id": "E1",
+            "type": "window",
+            "properties": {"u_value": 1.8, "sc": 0.3, "g_total": 2.5},
+            "bbox": {},
+        }
+        result = FuncRegistry().get("THERM-006").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"THERM-006 期望 PASS（读 sc=0.3），actual={result.actual if result else None}，"
+            f"实际: {result.result if result else 'None'}"
+        )
+        assert result.actual == pytest.approx(0.3), (
+            f"THERM-006 应读 sc=0.3 而非 u_value=1.8，actual={result.actual}"
+        )
+
     def test_count027_passes_on_room_with_detector_count(self):
         from src.baa_engine.atomic_functions import FuncRegistry
         entity = {"id": "E1", "type": "room", "properties": {"detector_count": 1}, "bbox": {}}
