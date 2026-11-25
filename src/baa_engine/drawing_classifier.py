@@ -692,6 +692,29 @@ def classify_sheet_type(primitives: list) -> Dict[str, Any]:
         ]
         return _result("elevation_section", "R1", 0.95, evidence)
 
+    # ── R2a 图元数过少（无建筑构件）──
+    # modern-building 复测（2026-11）：文件 375KB 但仅 2 个图元（1 INSERT + 1 MTEXT，
+    # 图层 dwgfree.com/0），无闭合多边形、无房间状面。R2 需 n≥1000 不触发，
+    # R3 需平面词元图层≥2 不触发，落入 R4 未知/reviewable，导致低适用性
+    # （1.7%）图纸被当作有效计入覆盖率分母。图元数过少且无建筑尺度 LINE
+    # 且无房间状闭合面时判不可审查（无建筑构件不可能可审查），不计入覆盖率分母。
+    # 注意：4 条 LINE 的矩形（test_parser_unit_normalization）是有效房间，
+    # 有建筑尺度 LINE，不触发 R2a。坐标可能是 mm 制（≥500mm）或米制（≥0.5m，
+    # 未归一化），用 l>=0.5 同时覆盖两者（mm 制 500mm=500≥0.5；米制 0.5m=0.5≥0.5）。
+    _has_building_scale_line = any(l >= 0.5 for l in line_lengths)
+    if (
+        n < 20
+        and room_like_count == 0
+        and closed_polygon_count == 0
+        and not _has_building_scale_line
+    ):
+        evidence = [
+            f"R2a 图元数 {n} < 20（无建筑构件）",
+            f"R2a 房间状闭合多边形 {room_like_count} / 闭合多边形 {closed_polygon_count} 均为 0",
+            f"R2a 无建筑尺度 LINE（≥500mm），判不可审查（不计入覆盖率分母）",
+        ]
+        return _result("unreviewable", "R2a", 0.9, evidence)
+
     # ── R2 不可审查（描线矢量化产物）──
     if (
         used_layers <= 2

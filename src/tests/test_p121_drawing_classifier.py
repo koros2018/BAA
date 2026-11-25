@@ -250,6 +250,37 @@ class TestClassifySheetType:
         assert r["rule"] == "R2"
         assert r["scope_mode"] == "non_plan"
 
+    def test_r2a_few_primitives_no_building(self):
+        """R2a：图元数 <20 且无建筑尺度 LINE 且无闭合面 → 不可审查。
+
+        modern-building 复测：375KB 但仅 2 图元（1 INSERT + 1 MTEXT），
+        无建筑构件，被判不可审查（不计入覆盖率分母）。
+        """
+        from src.baa_engine.drawing_classifier import classify_sheet_type
+
+        prims = [
+            _prim("INSERT", "dwgfree.com", width=10, height=10),
+            _prim("MTEXT", "0", width=2, height=1),
+        ]
+        r = classify_sheet_type(prims)
+        assert r["sheet_type"] == "unreviewable"
+        assert r["rule"] == "R2a"
+        assert r["scope_mode"] == "non_plan"
+        assert r["reviewable"] is False
+
+    def test_r2a_not_triggered_with_building_line(self):
+        """R2a 不触发：4 条建筑尺度 LINE（≥0.5m）构成有效房间。"""
+        from src.baa_engine.drawing_classifier import classify_sheet_type
+
+        prims = [
+            _prim("LINE", "0", width=3000, height=0, length=3000),
+            _prim("LINE", "0", width=0, height=4000, length=4000),
+            _prim("LINE", "0", width=3000, height=0, length=3000),
+            _prim("LINE", "0", width=0, height=4000, length=4000),
+        ]
+        r = classify_sheet_type(prims)
+        assert r["sheet_type"] != "unreviewable"
+
     def test_single_layer_low_micro_not_r2(self):
         # 单层占比高但微图元不足 70% → 不得判不可审查
         from src.baa_engine.drawing_classifier import classify_sheet_type
