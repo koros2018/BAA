@@ -5728,8 +5728,9 @@
     }
     return true;
   }
+  const DEFAULT_API_BASE = "http://localhost:8000";
   initApiClient({
-    apiBase: () => document.getElementById("api-base")?.value || "http://localhost:8000",
+    apiBase: () => document.getElementById("api-base")?.value || DEFAULT_API_BASE,
     getActiveKeyValue: getActiveKeyValue$1,
     currentTeamId: () => appState.teamId,
     currentProjectId: () => appState.projectId

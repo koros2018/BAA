@@ -221,10 +221,13 @@ import { loadInteractiveDrawing, locateEntity } from './components/drawing-viewe
 
 // ── 初始化 API 客户端 ──────────────────────────────────────
 // 注意：apiBase 不能调用 getApiBase()（会无限递归），直接读 DOM
+// 默认 API 地址支持构建时注入（VITE_API_BASE），云端部署时指向公网后端；
+// 未注入时回退到本地开发默认值 http://localhost:8000
+const DEFAULT_API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) || 'http://localhost:8000';
 initApiClient({
   apiBase: () =>
     (document.getElementById('api-base') as HTMLInputElement | null)?.value ||
-    'http://localhost:8000',
+    DEFAULT_API_BASE,
   getActiveKeyValue,
   currentTeamId: () => appState.teamId,
   currentProjectId: () => appState.projectId,

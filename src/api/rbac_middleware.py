@@ -54,6 +54,10 @@ class RBACMiddleware(BaseHTTPMiddleware):
             "/redoc",
             "/openapi.json",
             "/api/v1/standards",
+            # 前端 UI 入口与静态资源：生产模式下也需公开访问，
+            # 否则 BAA_ALLOW_ANONYMOUS=0 时浏览器无法加载前端页面。
+            "/",
+            "/static",
         ):
             if path.startswith(prefix):
                 needs_auth = False
