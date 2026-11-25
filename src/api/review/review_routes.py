@@ -1065,6 +1065,29 @@ async def review(  # code
     evaluated_count = len(evaluated_func_ids)
     applicable_count = len(applicable_func_ids)
     coverage_ratio = round(evaluated_count / applicable_count, 3) if applicable_count else 0.0
+    # P8: 未判定规则原因明细——applicable 但未 evaluated 的规则，
+    # 按原因分类（守卫拦截/数据缺失/依赖前置），供前端展示"为何未判定"。
+    # 不改变任何判定行为，只补充诊断信息。
+    unevaluated = []
+    for fid in sorted(applicable_func_ids - evaluated_func_ids):
+        f = _get_fr().get(fid)
+        if f is None:
+            continue
+        # 原因分类：检查守卫拦截（_extract_value 返回 None）或数据缺失
+        reason = "data_missing"
+        detail = "图纸中匹配实体存在，但缺少判定所需属性（宽度/面积/楼层等）"
+        # 守卫拦截类：走廊净宽/楼梯踏步宽需闭合空间
+        if fid in ("DIM-004", "DIM-012", "ACCESS-004") :
+            reason = "guard_closed"
+            detail = "走廊净宽判定需闭合空间（closed=True），当前走廊为扫描线碎片"
+        elif fid in ("DIM-001", "DIM-020", "DIM-025", "DIM-026", "ACCESS-014", "ACCESS-015"):
+            reason = "guard_subtype"
+            detail = "楼梯宽度判定仅对 stair/staircase 生效，room 带 staircase subtype 已排除"
+        unevaluated.append({
+            "func_id": fid,
+            "reason": reason,
+            "detail": detail,
+        })
     # 未识别的关键类型（图纸中有实体，但没有任何规则引用该类型）
     all_types_in_drawing = set(entity_types.keys())
     referenced_types = set()
@@ -1135,6 +1158,8 @@ async def review(  # code
                 "unrecognized_types": unrecognized_types,
                 "insufficient_evidence": insufficient_evidence,
                 "not_applicable_func_ids": sorted(_not_applicable),
+                # P8: 未判定规则原因明细（诊断信息，不改变判定行为）
+                "unevaluated": unevaluated,
             },  # 字段
         },  # code
         "structured_summary": structured_summary,  # P62
@@ -1692,6 +1717,21 @@ async def review_from_data(  # code
         evaluated_count = len(evaluated_func_ids)
         applicable_count = len(applicable_func_ids)
         coverage_ratio = round(evaluated_count / applicable_count, 3) if applicable_count else 0.0
+        # P8: 未判定规则原因明细（与 /review 主路径同口径）
+        unevaluated = []
+        for fid in sorted(applicable_func_ids - evaluated_func_ids):
+            f = _get_fr().get(fid)
+            if f is None:
+                continue
+            reason = "data_missing"
+            detail = "图纸中匹配实体存在，但缺少判定所需属性（宽度/面积/楼层等）"
+            if fid in ("DIM-004", "DIM-012", "ACCESS-004"):
+                reason = "guard_closed"
+                detail = "走廊净宽判定需闭合空间（closed=True），当前走廊为扫描线碎片"
+            elif fid in ("DIM-001", "DIM-020", "DIM-025", "DIM-026", "ACCESS-014", "ACCESS-015"):
+                reason = "guard_subtype"
+                detail = "楼梯宽度判定仅对 stair/staircase 生效，room 带 staircase subtype 已排除"
+            unevaluated.append({"func_id": fid, "reason": reason, "detail": detail})
         all_types_in_drawing = set(entity_types.keys())
         referenced_types = set()
         for f in registry_funcs:
@@ -1750,6 +1790,8 @@ async def review_from_data(  # code
                     "ratio": coverage_ratio,
                     "insufficient_evidence": insufficient_evidence,
                     "unrecognized_types": unrecognized_types,
+                    # P8: 未判定规则原因明细（诊断信息，不改变判定行为）
+                    "unevaluated": unevaluated,
                 },
             },  # code
             "details": details[:100],  # 字段

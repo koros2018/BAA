@@ -92,4 +92,40 @@ describe('renderReviewSummary coverage', () => {
     }));
     expect(container.innerHTML).toContain('33%');
   });
+
+  it('unevaluated 存在时渲染未判定数量与原因分布', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    renderReviewSummary(container, makeResult({
+      evaluated_rules: 59,
+      applicable_rules: 115,
+      ratio: 0.513,
+      insufficient_evidence: false,
+      unevaluated: [
+        { func_id: 'DIM-004', reason: 'guard_closed', detail: '走廊净宽判定需闭合空间' },
+        { func_id: 'ACCESS-014', reason: 'guard_subtype', detail: '楼梯宽度判定仅对 stair 生效' },
+        { func_id: 'AREA-004', reason: 'data_missing', detail: '缺少判定所需属性' },
+      ],
+    }));
+    const html = container.innerHTML;
+    expect(html).toContain('3 条规则未判定');
+    expect(html).toContain('数据缺失');
+    expect(html).toContain('非闭合空间');
+    expect(html).toContain('类型守卫');
+    expect(html).toContain('DIM-004');
+  });
+
+  it('unevaluated 为空时不渲染未判定区', () => {
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    renderReviewSummary(container, makeResult({
+      evaluated_rules: 115,
+      applicable_rules: 115,
+      ratio: 1.0,
+      insufficient_evidence: false,
+      unevaluated: [],
+    }));
+    const html = container.innerHTML;
+    expect(html).not.toContain('条规则未判定');
+  });
 });

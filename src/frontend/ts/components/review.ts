@@ -164,6 +164,39 @@ export function renderReviewSummary(container: HTMLElement | null, result: Recor
     const ratio = (cov.ratio as number) ?? 0;
     const insuff = cov.insufficient_evidence as boolean;
     const pct = Math.round((ratio as number) * 100);
+    // P8: 未判定规则原因明细（诊断信息）
+    const unevaluated = (cov.unevaluated || []) as Array<Record<string, unknown>>;
+    const unevalCount = unevaluated.length;
+    const reasonCounts: Record<string, number> = {};
+    unevaluated.forEach((u) => {
+      const r = (u.reason as string) || 'data_missing';
+      reasonCounts[r] = (reasonCounts[r] || 0) + 1;
+    });
+    const reasonLabels: Record<string, string> = {
+      data_missing: '数据缺失',
+      guard_closed: '非闭合空间',
+      guard_subtype: '类型守卫',
+    };
+    let unevalHtml = '';
+    if (unevalCount > 0) {
+      const reasonParts = Object.entries(reasonCounts).map(([r, c]) =>
+        '<span class="px-1.5 py-0.5 bg-gray-100 rounded text-[10px] text-gray-500">' +
+        (reasonLabels[r] || r) + ' ' + c + '</span>'
+      ).join(' ');
+      unevalHtml = '<div class="mt-2 pt-2 border-t border-gray-100">' +
+        '<div class="flex items-center justify-between">' +
+        '<span class="text-xs text-gray-500">' + unevalCount + ' 条规则未判定（数据不足）</span>' +
+        '<span class="text-[10px] text-gray-400 cursor-pointer" onclick="this.parentElement.parentElement.querySelector(\'.uneval-detail\').classList.toggle(\'hidden\')">查看原因 ▾</span>' +
+        '</div>' +
+        '<div class="flex flex-wrap gap-1 mt-1">' + reasonParts + '</div>' +
+        '<div class="uneval-detail hidden mt-2 max-h-32 overflow-y-auto text-[10px] text-gray-400 space-y-0.5">' +
+        unevaluated.slice(0, 30).map((u) =>
+          '<div>· ' + (u.func_id as string) + ' — ' + (u.detail as string) + '</div>'
+        ).join('') +
+        (unevalCount > 30 ? '<div class="text-gray-300">… 还有 ' + (unevalCount - 30) + ' 条</div>' : '') +
+        '</div>' +
+        '</div>';
+    }
     html += '<div class="card p-3 mb-3">' +
       '<div class="flex items-center justify-between mb-2">' +
       '<span class="text-xs font-semibold text-gray-500">📐 规则可达性</span>' +
@@ -178,6 +211,7 @@ export function renderReviewSummary(container: HTMLElement | null, result: Recor
         ? '<span class="text-xs text-orange-500 font-medium">⚠️ 证据不足，评分仅供参考</span>'
         : '<span class="text-xs text-green-500">✓ 判定充分</span>') +
       '</div>' +
+      unevalHtml +
       '</div>';
   }
 
