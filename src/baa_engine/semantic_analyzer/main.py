@@ -2760,17 +2760,24 @@ class SemanticAnalyzer:
             return
 
         # 出口中心点（bbox 中心）
+        # 零宽/零高出口（线/点状楼梯符号）仍参与判定：用非零维度作为中心，
+        # 两维均为零时退化为点（x, y）。避免跳过零维出口导致距离高估。
         exit_centers = []
         for ex in exits:
             bbox = ex.bbox or {}
-            if not bbox.get("width") and not bbox.get("height"):
-                continue
-            exit_centers.append(
-                (
-                    bbox.get("x", 0) + bbox.get("width", 0) / 2,
-                    bbox.get("y", 0) + bbox.get("height", 0) / 2,
+            w = bbox.get("width", 0) or 0
+            h = bbox.get("height", 0) or 0
+            if w == 0 and h == 0:
+                # 点状出口：直接用 (x, y)
+                exit_centers.append((bbox.get("x", 0), bbox.get("y", 0)))
+            else:
+                # 零宽/零高：用非零维度的一半作为中心偏移
+                exit_centers.append(
+                    (
+                        bbox.get("x", 0) + w / 2,
+                        bbox.get("y", 0) + h / 2,
+                    )
                 )
-            )
         if not exit_centers:
             return
 
