@@ -1557,6 +1557,19 @@ class AtomicFunction:  # class definition
                 sub = entity.get("subtype") or ""
                 if etype not in req_types and sub not in req_types:
                     return None
+            # P10：消防救援窗口语义守卫。DIM-032/087/114 是「消防救援窗口尺寸」
+            # 规则，但 target 含普通 window（经别名组 Group 3a 归并）。villa-details
+            # 复测：92 个普通住宅窗户（无 fire_rescue 语义）被误判为救援窗口，
+            # 产生 162 条 DIM-032/087/114 FAIL。纯 window 无显式语义时跳过判定，
+            # 与 DIM-005/DIM-008/DIM-010 守卫一致。
+            if func_id in ("DIM-032", "DIM-087", "DIM-114") and etype == "window":
+                if not (
+                    props.get("subtype")
+                    or props.get("detection_source")
+                    or props.get("is_fire_rescue")
+                    or props.get("fire_rescue")
+                ):
+                    return None
             # 门类防误报：普通 door/doorway 缺疏散语义（同 DIM-006/009/021）
             if etype in ("door", "doorway"):
                 explicit_evac = props.get("is_evacuation_door")
@@ -2023,6 +2036,13 @@ class AtomicFunction:  # class definition
                         # 允许零值（用于显式标记"无"/"不满足"），仅跳过空字符串
                         if isinstance(val, str) and val.strip() == "":
                             continue
+                        # P10：ATTR-010 楼梯间面积极小守卫。villa-details 复测：
+                        # STAIR_824/6653 是三角形踏步碎片（area_m2=0.02㎡，bbox
+                        # 255x190mm），被误判为楼梯间，ATTR-010 读 0.02㎡ 判
+                        # <4.5㎡ FAIL。真实楼梯间 ≥4.5㎡，碎片 <2㎡ 是误分类，
+                        # 跳过判定（与 P130 前室极小面积守卫一致）。
+                        if func_id == "ATTR-010" and key in ("area_m2", "area") and fv < 2.0:
+                            return None
                         return fv
                     except (TypeError, ValueError):
                         continue

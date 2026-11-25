@@ -3712,6 +3712,39 @@ class TestPhase32RescueWindowDimension:
         found = [e for e in entities if e.get("type") == "rescue_window"]
         assert not found, f"drawing-52 v5 不应含 rescue_window，发现 {len(found)} 个"
 
+    # ── P10：DIM-032/087/114 普通 window 无 fire_rescue 语义守卫 ────────
+    def test_dim032_skips_plain_window(self, reg):
+        """DIM-032 对普通 window（无 fire_rescue 语义）返回 None，不误判救援窗。"""
+        ent = {"type": "window", "properties": {"width": 0.4}, "bbox": {}}
+        assert reg.get("DIM-032").execute(ent) is None
+
+    def test_dim032_judges_fire_rescue_window(self, reg):
+        """DIM-032 对显式 fire_rescue window 仍判定（有语义证据）。"""
+        ent = {"type": "window", "properties": {"width": 1.5, "is_fire_rescue": True}, "bbox": {}}
+        r = reg.get("DIM-032").execute(ent)
+        assert r is not None and r.result == "PASS"
+
+    def test_dim087_skips_plain_window(self, reg):
+        """DIM-087 对普通 window（无 fire_rescue 语义）返回 None。"""
+        ent = {"type": "window", "properties": {"width": 0.4}, "bbox": {}}
+        assert reg.get("DIM-087").execute(ent) is None
+
+    def test_dim114_skips_plain_window(self, reg):
+        """DIM-114 对普通 window（无 fire_rescue 语义）返回 None。"""
+        ent = {"type": "window", "properties": {"width": 0.4}, "bbox": {}}
+        assert reg.get("DIM-114").execute(ent) is None
+
+    def test_attr010_skips_fragment_stair(self, reg):
+        """ATTR-010 对楼梯碎片（area_m2<2㎡）返回 None，不误判楼梯间面积。"""
+        ent = {"type": "stair", "properties": {"area_m2": 0.02}, "bbox": {}}
+        assert reg.get("ATTR-010").execute(ent) is None
+
+    def test_attr010_judges_real_stair(self, reg):
+        """ATTR-010 对真实楼梯间（area_m2≥2㎡）仍判定。"""
+        ent = {"type": "stair", "properties": {"area_m2": 8.0}, "bbox": {}}
+        r = reg.get("ATTR-010").execute(ent)
+        assert r is not None and r.result == "PASS"
+
     # ── UNSUPPORTED_2D_REASONS 数量（Phase 34 DIM-087 突破后为 129）──
     def test_unsupported_total_is_129_after_phase32(self):
         from src.baa_engine.atomic import UNSUPPORTED_2D_REASONS
