@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>BAA 全量审计总结报告 — 2026-11-18</title>
+<style>
+:root {
+  --bg:#0f1117;--card:#1a1d27;--border:#2a2d3a;
+  --text:#e2e4eb;--muted:#8b8fa3;--accent:#6c8cff;
+  --green:#34d399;--red:#f87171;--yellow:#fbbf24;--blue:#60a5fa;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'PingFang SC','Microsoft YaHei',system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.6}
+a{color:var(--accent);text-decoration:none}
+.container{max-width:1200px;margin:0 auto;padding:2rem 1.5rem}
+h1{font-size:1.8rem;font-weight:700;margin-bottom:.3rem;background:linear-gradient(135deg,var(--accent),#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent}
+h2{font-size:1.25rem;font-weight:600;margin:2rem 0 .8rem;color:var(--text);border-left:3px solid var(--accent);padding-left:.75rem}
+h3{font-size:1rem;font-weight:600;margin:1.2rem 0 .5rem;color:var(--muted)}
+.subtitle{color:var(--muted);font-size:.9rem;margin-bottom:2rem}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:1.25rem;margin-bottom:1rem}
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:1rem;margin-bottom:2rem}
+.kpi{text-align:center;padding:1rem;border-radius:10px}
+.kpi.critical{background:rgba(248,113,113,.12);border:1px solid rgba(248,113,113,.25)}
+.kpi.major{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.2)}
+.kpi.minor{background:rgba(96,165,250,.1);border:1px solid rgba(96,165,250,.2)}
+.kpi.low{background:rgba(52,211,153,.1);border:1px solid rgba(52,211,153,.2)}
+.kpi.num{font-size:2rem;font-weight:700;line-height:1.2}
+.kpi.label{font-size:.8rem;color:var(--muted);margin-top:.25rem}
+table{width:100%;border-collapse:collapse;font-size:.88rem}
+th{text-align:left;padding:.5rem .75rem;color:var(--muted);font-weight:500;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:.5rem .75rem;border-bottom:1px solid var(--border);vertical-align:top}
+tr:hover td{background:rgba(108,140,255,.04)}
+.tag{display:inline-block;padding:2px 8px;border-radius:4px;font-size:.75rem;font-weight:600}
+.tag-ok{background:rgba(52,211,153,.15);color:var(--green)}
+.tag-skip{background:rgba(139,143,163,.15);color:var(--muted)}
+.tag-fail{background:rgba(248,113,113,.15);color:var(--red)}
+.tag-invalid{background:rgba(251,191,36,.15);color:var(--yellow)}
+.tag-dedup{background:rgba(96,165,250,.15);color:var(--blue)}
+.badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:6px;font-size:.78rem;font-weight:600}
+.badge-c{background:rgba(248,113,113,.15);color:var(--red)}
+.badge-m{background:rgba(251,191,36,.15);color:var(--yellow)}
+.badge-min{background:rgba(96,165,250,.15);color:var(--blue)}
+.badge-l{background:rgba(52,211,153,.15);color:var(--green)}
+.progress-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-top:4px}
+.progress-fill{height:100%;border-radius:3px}
+.fill-green{background:var(--green)}
+.fill-blue{background:var(--blue)}
+.fill-yellow{background:var(--yellow)}
+.fill-red{background:var(--red)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:1rem}
+@media(max-width:768px){.two-col{grid-template-columns:1fr}}
+pre{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:1rem;overflow-x:auto;font-size:.82rem;color:var(--green)}
+ul{padding-left:1.2rem}
+li{margin-bottom:.3rem}
+.highlight-box{background:rgba(108,140,255,.08);border:1px solid rgba(108,140,255,.2);border-radius:8px;padding:1rem;margin:.8rem 0}
+.fade-in{animation:fadeIn .4s ease both}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+<div class="container fade-in">
+
+<h1>BAA 全量审计总结报告</h1>
+<p class="subtitle">数据范围：88 张图纸 · 2026-11-18 · HEAD commit（T1-T5 + DIM-002 门禁修复后）</p>
+
+<!-- KPI -->
+<div class="kpi-grid">
+  <div class="kpi critical"><div class="num" style="color:var(--red)">89</div><div class="label">去重后 Findings</div></div>
+  <div class="kpi critical"><div class="num" style="color:var(--red)">12</div><div class="label">Critical</div></div>
+  <div class="kpi major"><div class="num" style="color:var(--yellow)">7</div><div class="label">Major</div></div>
+  <div class="kpi minor"><div class="num" style="color:var(--blue)">1</div><div class="label">Minor</div></div>
+  <div class="kpi low"><div class="num" style="color:var(--green)">69</div><div class="label">Low</div></div>
+  <div class="kpi low"><div class="num" style="color:var(--green)">67.8%</div><div class="label">规则适用性可达</div></div>
+</div>
+
+<!-- 一、样本构成 -->
+<h2>一、样本构成与有效性</h2>
+<div class="two-col">
+  <div class="card">
+    <table>
+      <thead><tr><th>状态</th><th>数量</th><th>占比</th><th>说明</th></tr></thead>
+      <tbody>
+        <tr><td><span class="tag tag-ok">OK</span></td><td>49</td><td>55.7%</td><td>有效平面图，已执行审查</td></tr>
+        <tr><td><span class="tag tag-skip">SKIP</span></td><td>27</td><td>30.7%</td><td>电气/暖通/结构图，无疏散语义</td></tr>
+        <tr><td><span class="tag tag-invalid">INVALID</span></td><td>8</td><td>9.1%</td><td>Empty stub（占位文件）或 parse_failed</td></tr>
+        <tr><td><span class="tag tag-fail">FAIL</span></td><td>1</td><td>1.1%</td><td>baa-file-31f6d557e18e.dwg（AC1018 格式解析失败）</td></tr>
+        <tr><td><span class="tag tag-dedup">DEDUP</span></td><td>3</td><td>3.4%</td><td>同内容指纹重复样本，已从基线剔除</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3>无效 / 跳过明细</h3>
+    <table>
+      <thead><tr><th>文件</th><th>状态</th><th>原因</th></tr></thead>
+      <tbody>
+        <tr><td>2.1电气170825-报审.dxf</td><td><span class="badge badge-m">INVALID</span></td><td>empty_stub（15KB 占位文件）</td></tr>
+        <tr><td>6.火灾自动报警_（报审）_t3.dxf</td><td><span class="badge badge-m">INVALID</span></td><td>empty_stub</td></tr>
+        <tr><td>9.气体灭火（唯美图框）_t3.dxf</td><td><span class="badge badge-m">INVALID</span></td><td>empty_stub</td></tr>
+        <tr><td>A1IDC及通信机楼结构平面图*.dxf</td><td><span class="badge badge-m">INVALID</span></td><td>empty_stub</td></tr>
+        <tr><td>A1云计算中心_水消防*.dxf</td><td><span class="badge badge-m">INVALID</span></td><td>empty_stub</td></tr>
+        <tr><td>Demo - Industrial building (Roof).dxf</td><td><span class="badge badge-m">INVALID</span></td><td>parse_failed</td></tr>
+        <tr><td>baa-file-31f6d557e18e.dwg</td><td><span class="badge badge-c">FAIL</span></td><td>AutoCAD AC1018 格式，ezdwg 七级兜底全部失败</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- 二、规则可达性 -->
+<h2>二、规则可达性（88 张图纸并集）</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>口径</th><th>可判定规则数</th><th>分母</th><th>比例</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr>
+        <td>适用规则（别名归并后）</td><td>286</td><td>422</td>
+        <td><strong>67.8%</strong></td>
+        <td class="muted">全样本中目标类型至少出现一次的规则</td>
+      </tr>
+      <tr>
+        <td>严格口径（含全局上下文规则剔除）</td><td>123</td><td>286</td>
+        <td>43.0%</td>
+        <td>实际产出 PASS/FAIL 的函数调用次数</td>
+      </tr>
+      <tr>
+        <td>包容口径（含全局上下文规则）</td>
+        <td>126</td><td>286</td><td>44.1%</td><td>同上，含 requires_global_context 的 3 条</td>
+      </tr>
+      <tr style="background:rgba(52,211,153,.06)">
+        <td><strong>产品力口径（可判定）</strong></td>
+        <td><strong>119</strong></td><td><strong>188</strong></td>
+        <td><strong style="color:var(--green)">62.8%</strong></td>
+        <td>分母剔除 unsupported_2d（96条）+ 实现门禁（2条），为产品力评估口径</td>
+      </tr>
+    </tbody>
+  </table>
+  <div style="margin-top:1rem">
+    <div style="display:flex;justify-content:space-between;font-size:.82rem;color:var(--muted)">
+      <span>规则可用率（产品力口径）</span><span>62.8%</span>
+    </div>
+    <div class="progress-bar"><div class="progress-fill fill-green" style="width:62.8%"></div></div>
+  </div>
+</div>
+
+<h3>不可达规则主要缺口</h3>
+<div class="card">
+  <table>
+    <thead><tr><th>缺口类别</th><th>条数</th><th>说明</th></tr></thead>
+    <tbody>
+      <tr><td>目标类型在全样本中从未出现</td><td>~130+</td><td>water_tank/fire_pump/detector/road/fire_lane 等目标实体在真实图纸中极少标注</td></tr>
+      <tr><td>作用域聚合 partial（T1 修复前吞没）</td><td>28</td><td>目标存在但分布不均 → T1 已修复，现为 <span class="badge badge-l">low</span> 区域提示</td></tr>
+      <tr><td>本地适用但取不到判据值</td><td>~100+</td><td>无 floor/fire_zone/door_count 等容器材质，COUNT 类规则无法执行</td></tr>
+      <tr><td>DIM-002 fire_zone 面积异常（本次修复）</td><td>55</td><td>坐标系不一致导致 area_m2 = 数百万~数十亿㎡；现已通过面积合理性门禁过滤为 0 条</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 三、Findings 分析 -->
+<h2>三、Findings 分布与分析</h2>
+
+<div class="two-col">
+  <div class="card">
+    <h3>按函数排名（去重后 Top 15）</h3>
+    <table>
+      <thead><tr><th>函数</th><th>条数</th><th>严重度</th></tr></thead>
+      <tbody id="funcTable"></tbody>
+    </table>
+  </div>
+  <div class="card">
+    <h3>严重度分布</h3>
+    <div style="display:flex;flex-direction:column;gap:.5rem;margin-top:.5rem">
+      <div><div style="display:flex;justify-content:space-between;font-size:.82rem"><span>Critical</span><span>12 (13.5%)</span></div><div class="progress-bar"><div class="progress-fill fill-red" style="width:13.5%"></div></div></div>
+      <div><div style="display:flex;justify-content:space-between;font-size:.82rem"><span>Major</span><span>7 (7.9%)</span></div><div class="progress-bar"><div class="progress-fill fill-yellow" style="width:7.9%"></div></div></div>
+      <div><div style="display:flex;justify-content:space-between;font-size:.82rem"><span>Minor</span><span>1 (1.1%)</span></div><div class="progress-bar"><div class="progress-fill fill-blue" style="width:1.1%"></div></div></div>
+      <div><div style="display:flex;justify-content:space-between;font-size:.82rem"><span>Low</span><span>69 (77.5%)</span></div><div class="progress-bar"><div class="progress-fill fill-green" style="width:77.5%"></div></div></div>
+    </div>
+    <div class="highlight-box" style="margin-top:1rem">
+      <strong>T1-T5 + DIM-002 修复效果：</strong>
+      <ul style="margin-top:.4rem;padding-left:1.2rem">
+        <li>DIM-002 critical：55 → <strong>0</strong>（全部确认为坐标异常假阳性）</li>
+        <li>critical 总数：67 → <strong>12</strong>（↓82%）</li>
+        <li>findings 总数：144 → <strong>89</strong>（↓38%）</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h3>各文件 Findings 明细</h3>
+  <table>
+    <thead><tr><th>图纸名称</th><th>实体数</th><th>作用域</th><th>Findings</th><th>严重度</th><th>可达率</th><th>可判定率</th></tr></thead>
+    <tbody id="fileTable"></tbody>
+  </table>
+</div>
+
+<!-- 四、关键问题清单 -->
+<h2>四、关键问题清单（需设计侧关注）</h2>
+
+<div class="card" style="border-color:rgba(248,113,113,.3)">
+  <h3 style="color:var(--red)">🔴 P0：baa-file-31f6d557e18e.dwg 解析失败</h3>
+  <p style="font-size:.88rem;color:var(--muted);margin:.5rem 0">
+    AutoCAD AC1018（2004 版）格式，ezdwg 直读和导出均失败，报错：<code>ValueError: format error: section page info truncated</code>。当前七级兜底策略全部未能读取该文件。
+  </p>
+  <div class="highlight-box">
+    <strong>解决方案：</strong>请用 LibreCAD（开源免费）打开该 DWG 后另存为 DXF 格式，再上传至 BAA 审查。<br>
+    <strong>后续改进：</strong>已在 dwg_convert.py 新增 aspose-cad 转换路径（tier 2.5），部署后此文件有望自动解析。
+  </div>
+</div>
+
+<div class="card" style="border-color:rgba(251,191,36,.3)">
+  <h3 style="color:var(--yellow)">🟡 P1：EXIST 规则低置信区域提示（27 条）</h3>
+  <p style="font-size:.88rem;color:var(--muted);margin:.5rem 0">
+    多张图纸（东莞通、villa-details、drawing-52 等）出现 TARGET TYPE MISSING 类 <span class="badge badge-l">low</span> finding。T1 修复后这些从"静默消失"变为显式 low 级区域提示，帮助设计师定位缺失的设施类型。
+  </p>
+  <ul style="font-size:.85rem;color:var(--muted)">
+    <li>东莞通：EXIST-001/003/007/009/017/037/050/061 各 1 条（共 8 种消防设施缺失提示）</li>
+    <li>villa-details：EXIST-028/036/066/081 各 1 条</li>
+    <li>drawing-52：EXIST-001~009 中多种缺失，但目标类型（room/corridor/stair）大量识别不足</li>
+  </ul>
+</div>
+
+<div class="card" style="border-color:rgba(96,165,250,.3)">
+  <h3 style="color:var(--blue)">🔵 P2：DIM-004 / DIM-012 / ACCESS-004 走廊宽度违规</h3>
+  <p style="font-size:.88rem;color:var(--muted);margin:.5rem 0">
+    drawing-52（11 findings 中的核心项）有多条走廊宽度不足 1.1m 的判定。根源在于扫线法在非闭合 corridor 上产生了伪空间。T2 已为非闭合走廊添加 closed=True 门禁，待下一轮审计验证是否消除。
+  </p>
+</div>
+
+<div class="card">
+  <h3>📋 P3：DIST-005/DIST-008/COUNT-019 其他违规</h3>
+  <ul style="font-size:.85rem;color:var(--muted)">
+    <li><strong>DIST-005（2条）</strong>：synth_fire_lane / drawing-52 — 消防车道距离超标</li>
+    <li><strong>DIST-008（2条）</strong>：synth_fire_lane — 排烟窗间距超标</li>
+    <li><strong>COUNT-019（2条）</strong>：synth_fire_lane — 防火分区安全出口不足 ≥2 个</li>
+    <li><strong>DIM-001/020/025/026（各 1 条）</strong>：staircase 净宽相关，出现在 drawing-52 和多栋 demo 模板</li>
+  </ul>
+</div>
+
+<!-- 五、T1-T5 + DIM-002 修复效果对照 -->
+<h2>五、本轮修复效果对照表</h2>
+<div class="card">
+  <table>
+    <thead><tr><th>任务</th><th>修复内容</th><th>修复前</th><th>修复后</th><th>影响范围</th></tr></thead>
+    <tbody>
+      <tr>
+        <td><strong>T1</strong></td><td>EXIST partial → low 区域提示</td>
+        <td>28 条 EXIST 静默（既不计数也不产出）</td>
+        <td>显式 <span class="badge badge-l">low</span> finding</td>
+        <td>所有有 target 类型的图纸</td>
+      </tr>
+      <tr>
+        <td><strong>T2</strong></td><td>doorway 退出疏散门判定</td>
+        <td>277 个 doorway 全部被 DIM-113 误判（东莞通 21 条中的 57%）</td>
+        <td>添加 is_evacuation_door 守卫</td>
+        <td>东莞通等含大量门洞的图纸</td>
+      </tr>
+      <tr>
+        <td><strong>T3</strong></td><td>前室互斥归属 + elevator_lobby 证据门禁</td>
+        <td>AREA-002/DIM-018/DIM-019 重复判 ante chamber</td>
+        <td>互斥归属到单一前室规则</td>
+        <td>含前室的建筑图纸</td>
+      </tr>
+      <tr>
+        <td><strong>T4</strong></td><td>DIM-021/022 floor/occupancy 证据门禁</td>
+        <td>无 floor 信息时对所有门一刀切判定</td>
+        <td>需要首层 or 人员密集场所证据才判定</td>
+        <td>villa-details 等含普通门的图纸</td>
+      </tr>
+      <tr>
+        <td><strong>T5</strong></td><td>restroom 分类坍缩撤回 + 尺度异常图纸处理</td>
+        <td>restroom.dxf 9978 个 LINE 全被判为 window</td>
+        <td>识别无单位/尺度异常图纸时降级处理</td>
+        <td>restroom 等描线/矢量化产物</td>
+      </tr>
+      <tr style="background:rgba(108,140,255,.06)">
+        <td><strong>DIM-002</strong></td>
+        <td>fire_zone 面积合理性门禁（&gt;50万㎡ 跳过）</td>
+        <td>55 条 critical（1号厂房坐标系错误）</td>
+        <td>0 条 critical</td>
+        <td>1号厂房等多图层坐标系图纸</td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- 六、全量 49 张有效图纸一览 -->
+<h2>六、全量有效图纸审计一览</h2>
+<div class="card" style="max-height:500px;overflow-y:auto">
+  <table>
+    <thead><tr><th>#</th><th>文件</th><th>实体</th><th>未识别</th><th>作用域</th><th>Findings</th><th>Critical</th><th>Major</th><th>Low</th><th>可达率</th><th>可判定率</th></tr></thead>
+    <tbody id="allFilesTable"></tbody>
+  </table>
+</div>
+
+<!-- 七、下一步建议 -->
+<h2>七、下一步工作建议</h2>
+<div class="two-col">
+  <div class="card">
+    <h3>优先级排序</h3>
+    <ol style="padding-left:1.2rem">
+      <li><strong>P0 — DWG 解析增强</strong><br/>完成 aspose-cad 部署，提升 AC1018/T3 格式兼容率</li>
+      <li><strong>P1 — EXIST 规则覆盖提升</strong><br/>target 类型识别（water_tank/fire_pump/detector）覆盖率仍低于 20%</li>
+      <li><strong>P2 — 走廊非闭合门禁验证</strong><br/>T2 closed=True 门禁对 dim-004 效果的正式回归确认</li>
+      <li><strong>P3 — 实体识别优化</strong><br/>东莞通 41.3% entity 是 other；restroom 全量坍缩问题根本修复</li>
+    </ol>
+  </div>
+  <div class="card">
+    <h3>数据口径说明</h3>
+    <ul>
+      <li>有效图纸：<strong>49 张</strong>（排除 8 张 invalid + 27 张 skip + 3 张 dedup + 1 张 fail）</li>
+      <li>Rule 总量：<strong>422 条</strong>（dim 124 / dist 34 / area 26 / count 30 / exist 128 / attr 23 / light 5 / evac 4 / access 16 / thermal 16 / structural 16）</li>
+      <li>Product 口径分母：<strong>188 条</strong>（剔除 unsupported_2d 96 条 + 实现门禁 2 条）</li>
+      <li>本报告 findings 均已做 func_id + entity_id 联合去重</li>
+    </ul>
+  </div>
+</div>
+
+<p style="text-align:center;color:var(--muted);font-size:.78rem;margin-top:2rem">
+  生成时间：2026-11-18 &nbsp;·&nbsp; 引擎版本：T1-T5 + DIM-002 门禁已合并 &nbsp;·&nbsp; 原始数据：data/fp_rate_audit_report.json
+</p>
+</div>
+
+<script>
+const funcData = [
+  ["ACCESS-004","3","major×2 / low×1"],
+  ["DIM-004","2","critical×1 / low×1"],
+  ["DIM-012","2","major×1 / low×1"],
+  ["DIST-005","2","critical×1 / low×1"],
+  ["DIST-008","2","critical×1 / low×1"],
+  ["COUNT-019","2","critical×1 / low×1"],
+  ["DIM-001","1","low"],
+  ["DIM-020","1","low"],
+  ["DIM-025","1","low"],
+  ["DIM-026","1","low"],
+  ["EXIST-001","1","low"],
+  ["EXIST-064","1","low"],
+  ["EXIST-081","1","low"],
+  ["EXIST-028","1","low"],
+  ["EXIST-036","1","low"],
+];
+const ft = document.getElementById('funcTable');
+funcData.forEach(([fn,cnt,sev]) => {
+  const row = document.createElement('tr');
+  row.innerHTML = `<td><code>${fn}</code></td><td>${cnt}</td><td>${sev}</td>`;
+  ft.appendChild(row);
+});
+
+const rawData = [
+  ["1","Demo - Hotel (Template F1-F2-F3)","80","0","1(grid)","0","—","—","—","2.0%","5.3%"],
+  ["2","Demo - Industrial building (Template F-1)","20","0","1(grid)","0","—","—","—","0.0%","0.0%"],
+  ["3","Demo - Industrial building (Template F0)","40","0","1(grid)","0","—","—","—","1.1%","3.3%"],
+  ["4","Demo - Industrial building (Template F1)","45","0","1(grid)","0","—","—","—","1.1%","3.2%"],
+  ["5","Demo - Multi-family block (Template F-1)","36","0","1(grid)","0","—","—","—","0.0%","0.0%"],
+  ["6","Demo - Multi-family block (Template F0)","41","0","1(grid)","0","—","—","—","1.1%","3.2%"],
+  ["7","Demo - Multi-family block (Template F1-F2-F3)","86","0","1(grid)","0","—","—","—","1.2%","3.8%"],
+  ["8","Demo - Multi-family block (Template F4)","27","4","1(grid)","0","—","—","—","0.0%","0.0%"],
+  ["9","Demo - One-storey office (Template F0)","54","0","1(grid)","0","—","—","—","1.1%","3.3%"],
+  ["10","Demo - Restaurant (Template F0)","27","0","1(grid)","0","—","—","—","1.3%","3.8%"],
+  ["11","Demo - Single-family house (Template F-1)","17","0","1(grid)","0","—","—","—","0.0%","0.0%"],
+  ["12","Demo - Single-family house (Template F0)","34","0","1(grid)","0","—","—","—","1.2%","3.8%"],
+  ["13","Demo - Single-family house (Template F1)","38","0","1(grid)","0","—","—","—","1.2%","3.8%"],
+  ["14","Demo - Two-storey office (Template F0)","71","0","1(grid)","0","—","—","—","1.1%","3.3%"],
+  ["15","Demo - Two-storey office (Template F1)","65","0","1(grid)","0","—","—","—","1.1%","3.3%"],
+  ["16","drawing-52","301","317","2(grid)","11","—","—","11","17.9%","31.7%"],
+  ["17","multiple-stadion","2606","48","19(grid)","3","—","—","3","10.6%","21.4%"],
+  ["18","plans-of-a-two-family-house","335","391","20(grid)","0","—","—","—","7.8%","20.0%"],
+  ["19","villa-details","8628","968","18(grid)","4","—","—","4","8.4%","23.1%"],
+  ["20","synth_3d_clear_height","2","0","1(grid)","0","—","—","—","75.0%","75.0%"],
+  ["21","synth_anteroom","10","0","1(grid)","0","—","—","—","24.2%","45.8%"],
+  ["22","synth_control_room","17","2","1(grid)","0","—","—","—","16.5%","32.6%"],
+  ["23","synth_control_room_violation","4","0","1(grid)","2","—","—","2","15.6%","38.5%"],
+  ["24","synth_escape_stair","8","0","1(grid)","0","—","—","—","12.2%","21.4%"],
+  ["25","synth_evac","37","1","1(grid)","0","—","—","—","8.3%","14.5%"],
+  ["26","synth_external_stair","10","0","1(grid)","0","—","—","—","11.1%","20.4%"],
+  ["27","synth_fire_elev_lobby","6","0","1(grid)","0","—","—","—","13.0%","29.0%"],
+  ["28","synth_fire_elevator","7","0","1(grid)","0","—","—","—","14.1%","30.3%"],
+  ["29","synth_fire_lane","18","1","1(grid)","6","—","—","6","14.9%","28.2%"],
+  ["30","synth_fire_lane_violation","4","0","1(grid)","0","—","—","—","18.5%","30.3%"],
+  ["31","synth_fire_lobby","16","2","1(grid)","0","—","—","—","16.1%","29.4%"],
+  ["32","synth_generator_room","18","1","1(grid)","0","—","—","—","10.4%","21.9%"],
+  ["33","synth_generator_room_violation","4","0","1(grid)","1","—","—","1","5.5%","14.3%"],
+  ["34","synth_narrow_corridor","30","2","1(grid)","0","—","—","—","3.6%","6.2%"],
+  ["35","synth_office_compliant","42","1","1(grid)","0","—","—","—","18.5%","32.3%"],
+  ["36","synth_office_mixed","34","2","1(grid)","0","—","—","—","3.9%","6.8%"],
+  ["37","synth_pump_room","17","2","1(grid)","0","—","—","—","13.8%","27.3%"],
+  ["38","synth_refuge_floor","4","0","1(grid)","0","—","—","—","7.9%","17.9%"],
+  ["39","synth_refuge_passage","12","0","1(grid)","0","—","—","—","16.9%","37.5%"],
+  ["40","synth_refuge_room","4","0","1(grid)","0","—","—","—","4.9%","11.5%"],
+  ["41","synth_scissor_stair","7","0","1(grid)","0","—","—","—","13.5%","24.4%"],
+  ["42","synth_smoke_proof_stair","10","0","1(grid)","0","—","—","—","14.3%","28.6%"],
+  ["43","synth_staircase_corridor","10","0","1(grid)","0","—","—","—","39.4%","63.8%"],
+  ["44","东莞通-建筑","10134","0","102(grid)","20","—","—","20","27.8%","54.3%"],
+  ["45","1号厂房平面图","9359","147","55(compartment)","32","—","—","32","18.8%","33.7%"],
+  ["46","A23云计算中心平面图","8572","61","205(grid)","19","—","—","19","23.9%","44.4%"],
+  ["47","baa-file-5840029dbcb8","8942","2945","1240(grid)","2","—","—","2","19.0%","32.9%"],
+  ["48","baa-file-e4a98405fd6c","9931","156","6456(grid)","32","—","—","32","25.4%","46.4%"],
+];
+const af = document.getElementById('allFilesTable');
+rawData.forEach(row => {
+  const tr = document.createElement('tr');
+  tr.innerHTML = row.map((v,i) => i===0?`<td>${v}</td>`:`<td>${v}</td>`).join('');
+  af.appendChild(tr);
+});
+</script>
+</body>
+</html>
