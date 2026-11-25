@@ -141,8 +141,8 @@ export async function runReview(): Promise<void> {
   }
 }
 
-/** 渲染审查摘要卡片 */
-function renderReviewSummary(container: HTMLElement | null, result: Record<string, unknown>): void {
+/** 渲染审查摘要卡片（导出供组件单测验证 coverage 展示） */
+export function renderReviewSummary(container: HTMLElement | null, result: Record<string, unknown>): void {
   if (!container) return;
   const vs = (result.summary || {}) as Record<string, unknown>;
   const tc = (vs.confidence_tier_counts || { confirmed: 0, suspected: 0, needs_review: 0 }) as Record<string, number>;
@@ -154,6 +154,32 @@ function renderReviewSummary(container: HTMLElement | null, result: Record<strin
     '<div class="card p-2 text-center"><div class="text-lg font-bold text-yellow-600">' + (tc.suspected || 0) + '</div><div class="text-xs text-gray-400">🟡 疑似违规</div></div>' +
     '<div class="card p-2 text-center"><div class="text-lg font-bold text-orange-600">' + (tc.needs_review || 0) + '</div><div class="text-xs text-gray-400">🔴 建议复核</div></div>' +
     '</div>';
+
+  // P8: 规则可达性展示——可判定率 + insufficient_evidence 提示
+  // 让用户看到"哪些规则因数据不足无法判定"，避免虚报率影响整体分数感知
+  const cov = (vs.coverage || {}) as Record<string, unknown>;
+  if (cov && typeof cov === 'object' && Object.keys(cov).length > 0) {
+    const evalRules = (cov.evaluated_rules as number) || 0;
+    const appRules = (cov.applicable_rules as number) || 0;
+    const ratio = (cov.ratio as number) ?? 0;
+    const insuff = cov.insufficient_evidence as boolean;
+    const pct = Math.round((ratio as number) * 100);
+    html += '<div class="card p-3 mb-3">' +
+      '<div class="flex items-center justify-between mb-2">' +
+      '<span class="text-xs font-semibold text-gray-500">📐 规则可达性</span>' +
+      '<span class="text-xs text-gray-400">' + evalRules + ' / ' + appRules + ' 条已判定</span>' +
+      '</div>' +
+      '<div class="w-full bg-gray-100 rounded-full h-2 mb-1">' +
+      '<div class="bg-blue-500 h-2 rounded-full" style="width:' + pct + '%"></div>' +
+      '</div>' +
+      '<div class="flex items-center justify-between">' +
+      '<span class="text-xs text-gray-500">可判定率 ' + pct + '%</span>' +
+      (insuff
+        ? '<span class="text-xs text-orange-500 font-medium">⚠️ 证据不足，评分仅供参考</span>'
+        : '<span class="text-xs text-green-500">✓ 判定充分</span>') +
+      '</div>' +
+      '</div>';
+  }
 
   // D1-T4: 依据标准集徽章
   const stdCode = (result.standard_set_code as string) || '';
