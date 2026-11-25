@@ -310,7 +310,9 @@ class SemanticAnalyzer:
 
         # Step 1: 图元分类归并
         _report("classify", 0.1, "图元分类归并")
-        entities = self._classify_entities(primitives)  # assign
+        # G7：块引用语义接入——把 DrawingParser 产出的结构化块引用
+        # （块名/ATTRIB/旋转/缩放）传入分类，落库到 INSERT 图元属性。
+        entities = self._classify_entities(primitives, block_refs=block_refs)  # assign
 
         # ── P5：平行线群聚类补充 stair 识别（Layer="0" 单层图纸踏步 LINE）──
         try:

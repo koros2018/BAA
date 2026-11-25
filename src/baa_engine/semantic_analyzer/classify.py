@@ -1,12 +1,12 @@
 """Semantic classifier — layer + geometry + entity-level."""
 
-from typing import Dict, List
+from typing import Dict, List, Optional
 from .layer_rules import LAYER_RULES, SHORT_LAYER_RULES, is_substring_keyword
 from .models import SemanticEntity
 from .merge import _merge_overlapping
 from .meta import _parse_meta_entities
 from .room import _is_near_closed
-from .block_semantics import BLOCK_FALLBACK_TYPE, classify_block_name
+from .block_semantics import BLOCK_FALLBACK_TYPE, attach_block_refs, classify_block_name
 from .legend_rules import lookup_legend
 from ..drawing_parser import RawPrimitive
 
@@ -345,12 +345,22 @@ def summarize_unclassified_reasons(entities: List[dict]) -> Dict[str, int]:
     return {reason: counts[reason] for reason in sorted(counts, key=lambda r: (-counts[r], r))}
 
 
-def _classify_entities(self, primitives: List[RawPrimitive]) -> List[SemanticEntity]:
+def _classify_entities(
+    self, primitives: List[RawPrimitive], block_refs: Optional[List[Dict]] = None
+) -> List[SemanticEntity]:
     """图元分类归并"""
     # 优先解析 META 图层（合成图纸结构化数据）
     meta_entities = _parse_meta_entities(self, primitives)
     if meta_entities:
         return meta_entities
+
+    # G7：块引用语义接入。DrawingParser 产出的结构化块引用（块名/ATTRIB/
+    # 旋转/缩放）此前被丢弃——attach_block_refs 已实现但从未被调用，块引用
+    # 属性（block_attribs/block_rotation/block_x_scale/block_y_scale）不落库，
+    # 分类时无法用块属性做图例兜底/语义增强。接入后 INSERT 图元携带块引用
+    # 属性，供 classify_block_name 图例兜底与后续属性抽取（G9）消费。
+    if block_refs:
+        attach_block_refs(primitives, block_refs)
 
     entities = []
 

@@ -396,6 +396,47 @@ class TestEndToEnd:
         assert "door" in types  # 块名命中
 
 
+class TestG7BlockRefsInAnalyze:
+    """G7：块引用语义接入主分析管线。
+
+    attach_block_refs 此前已实现但从未被调用——DrawingParser 产出的结构化
+    块引用（块名/ATTRIB/旋转/缩放）被丢弃，INSERT 图元不携带 block_attribs/
+    block_rotation。接入后 analyze 的 block_refs 参数传递到 _classify_entities，
+    块引用属性落库到 INSERT 图元，供分类图例兜底与属性抽取（G9）消费。
+    """
+
+    def test_analyze_writes_block_attribs_to_entities(self, tmp_path):
+        doc = ezdxf.new("R2010")
+        blk = doc.blocks.new(name="HYDRANT_BLK")
+        blk.add_line((0, 0), (100, 0))
+        blk.add_attdef("TAG", (10, 10), dxfattribs={"height": 5})
+        msp = doc.modelspace()
+        ins = msp.add_blockref("HYDRANT_BLK", (500, 500), dxfattribs={"layer": "0"})
+        ins.add_attrib("TAG", "消火栓")
+        path = tmp_path / "t_g7.dxf"
+        doc.saveas(str(path))
+
+        parsed = DrawingParser().parse(str(path))
+        assert parsed.success, parsed.error
+        assert parsed.block_refs, "解析应产出块引用"
+
+        result = SemanticAnalyzer().analyze(
+            parsed.primitives,
+            parsed.dimensions,
+            block_refs=parsed.block_refs,
+        )
+        # 至少一个实体携带块引用属性（G7 接入生效）
+        with_attribs = [
+            e
+            for e in result["entities"]
+            if e["properties"].get("block_attribs") or e["properties"].get("block_rotation") is not None
+        ]
+        assert with_attribs, "G7 接入后实体应携带 block_attribs/block_rotation"
+        # 图例兜底命中：块名未命中规则表时用 ATTRIB 文本分类
+        types = {e["type"] for e in result["entities"]}
+        assert "fire_hydrant" in types
+
+
 def _legend_primitives(n=3):
     prims = []
     for i in range(n):
