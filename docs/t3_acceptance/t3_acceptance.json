@@ -739,7 +739,7 @@
         "plan_region_count": 6,
         "component_counts": {
           "walls": 1165,
-          "doors": 236,
+          "doors": 227,
           "windows": 95,
           "columns": 8
         },

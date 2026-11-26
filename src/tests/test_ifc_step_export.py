@@ -145,6 +145,7 @@ def _door_block(doc, x, y, rot=0):
         blk = doc.blocks.new(name="$DorLib2D$00000002")
         blk.add_line((0, 0), (900, 0))
         blk.add_line((0, 0), (0, 900))
+        blk.add_arc((0, 0), radius=900, start_angle=0, end_angle=90)
     doc.modelspace().add_blockref(
         "$DorLib2D$00000002", (x, y), dxfattribs={"layer": "WINDOW", "rotation": rot}
     )

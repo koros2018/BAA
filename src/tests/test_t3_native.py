@@ -44,9 +44,11 @@ def _make_t3_doc():
         wall(x, 0, x, 4200)
 
     # 门：天正门库块挂 WINDOW 层（旧管线按图层错分为 window）
+    # 真实天正门符号含门扇开启弧（ARC≥1）；ARC=0 判据排除电梯门/防火门等退化块
     door_blk = doc.blocks.new(name="$DorLib2D$00000002")
     door_blk.add_line((0, 0), (900, 0))
     door_blk.add_line((0, 0), (0, 900))
+    door_blk.add_arc((0, 0), radius=900, start_angle=0, end_angle=90)
     msp.add_blockref(
         "$DorLib2D$00000002", (3750, 100), dxfattribs={"layer": "WINDOW", "rotation": 0}
     )

@@ -612,6 +612,22 @@ def _block_local_bbox(doc, block_name: str) -> Optional[Tuple[float, float, floa
     return min(xs), min(ys), max(xs), max(ys)
 
 
+def _block_has_arc(doc, block_name: str) -> bool:
+    """块定义内是否含 ARC（门扇开启弧）。
+
+    天正门符号（``$DorLib2D$*``）的墙洞门含 ARC（门扇开启弧，1~2 个）；
+    而电梯门/防火门等特殊符号（如 ``$DORLIB2D$00000127``/``$DorLib2D$00000213``）
+    块内为退化 LWPOLYLINE（无 ARC、无面积），非墙洞门。ARC=0 判据排除这些误报。
+    """
+    try:
+        block = doc.blocks.get(block_name)
+    except Exception:
+        return True  # 块不可读时保守判为门（不误伤）
+    if block is None:
+        return True
+    return any(e.dxftype() == "ARC" for e in block)
+
+
 def _openings_for_region(
     region_items: Sequence[dict], region_idx: int, face_segs, doc
 ) -> Tuple[List[dict], List[dict]]:
@@ -623,6 +639,11 @@ def _openings_for_region(
             continue
         block_up = it["block"].upper()
         if block_up.startswith(DOOR_BLOCK_PREFIX):
+            # ARC=0 判据：天正墙洞门符号含门扇开启弧（ARC≥1）；电梯门/防火门等
+            # 特殊符号（$DORLIB2D$00000127/$DorLib2D$00000213）块内为退化
+            # LWPOLYLINE（无 ARC、无面积），非墙洞门，排除以免误报。
+            if not _block_has_arc(doc, it["block"]):
+                continue
             doors.append(
                 {
                     "kind": "door",
