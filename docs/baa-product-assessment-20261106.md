@@ -2734,3 +2734,36 @@ elif entity.dxftype() == "CIRCLE":
 - synth_* 合成验证用例：预期违规（楼梯 900mm、泵数量、水罐尺寸等）
 - 东莞通 EVAC-002/003 ROOM_6717 55.6m 真实疏散距离超标
 - villa-details DOOR_1434/5824 760mm 真实疏散门宽违规（21.17 已确证）
+
+---
+
+### 21.19 水罐/水池 TEXT 关键词 HVAC 负语境守卫（2026-11-27，`05ed2df` 之后）
+
+**背景**：1号厂房图纸 1 条 DIM-037 major（WATER_TANK_1643，1.5m < 2.0m 消防
+水箱有效水位）确认为误报——实体 text 属性为"批注：屋面增设成品不锈钢空调
+补水箱"（HVAC 空调补水箱，非消防设施），bbox 2.25km×1.5km、位于 240km 偏移
+坐标，仅是批注文本块。classify.py TEXT 分支的泛化关键词 `"水箱" in text →
+water_tank`（L963）无防火语境限定，把 HVAC/给排水批注误识别为水罐。
+全量排查 8 个 water_tank 实体：synth_* ×6（合法）+ 1号厂房批注（误报）+
+ecf4a9"生活水箱"（非消防，误报）。
+
+**修复**（`classify.py` L963）：TEXT 分支 "水箱"/"水池" 关键词增加负语境
+守卫——文本含 "空调/补水/生活/热水/冷水" 时归 "other"（HVAC/给排水设备，
+非消防判定目标）；"消防水箱"/"消防水池"/无负语境泛化词行为不变。
+
+**效果**：
+- 1号厂房 water_tank 实体 1 → 0，DIM-037 major 清零（全量 3 → 2，仅余
+  synth 预期违规 2 条）
+- 全量审计去重后 findings 100 → **92**（major 22→21、low 55→48：实体数
+  随 PUB_DIM/水罐修复减少，EXIST low 提示相应收敛）
+- 新增回归测试 7 条（`test_water_tank_text_guard.py`：HVAC/生活/热水负语境
+  ×3 + 消防水箱/泛化水箱/泛化水池/消防水池正例 ×4）
+- 全量 pytest：**4124 passed**（5 failed 为预置 RBAC 403/KeyError）
+
+**剩余 findings 定性（去重后 92 条：critical 21 / major 21 / minor 2 / low 48）**：
+- critical 21：CORRIDOR_7051 595mm 真实窄走廊 ×3 + ROOM_060 EVAC-001 ×1
+  （baa-file 两版本 DWG）+ synth 合成用例预期违规 + 东莞通 EVAC 55.6m 真实超标
+- major 21：synth 预期违规 15（DIM-001/020/025 STAIRCASE ×4 各、DIM-037 ×2、
+  AREA/ATTR/COUNT）+ villa DIM-033/034 真实门宽 4
+- minor 2：villa STAIR 254.8mm < 280mm 踏步边缘案例
+- low 48：EXIST-\* scope 设施缺失提示（每图纸每规则至多 1 条，正常功能输出）

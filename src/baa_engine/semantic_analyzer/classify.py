@@ -960,10 +960,15 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
             return "heat_detector"
         if "报警" in text or "ALARM" in text_upper:  # check: membership test
             return "fire_alarm"
-        if "消防水箱" in text or "水箱" in text:  # check: membership test
-            return "water_tank"
-        if "消防水池" in text or "水池" in text:  # check: membership test
-            return "water_reservoir"
+        # PUB_DIM v1 关联（2026-11-27）: 泛化 "水箱"/"水池" 关键词须排除 HVAC/
+        # 生活给排水负语境。1号厂房图纸批注"屋面增设成品不锈钢空调补水箱"
+        # （bbox 2.25km、位于 240km 偏移坐标）被误识别为 water_tank，触发
+        # DIM-037 major（1.5m<2.0m）。"空调/补水/生活/热水/冷水" 语境下的
+        # 水箱/水池属 HVAC 或给排水设备，非消防设施，不得归为水罐判定目标。
+        if "水箱" in text or "水池" in text:  # check: membership test
+            if any(neg in text for neg in ("空调", "补水", "生活", "热水", "冷水")):
+                return "other"
+            return "water_tank" if "水箱" in text else "water_reservoir"
         if "广播" in text or "音箱" in text or "SPEAKER" in text_upper:  # check: membership test
             return "emergency_broadcast"
         if "应急照明" in text or "EVAC" in text_upper:  # check: membership test
