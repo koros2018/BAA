@@ -807,6 +807,18 @@ class AtomicFunction:  # class definition
             and props.get("closed") is not True
         ):
             return None
+        # 走廊碎片守卫（2026-11-27）：3 点 L 形折线（point_count<4）被当作闭合
+        # 区域（classify.py point_count>=3 → closed=True），净宽来自 bbox 短边，
+        # 非真实走廊。drawing-52 v5 的 CORRIDOR_545（LWPOLYLINE 3A1，3 点 L 形，
+        # 净宽 0.635m）因此被 DIM-004/012/ACCESS-004 三条 critical 误判。真实
+        # 走廊为矩形/多边形（≥4 点），不受影响。仅 corridor 生效。
+        if (
+            func_id in ("DIM-004", "DIM-012", "ACCESS-004")
+            and entity_type == "corridor"
+            and isinstance(props.get("point_count"), int)
+            and props.get("point_count") < 4
+        ):
+            return None
         if (
             func_id == "ACCESS-014"
             and entity_type == "stair"
@@ -932,12 +944,26 @@ class AtomicFunction:  # class definition
                 width_source = props.get("_width_source", "")
                 if width_source in ("stair_bbox_long_edge", "stair_bbox_span"):
                     return None
+                # 楼梯碎片守卫（2026-11-27）：villa-details 的 merdiven 图层踏步线
+                # 被图层关键词直接识别为 type=stair 碎片（STAIR_1782 1300×394mm、
+                # STAIR_6103 400×400mm、STAIR_8029 1.07×3120mm），closed=None（非
+                # 闭合空间），宽度来自 geometry_bbox 短边（踏步尺寸）而非梯段净宽。
+                # 与 ACCESS-014（L810-815）同口径：非闭合 stair 不判净宽。仅对
+                # type=stair 且宽度来源为几何 bbox 的碎片生效（真实 staircase 房间
+                # 由扫线面遍历产生，closed=True 或宽度来自 CAD 标注，不受影响；
+                # 合成用例 STAIRCASE_* 为 type=staircase，亦不受影响）。
+                ent_type = entity.get("type", "")
+                if (
+                    ent_type == "stair"
+                    and props.get("closed") is not True
+                    and props.get("_attribute_source") == "geometry_bbox"
+                ):
+                    return None
                 # T5-PREEX: 防止「type=room + subtype=staircase」组合被 DIM-001
                 # 误判。drawing-52 v5 中 ROOM_581/633 因相邻楼梯文本标注被推断为
                 # staircase subtype，但分类器仍给 type=room（aspect_ratio≈3.3 <
                 # corridor 阈值 4），其宽度来自 bbox 投影而非 CAD 标注，不应参与
                 # 疏散楼梯净宽判定。与 DIM-020/025/026 同口径处理。
-                ent_type = entity.get("type", "")
                 if ent_type == "room":
                     sub = entity.get("subtype") or ""
                     if sub in ("staircase", "stair"):
@@ -1605,6 +1631,20 @@ class AtomicFunction:  # class definition
             if func_id in ("DIM-020", "DIM-025", "DIM-026"):
                 width_source = props.get("_width_source", "")
                 if width_source in ("stair_bbox_long_edge", "stair_bbox_span"):
+                    return None
+                # 楼梯碎片守卫（2026-11-27）：villa-details 的 merdiven 图层踏步线
+                # 被图层关键词直接识别为 type=stair 碎片（STAIR_1782 1300×394mm、
+                # STAIR_6103 400×400mm），closed=None（非闭合空间），宽度来自
+                # geometry_bbox 短边（踏步尺寸）而非梯段净宽。与 ACCESS-014
+                # （L810-815）同口径：非闭合 stair 不判净宽。仅对 type=stair 且
+                # 宽度来源为几何 bbox 的碎片生效（真实 staircase 房间由扫线面遍历
+                # 产生，closed=True 或宽度来自 CAD 标注，不受影响；合成用例
+                # STAIRCASE_* 为 type=staircase，亦不受影响）。
+                if (
+                    etype == "stair"
+                    and props.get("closed") is not True
+                    and props.get("_attribute_source") == "geometry_bbox"
+                ):
                     return None
                 # T5-PREEX: 防止「type=room + subtype=staircase」组合被通用 stair 宽
                 # 规则误判（drawing-52 v5 中 ROOM_581/633 因相邻楼梯文本标注被

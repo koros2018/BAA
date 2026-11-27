@@ -2649,3 +2649,54 @@ elif entity.dxftype() == "CIRCLE":
 - CIRCLE 实体现在正确携带 `center{x,y}`，为后续平行线聚类/stair 拓扑推理提供基础数据
 - villa-details 等含土耳其语/西班牙语图层的图纸可被正确识别 stair 相关图元
 - 全量 pytest：**3207 → 3216 passed**（+9 新测试用例：CIRCLE center ×2 + 图层识别 ×7）
+
+---
+
+### 21.17 楼梯/走廊碎片误报修复（2026-11-27，HEAD `e99231b` 之后）
+
+**背景**：全量审计（`scripts/fp_rate_audit.py`）基线 116 条 findings（critical 33），
+其中 villa-details 6 条 critical（DIM-020/025/026 楼梯净宽）与 drawing-52 v5 / 东莞通
+各 3 条 critical（DIM-004/012/ACCESS-004 走廊净宽）经人工审计确认为**碎片误报**。
+
+#### 21.17.1 楼梯碎片误报（villa-details 6 条 critical）
+
+- **根因**：villa-details 的 `merdiven` 图层（土耳其语"楼梯"）踏步线被图层关键词
+  直接识别为 `type=stair` 碎片（STAIR_1782 1300×394mm、STAIR_6103 400×400mm、
+  STAIR_8029 1.07×3120mm），`closed=None`（非闭合空间），宽度来自
+  `geometry_bbox` 短边（踏步尺寸）而非梯段净宽。DIM-020/025/026 守卫只排除
+  `stair_bbox_long_edge/stair_bbox_span` 来源，未排除 `geometry_bbox` 来源碎片。
+- **修复**（`atomic_functions.py` DIM-001 L935-951 / DIM-020/025/026 L1623-1636）：
+  添加 `type=stair` 且 `closed is not True` 且 `_attribute_source=="geometry_bbox"`
+  → 跳过。与 ACCESS-014（L810-815）同口径。仅对 `type=stair` 生效（真实
+  `staircase` 房间 closed=True 或宽度来自 CAD 标注，不受影响；合成用例
+  `STAIRCASE_*` 为 `type=staircase`，亦不受影响）。
+- **效果**：villa-details critical 6→0，findings 21→12（剩余 DIM-033/034 4 条
+  major 为真实门宽违规 760mm<900/850mm，ACCESS-014 2 条 minor，EXIST 6 条 low
+  scope_hints）。
+
+#### 21.17.2 走廊碎片误报（drawing-52 v5 / 东莞通 6 条 critical）
+
+- **根因**：3 点 L 形折线（`point_count<4`）被当作闭合区域（`classify.py`
+  `point_count>=3 → closed=True`），净宽来自 bbox 短边，非真实走廊。
+  drawing-52 v5 的 CORRIDOR_545（LWPOLYLINE 3A1，3 点 L 形，净宽 0.635m）与
+  东莞通 CORRIDOR_634 因此被 DIM-004/012/ACCESS-004 三条 critical 误判。
+- **修复**（`atomic_functions.py` L810-821）：DIM-004/012/ACCESS-004 守卫添加
+  `corridor` 且 `point_count<4` → 跳过。真实走廊为矩形/多边形（≥4 点），不受影响。
+- **效果**：drawing-52 v5 findings 3→0（恢复 EMA3 基线 0 findings）；东莞通
+  critical 5→2（剩余 EVAC-002/003 为真实疏散距离违规 ROOM_6717 55.6m>30m）。
+
+#### 21.17.3 全量效果
+
+| 指标 | 修复前 | 修复后 |
+|---|---|---|
+| findings 去重后 | 116 | **101** |
+| critical | 33 | **21** |
+| major | 23 | 23 |
+| minor | 5 | 2 |
+| low | 55 | 55 |
+
+- 新增测试 3 条（`test_ta4_atomic_recompute.py`：stair 碎片 ×2 + corridor 碎片 ×1）
+- 全量 pytest：**4108 passed / 5 failed**（5 failed 为预置 RBAC 403/KeyError，
+  已用 `git stash` 验证在干净树上同样存在，与本次变更无关）
+- 剩余 critical 21 条均为合成验证用例（预期违规）或真实违规（EVAC 疏散距离、
+  A23 DIM-033 门宽），非碎片误报。

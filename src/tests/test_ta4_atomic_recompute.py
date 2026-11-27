@@ -107,6 +107,47 @@ def test_dim020_room_with_staircase_subtype_skipped(registry):
     assert bad is None, "room+staircase subtype 应被 DIM-020 守卫跳过"
 
 
+def test_dim001_stair_fragment_geometry_bbox_skipped(registry):
+    """楼梯碎片守卫（2026-11-27）：type=stair + closed=None + 宽度来自
+    geometry_bbox 短边（踏步碎片，如 villa-details merdiven 图层 STAIR_1782
+    1300×394mm）应被 DIM-001 跳过，不判净宽违规。
+
+    真实楼梯间（closed=True 或宽度来自 CAD 标注）不受影响。
+    """
+    func = registry._funcs["DIM-001"]
+    frag = _ent("stair", 0, 0, 1300, 394, {"width": 0.394, "_attribute_source": "geometry_bbox"})
+    assert func.execute(frag) is None, "geometry_bbox 来源的 stair 碎片应被跳过"
+    # 真实楼梯（closed=True）仍正常判定
+    real = _ent("stair", 0, 0, 1200, 3000, {"width": 0.8, "closed": True})
+    assert real is not None and func.execute(real) is not None
+
+
+def test_dim020_stair_fragment_geometry_bbox_skipped(registry):
+    """楼梯碎片守卫（2026-11-27）：type=stair + closed=None + geometry_bbox 来源
+    应被 DIM-020/025/026 跳过；真实楼梯（closed=True）仍判定。"""
+    for fid in ("DIM-020", "DIM-025", "DIM-026"):
+        func = registry._funcs[fid]
+        frag = _ent("stair", 0, 0, 400, 400, {"width": 0.4, "_attribute_source": "geometry_bbox"})
+        assert func.execute(frag) is None, f"{fid} 应跳过 geometry_bbox 来源的 stair 碎片"
+        real = _ent("stair", 0, 0, 1200, 3000, {"width": 0.8, "closed": True})
+        assert func.execute(real) is not None, f"{fid} 真实楼梯（closed=True）应正常判定"
+
+
+def test_dim004_corridor_fragment_point_count_skipped(registry):
+    """走廊碎片守卫（2026-11-27）：corridor + point_count<4（3 点 L 形折线被当作
+    闭合区域，净宽来自 bbox 短边）应被 DIM-004/012/ACCESS-004 跳过。
+
+    drawing-52 v5 的 CORRIDOR_545（LWPOLYLINE 3A1，3 点 L 形，净宽 0.635m）因此
+    被三条 critical 误判。真实走廊为矩形/多边形（≥4 点），不受影响。
+    """
+    for fid in ("DIM-004", "DIM-012", "ACCESS-004"):
+        func = registry._funcs[fid]
+        frag = _ent("corridor", 0, 0, 635, 2622, {"width": 0.635, "clear_width": 0.635, "point_count": 3, "closed": True})
+        assert func.execute(frag) is None, f"{fid} 应跳过 point_count<4 的走廊碎片"
+        real = _ent("corridor", 0, 0, 1100, 3000, {"width": 1.1, "clear_width": 1.1, "point_count": 4, "closed": True})
+        assert func.execute(real) is not None, f"{fid} 真实走廊（point_count>=4）应正常判定"
+
+
 def test_dim113_door_mm_unit_auto_convert(registry):
     """房间疏散门 ≥0.9m：疏散门实体 mm 属性（>100 启发式）自动换算 → 正确判定。
 
