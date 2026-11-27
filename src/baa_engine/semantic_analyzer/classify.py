@@ -60,6 +60,11 @@ _NON_BUILDING_DOOR_LAYER_KEYWORDS = frozenset({
     "FURNITURE", "HATCH",
     # P6·v2: 历史 misc/vector 类图层
     "V-", "DETAIL", "MARKER", "SYMBOL", "ANNO", "ANNOTATION", "DIMENSION",
+    # PUB_DIM v1（2026-11-27）: 天正/标准 PUB_DIM 尺寸图层。A23 中 377 条
+    # PUB_DIM 尺寸线（400-2000mm、短边≈0）被 LINE 几何兜底误标为 door，
+    # 其中 DOOR_6175（599.8mm 尺寸线）触发 DIM-033/034 critical/major。
+    # "DIM" 子串覆盖 PUB_DIM/PUB_DIMX/DIM/DIMENSION（DIMENSION 已列，保留）。
+    "DIM",
 })
 
 
@@ -709,6 +714,11 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
         # P84-E: 建筑门宽 ≥400mm 是下限（设备间/管井窄门可达 400mm）；
         # 400-500mm 段比原 500mm 阈值多回收约 900 条实体，降低 other 占比。
         # E6-T5-A: 从 500mm 降至 400mm，回收短门宽 LINE/LWPOLYLINE（降低 other 占比）
+        # PUB_DIM v1（2026-11-27）: 尺寸/填充/杂项图层的短 LINE（尺寸线、填充轮廓）
+        # 不构成门构件，与 ARC 分支（L819）同口径守卫，避免 PUB_DIM 尺寸线被兜底
+        # 归为 door 触发 DIM-033/034 误报（A23 DOOR_6175 即 599.8mm 尺寸线）。
+        if _is_non_building_door_layer(prim.layer):  # check: non-building layer
+            return "other"
         if 400 <= length + 1 < 2000 and real_se < 50:  # check: numeric comparison
             return "door"
         # 短 LINE（<400mm）：填充图案/标注线/引线 → other
@@ -731,6 +741,9 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
                 real_se = short_edge
             # P84-E: 建筑门宽 ≥400mm（E6-T5-A 从 500mm 降至 400mm），短 LINE 归为 other
             # P84 fix: 门宽 400mm 是下限边界，同样用 +1mm 浮点容差
+            # PUB_DIM v1（2026-11-27）: 2 点 LWPOLYLINE 与 LINE 等价，同口径图层守卫
+            if _is_non_building_door_layer(prim.layer):  # check: non-building layer
+                return "other"
             if 400 <= length + 1 < 2000 and real_se < 50:  # check: numeric comparison
                 return "door"
             return "other"

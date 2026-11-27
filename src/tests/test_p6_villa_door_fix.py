@@ -16,8 +16,10 @@ import pytest
 from src.baa_engine.semantic_analyzer.classify import (
     _is_non_building_door_layer,
     _is_building_door_layer,
+    _classify_by_geometry,
 )
 from src.baa_engine.atomic_functions import FuncRegistry
+from src.baa_engine.drawing_parser import RawPrimitive
 
 
 # ── W1：classify.py 图层守卫 ──────────────────────────────────────────────
@@ -37,6 +39,10 @@ from src.baa_engine.atomic_functions import FuncRegistry
         ("ANNO", True),
         ("ANNOTATION", True),
         ("DIMENSION", True),
+        # PUB_DIM v1（2026-11-27）: "DIM" 子串覆盖天正 PUB_DIM 尺寸图层
+        ("PUB_DIM", True),
+        ("PUB_DIMX", True),
+        ("DIM", True),
         # 合法建筑门层应返回 False
         ("DOOR", False),
         ("doors", False),
@@ -187,3 +193,70 @@ class TestDim033034ClearWidthLowerBound:
         r = registry.get("DIM-034").execute(ent)
         assert r is not None
         assert r.result == "PASS"
+
+
+# ── PUB_DIM v1（2026-11-27）：LINE 分支图层守卫 ────────────────────────────
+# A23 云计算中心图纸中 377 条 PUB_DIM 尺寸线（400-2000mm、短边≈0）与 210 条
+# PUB_HATCH 填充线被 LINE 几何兜底误标为 door（其中 DOOR_6175 为 599.8mm
+# 尺寸线，触发 DIM-033/034 critical/major）。修复：LINE/2点LWPOLYLINE 分支
+# 与 ARC 分支同口径叠加 _is_non_building_door_layer 守卫，"DIM" 关键词覆盖
+# 天正 PUB_DIM 尺寸图层。
+
+
+def _line_prim(layer: str, length_mm: float) -> RawPrimitive:
+    """构造垂直 LINE 图元（长 length_mm mm，短边≈0）。"""
+    return RawPrimitive(
+        "LINE",
+        layer,
+        f"T_{layer}",
+        {"x": 0.0, "y": 0.0, "width": 0.0, "height": length_mm},
+        {
+            "length": length_mm,
+            "start_point": {"x": 0.0, "y": length_mm},
+            "end_point": {"x": 0.0, "y": 0.0},
+        },
+    )
+
+
+class TestPubDimLineDoorGuard:
+    """LINE/2点LWPOLYLINE 短边≈0 且 400-2000mm 长度段的图层守卫。"""
+
+    def test_pub_dim_line_not_door(self):
+        """PUB_DIM 尺寸线（599.8mm）不得归为 door。"""
+        prim = _line_prim("PUB_DIM", 599.8)
+        assert _classify_by_geometry(None, prim) == "other"
+
+    def test_pub_hatch_line_not_door(self):
+        """PUB_HATCH 填充轮廓线（700mm）不得归为 door（HATCH 关键词）。"""
+        prim = _line_prim("PUB_HATCH", 700.0)
+        assert _classify_by_geometry(None, prim) == "other"
+
+    def test_dimension_layer_line_not_door(self):
+        """DIMENSION 标注图层线不得归为 door（原有关键词，LINE 分支现生效）。"""
+        prim = _line_prim("DIMENSION", 800.0)
+        assert _classify_by_geometry(None, prim) == "other"
+
+    def test_layer0_line_still_door(self):
+        """门层 "0"（T3 天正门块线）700mm LINE 仍归 door——守卫不误伤。"""
+        prim = _line_prim("0", 700.0)
+        assert _classify_by_geometry(None, prim) == "door"
+
+    def test_doors_layer_line_still_door(self):
+        """doors 图层 900mm LINE 仍归 door。"""
+        prim = _line_prim("doors", 900.0)
+        assert _classify_by_geometry(None, prim) == "door"
+
+    def test_two_point_lwpolyline_pub_dim_not_door(self):
+        """2 点 LWPOLYLINE 与 LINE 等价，PUB_DIM 上同样守卫。"""
+        prim = RawPrimitive(
+            "LWPOLYLINE",
+            "PUB_DIM",
+            "T_2PL",
+            {"x": 0.0, "y": 0.0, "width": 0.0, "height": 600.0},
+            {
+                "point_count": 2,
+                "length": 600.0,
+                "points": [(0.0, 0.0), (0.0, 600.0)],
+            },
+        )
+        assert _classify_by_geometry(None, prim) == "other"

@@ -2700,3 +2700,37 @@ elif entity.dxftype() == "CIRCLE":
   已用 `git stash` 验证在干净树上同样存在，与本次变更无关）
 - 剩余 critical 21 条均为合成验证用例（预期违规）或真实违规（EVAC 疏散距离、
   A23 DIM-033 门宽），非碎片误报。
+
+---
+
+### 21.18 PUB_DIM 尺寸线误识别为门修复（2026-11-27，`1d3b85c` 之后）
+
+**背景**：全量审计 A23 云计算中心图纸（data/files/A23…dwg）1026 个 door 实体中
+377 个来自 PUB_DIM（天正尺寸图层）、210 个来自 PUB_HATCH（填充图层）——尺寸线/
+填充轮廓线（LINE 短边≈0、长度 400-2000mm）被 classify.py 的 LINE 几何兜底分支
+误标为 door，其中 DOOR_6175（PUB_DIM 层 599.8mm 尺寸线）触发 DIM-033 critical
++ DIM-034 major。ARC 分支已有 `_is_non_building_door_layer` 图层守卫（L819），
+但 LINE / 2 点 LWPOLYLINE 分支无守卫。
+
+**修复**（`classify.py`）：
+- `_NON_BUILDING_DOOR_LAYER_KEYWORDS` 增加 "DIM" 关键词（子串匹配，覆盖
+  PUB_DIM/PUB_DIMX/DIM；DIMENSION 已列保留）
+- LINE 分支与 2 点 LWPOLYLINE 分支在 door 判定前叠加
+  `_is_non_building_door_layer(prim.layer)` 守卫（与 ARC 分支同口径）
+
+**效果**：
+- A23 door 实体 1026 → **439**（PUB_DIM/PUB_HATCH 误报全部清除；剩余 368 个
+  layer "0" + 42 个 WINDOW 层为 T3 真实门）
+- 全量审计（去重后）findings 101 → **100**：A23 DIM-033 critical / DIM-034 major
+  清零
+- 新增回归测试 9 条（`test_p6_villa_door_fix.py`：PUB_DIM/PUB_HATCH/DIMENSION
+  LINE 守卫 ×3 + "0"/doors 层不误伤 ×2 + 2 点 LWPOLYLINE ×1 + 关键词参数化 +3）
+- 全量 pytest：**4117 passed / 5 failed**（5 failed 为预置 RBAC 403/KeyError，
+  干净树上同样存在，与本次变更无关）
+
+**剩余 critical 定性（去重后 21 条）**：
+- baa-file-5840029/b042e24 两版本 DWG：CORRIDOR_7051 595mm 真实窄走廊（6 点
+  闭合多边形）×3 + ROOM_060 EVAC-001 无疏散出口（confidence 0.76）——真实违规
+- synth_* 合成验证用例：预期违规（楼梯 900mm、泵数量、水罐尺寸等）
+- 东莞通 EVAC-002/003 ROOM_6717 55.6m 真实疏散距离超标
+- villa-details DOOR_1434/5824 760mm 真实疏散门宽违规（21.17 已确证）
