@@ -1,0 +1,76 @@
+{
+ "id": "a4_r15",
+ "drawing": "深汕云服务基地土建施工图纸1\\A4\\01建筑\\华为（深汕）云计算服务基地A4建筑图纸z.dxf",
+ "region_index": 15,
+ "audit_box": [
+  2404538.197643362,
+  216786.2172564443,
+  2409538.19764327,
+  221786.2172562163
+ ],
+ "provenance": {
+  "method": "automated candidates (parsers.t3_native) + manual render audit",
+  "audit_image": "docs/t3_acceptance/candidates/a4_r15_audit.png",
+  "manual_checks": [
+   "柱：2 个 COLUMN 层柱轮廓按轴网逐点核对",
+   "门/窗：region15 无门无窗",
+   "墙：6 段双线墙中心线逐段对照灰色墙线"
+  ],
+  "note": "柱以 COLUMN 层柱轮廓（CAD 原始事实）为准。",
+  "gold_revision": {
+   "rev": 1,
+   "date": "2026-11-27",
+   "change": "初始 A4 region15 金标准：2 柱/6 墙；无门无窗"
+  }
+ },
+ "doors": [],
+ "windows": [],
+ "columns": [
+  {
+   "x": 2409338.19764327,
+   "y": 221586.2172562192
+  },
+  {
+   "x": 2409338.19764327,
+   "y": 219986.2172562162
+  }
+ ],
+ "walls": [
+  {
+   "orientation": "h",
+   "pos": 217040.0,
+   "start": 2404538.197643362,
+   "end": 2406538.197643397
+  },
+  {
+   "orientation": "h",
+   "pos": 217040.0,
+   "start": 2404638.197643362,
+   "end": 2406438.197643397
+  },
+  {
+   "orientation": "h",
+   "pos": 219790.0,
+   "start": 2409138.19764327,
+   "end": 2409538.19764327
+  },
+  {
+   "orientation": "v",
+   "pos": 2409340.0,
+   "start": 219786.2172562162,
+   "end": 221786.2172562163
+  },
+  {
+   "orientation": "v",
+   "pos": 2406540.0,
+   "start": 216786.2172564443,
+   "end": 217286.2172562219
+  },
+  {
+   "orientation": "v",
+   "pos": 2404540.0,
+   "start": 216786.2172564443,
+   "end": 217286.2172562219
+  }
+ ]
+}

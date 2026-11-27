@@ -13,86 +13,45 @@
     "opening_micro_f1>=": 0.75
   },
   "aggregate": {
-    "baseline": {
-      "door": {
-        "gold": 12,
-        "pred": 4,
-        "tp": 0,
-        "precision": 0.0,
-        "recall": 0.0,
-        "f1": 0.0
-      },
-      "window": {
-        "gold": 13,
-        "pred": 92,
-        "tp": 13,
-        "precision": 0.1413,
-        "recall": 1.0,
-        "f1": 0.2476
-      },
-      "column": {
-        "gold": 24,
-        "pred": 5,
-        "tp": 0,
-        "precision": 0.0,
-        "recall": 0.0,
-        "f1": 0.0
-      },
-      "opening_micro": {
-        "gold": 25,
-        "pred": 96,
-        "tp": 13,
-        "precision": 0.1354,
-        "recall": 0.52,
-        "f1": 0.2149
-      },
-      "wall": {
-        "gold_samples": 1107,
-        "pred_samples": 2286,
-        "precision": 0.9523,
-        "recall": 0.9955,
-        "f1": 0.9734
-      }
-    },
     "native": {
       "door": {
-        "gold": 12,
-        "pred": 22,
-        "tp": 12,
-        "precision": 0.5455,
+        "gold": 135,
+        "pred": 145,
+        "tp": 135,
+        "precision": 0.931,
         "recall": 1.0,
-        "f1": 0.7059
+        "f1": 0.9643
       },
       "window": {
-        "gold": 13,
-        "pred": 14,
-        "tp": 13,
-        "precision": 0.9286,
+        "gold": 96,
+        "pred": 97,
+        "tp": 96,
+        "precision": 0.9897,
         "recall": 1.0,
-        "f1": 0.963
+        "f1": 0.9948
       },
       "column": {
-        "gold": 24,
-        "pred": 21,
-        "tp": 21,
+        "gold": 42,
+        "pred": 39,
+        "tp": 39,
         "precision": 1.0,
-        "recall": 0.875,
-        "f1": 0.9333
+        "recall": 0.9286,
+        "f1": 0.963
       },
       "opening_micro": {
-        "gold": 25,
-        "pred": 36,
-        "tp": 25,
-        "precision": 0.6944,
+        "gold": 231,
+        "pred": 242,
+        "tp": 231,
+        "precision": 0.9545,
         "recall": 1.0,
-        "f1": 0.8197
+        "f1": 0.9767
       },
       "wall": {
-        "gold_samples": 1107,
-        "pred_samples": 1048,
+        "gold_samples": 8209,
+        "pred_samples": 8130,
         "precision": 1.0,
-        "recall": 0.9575,
-        "f1": 0.9783
+        "recall": 0.9943,
+        "f1": 0.9971
       }
     }
   },
@@ -257,109 +216,6 @@
             "precision": 1.0,
             "recall": 1.0,
             "f1": 1.0
-          }
-        },
-        "baseline": {
-          "door": {
-            "gold": 4,
-            "pred": 0,
-            "tp": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0,
-            "false_positives": [],
-            "false_negatives": [
-              {
-                "x": 39132.1,
-                "y": 82830.8
-              },
-              {
-                "x": 40532.1,
-                "y": 72280.8
-              },
-              {
-                "x": 48432.1,
-                "y": 82830.8
-              },
-              {
-                "x": 47032.1,
-                "y": 72280.8
-              }
-            ]
-          },
-          "window": {
-            "gold": 4,
-            "pred": 4,
-            "tp": 4,
-            "precision": 1.0,
-            "recall": 1.0,
-            "f1": 1.0,
-            "false_positives": [],
-            "false_negatives": []
-          },
-          "column": {
-            "gold": 9,
-            "pred": 0,
-            "tp": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0,
-            "false_positives": [],
-            "false_negatives": [
-              {
-                "x": 39232.1,
-                "y": 83880.8
-              },
-              {
-                "x": 48332.1,
-                "y": 83880.8
-              },
-              {
-                "x": 39232.1,
-                "y": 72380.8
-              },
-              {
-                "x": 48332.1,
-                "y": 72380.8
-              },
-              {
-                "x": 39232.1,
-                "y": 78150.8
-              },
-              {
-                "x": 48332.1,
-                "y": 78150.8
-              },
-              {
-                "x": 43782.1,
-                "y": 83880.8
-              },
-              {
-                "x": 43782.1,
-                "y": 78150.8
-              },
-              {
-                "x": 43782.1,
-                "y": 72380.8
-              }
-            ]
-          },
-          "wall": {
-            "gold_samples": 212,
-            "pred_samples": 424,
-            "precision": 1.0,
-            "recall": 1.0,
-            "f1": 1.0,
-            "fn_sample_points": [],
-            "fp_sample_points": []
-          },
-          "opening_micro": {
-            "gold": 8,
-            "pred": 4,
-            "tp": 4,
-            "precision": 1.0,
-            "recall": 0.5,
-            "f1": 0.6667
           }
         }
       }
@@ -554,163 +410,6 @@
             "recall": 1.0,
             "f1": 1.0
           }
-        },
-        "baseline": {
-          "door": {
-            "gold": 2,
-            "pred": 0,
-            "tp": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0,
-            "false_positives": [],
-            "false_negatives": [
-              {
-                "x": 32122.6,
-                "y": 122189.7
-              },
-              {
-                "x": 27122.6,
-                "y": 103389.2
-              }
-            ]
-          },
-          "window": {
-            "gold": 2,
-            "pred": 3,
-            "tp": 2,
-            "precision": 0.6667,
-            "recall": 1.0,
-            "f1": 0.8,
-            "false_positives": [
-              {
-                "x": 27895.7,
-                "y": 102745.1,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              }
-            ],
-            "false_negatives": []
-          },
-          "column": {
-            "gold": 15,
-            "pred": 5,
-            "tp": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0,
-            "false_positives": [
-              {
-                "x": 39913.4,
-                "y": 100303.5,
-                "layer": "3T_WOOD",
-                "source": ""
-              },
-              {
-                "x": 39913.4,
-                "y": 121874.9,
-                "layer": "3T_WOOD",
-                "source": ""
-              },
-              {
-                "x": 39924.6,
-                "y": 111337.2,
-                "layer": "3T_WOOD",
-                "source": ""
-              },
-              {
-                "x": 39935.7,
-                "y": 120542.9,
-                "layer": "3T_WOOD",
-                "source": ""
-              },
-              {
-                "x": 39935.7,
-                "y": 104022.1,
-                "layer": "3T_WOOD",
-                "source": ""
-              }
-            ],
-            "false_negatives": [
-              {
-                "x": 27222.6,
-                "y": 122089.7
-              },
-              {
-                "x": 33422.6,
-                "y": 122089.7
-              },
-              {
-                "x": 39622.6,
-                "y": 122089.7
-              },
-              {
-                "x": 27222.6,
-                "y": 111089.2
-              },
-              {
-                "x": 33422.6,
-                "y": 111089.2
-              },
-              {
-                "x": 39622.6,
-                "y": 111089.2
-              },
-              {
-                "x": 27222.6,
-                "y": 116639.5
-              },
-              {
-                "x": 33422.6,
-                "y": 116639.5
-              },
-              {
-                "x": 39622.6,
-                "y": 116639.5
-              },
-              {
-                "x": 27222.6,
-                "y": 105539.0
-              },
-              {
-                "x": 33422.6,
-                "y": 105539.0
-              },
-              {
-                "x": 39622.6,
-                "y": 105539.0
-              },
-              {
-                "x": 27222.6,
-                "y": 100089.2
-              },
-              {
-                "x": 33422.6,
-                "y": 100089.2
-              },
-              {
-                "x": 39622.6,
-                "y": 100089.2
-              }
-            ]
-          },
-          "wall": {
-            "gold_samples": 334,
-            "pred_samples": 633,
-            "precision": 1.0,
-            "recall": 1.0,
-            "f1": 1.0,
-            "fn_sample_points": [],
-            "fp_sample_points": []
-          },
-          "opening_micro": {
-            "gold": 4,
-            "pred": 3,
-            "tp": 2,
-            "precision": 0.6667,
-            "recall": 0.5,
-            "f1": 0.5714
-          }
         }
       }
     },
@@ -862,545 +561,60 @@
             "recall": 1.0,
             "f1": 0.7027
           }
+        }
+      }
+    },
+    {
+      "id": "a23_r02",
+      "drawing": "深汕云服务基地土建施工图纸1\\A2A3\\01建筑\\A23云计算中心平面图20170321x.dxf",
+      "audit_box": [
+        424782.4024881942,
+        288576.6813194973,
+        510754.2596166672,
+        341173.6554239618
+      ],
+      "parse_status": {
+        "is_t3": true,
+        "appid_tch": true,
+        "signature_layers": {
+          "WALL": 1,
+          "WINDOW": 1,
+          "COLUMN": 1,
+          "AXIS": 1,
+          "STAIR": 1
         },
-        "baseline": {
+        "signature_layer_count": 5,
+        "storage_form": "exploded_native_layers",
+        "proxy_count": 0,
+        "plan_region_count": 28,
+        "component_counts": {
+          "walls": 2656,
+          "doors": 538,
+          "windows": 350,
+          "columns": 7
+        },
+        "diagnostic": null
+      },
+      "modes": {
+        "native": {
           "door": {
-            "gold": 6,
-            "pred": 4,
-            "tp": 0,
-            "precision": 0.0,
-            "recall": 0.0,
-            "f1": 0.0,
-            "false_positives": [
-              {
-                "x": 7064954.2,
-                "y": 1361421.5,
-                "layer": "地面",
-                "source": ""
-              },
-              {
-                "x": 7064674.2,
-                "y": 1361421.5,
-                "layer": "地面",
-                "source": ""
-              },
-              {
-                "x": 7063944.6,
-                "y": 1361421.5,
-                "layer": "地面",
-                "source": ""
-              },
-              {
-                "x": 7063664.6,
-                "y": 1361421.5,
-                "layer": "地面",
-                "source": ""
-              }
-            ],
-            "false_negatives": [
-              {
-                "x": 7062614.6,
-                "y": 1370471.5
-              },
-              {
-                "x": 7064664.2,
-                "y": 1370471.5
-              },
-              {
-                "x": 7030274.2,
-                "y": 1370471.5
-              },
-              {
-                "x": 7044239.2,
-                "y": 1364371.5
-              },
-              {
-                "x": 7045704.2,
-                "y": 1370471.5
-              },
-              {
-                "x": 7055324.2,
-                "y": 1370471.5
-              }
-            ]
+            "gold": 64,
+            "pred": 64,
+            "tp": 64,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positives": [],
+            "false_negatives": []
           },
           "window": {
-            "gold": 7,
-            "pred": 85,
-            "tp": 7,
-            "precision": 0.0824,
+            "gold": 51,
+            "pred": 51,
+            "tp": 51,
+            "precision": 1.0,
             "recall": 1.0,
-            "f1": 0.1522,
-            "false_positives": [
-              {
-                "x": 7062614.6,
-                "y": 1370571.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7062614.6,
-                "y": 1370371.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7062154.9,
-                "y": 1370088.4,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7062605.0,
-                "y": 1370108.5,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7062820.6,
-                "y": 1370088.4,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7064664.2,
-                "y": 1370471.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7064204.4,
-                "y": 1370049.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7064654.5,
-                "y": 1370069.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7064870.2,
-                "y": 1370049.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7030274.2,
-                "y": 1370471.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7029814.4,
-                "y": 1370065.3,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7030264.5,
-                "y": 1370085.4,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7030480.2,
-                "y": 1370065.3,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7044239.2,
-                "y": 1364271.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7044239.2,
-                "y": 1364471.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7043779.4,
-                "y": 1364630.2,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7044229.5,
-                "y": 1364650.3,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7044445.2,
-                "y": 1364630.2,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7045704.2,
-                "y": 1370571.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7045704.2,
-                "y": 1370371.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7045244.4,
-                "y": 1370183.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7045694.5,
-                "y": 1370203.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7045910.2,
-                "y": 1370183.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7055324.2,
-                "y": 1370571.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7055324.2,
-                "y": 1370371.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7054864.4,
-                "y": 1369983.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7055314.5,
-                "y": 1370003.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7055530.2,
-                "y": 1369983.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7044489.2,
-                "y": 1358746.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7044489.2,
-                "y": 1358946.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7044029.4,
-                "y": 1359115.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7044479.5,
-                "y": 1359135.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7044695.2,
-                "y": 1359115.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7056464.2,
-                "y": 1358846.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7056464.2,
-                "y": 1358746.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7056464.2,
-                "y": 1358946.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7056004.4,
-                "y": 1359115.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7056454.5,
-                "y": 1359135.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7056670.2,
-                "y": 1359115.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7042589.2,
-                "y": 1358846.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7042129.4,
-                "y": 1359115.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7042579.5,
-                "y": 1359135.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7042795.2,
-                "y": 1359115.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7030589.2,
-                "y": 1358846.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7030129.4,
-                "y": 1359115.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7030579.5,
-                "y": 1359135.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7030795.2,
-                "y": 1359115.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7039964.5,
-                "y": 1356746.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7042014.2,
-                "y": 1356746.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7060214.6,
-                "y": 1356746.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7063564.6,
-                "y": 1357746.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7063582.9,
-                "y": 1357212.3,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7063612.9,
-                "y": 1357652.4,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7063582.9,
-                "y": 1357878.1,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7038024.2,
-                "y": 1370571.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7038024.2,
-                "y": 1370371.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7037564.4,
-                "y": 1370183.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7038014.5,
-                "y": 1370203.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7038230.2,
-                "y": 1370183.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7032389.2,
-                "y": 1370471.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7032389.2,
-                "y": 1370571.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7032389.2,
-                "y": 1370371.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7031929.4,
-                "y": 1370183.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7032379.5,
-                "y": 1370203.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7032595.2,
-                "y": 1370183.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7058514.2,
-                "y": 1358846.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7058514.2,
-                "y": 1358746.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7058514.2,
-                "y": 1358946.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7058504.5,
-                "y": 1359235.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7058720.2,
-                "y": 1359215.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7063564.6,
-                "y": 1365421.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7063582.9,
-                "y": 1364887.3,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7063612.9,
-                "y": 1365327.4,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7063582.9,
-                "y": 1365553.1,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7032489.2,
-                "y": 1358846.5,
-                "layer": "WINDOW",
-                "source": ""
-              },
-              {
-                "x": 7032029.4,
-                "y": 1359115.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7032479.5,
-                "y": 1359135.8,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              },
-              {
-                "x": 7032695.2,
-                "y": 1359115.7,
-                "layer": "WINDOW_TEXT",
-                "source": ""
-              }
-            ],
+            "f1": 1.0,
+            "false_positives": [],
             "false_negatives": []
           },
           "column": {
@@ -1414,139 +628,519 @@
             "false_negatives": []
           },
           "wall": {
-            "gold_samples": 561,
-            "pred_samples": 1229,
-            "precision": 0.9113,
-            "recall": 0.9911,
-            "f1": 0.9495,
-            "fn_sample_points": [
-              [
-                7030000.0,
-                1369270.0
-              ],
-              [
-                7030287.8,
-                1369270.0
-              ],
-              [
-                7030575.7,
-                1369270.0
-              ],
-              [
-                7030863.5,
-                1369270.0
-              ],
-              [
-                7031151.4,
-                1369270.0
-              ]
-            ],
-            "fp_sample_points": [
-              [
-                7042914.2,
-                1356746.5
-              ],
-              [
-                7043164.9,
-                1356746.5
-              ],
-              [
-                7043415.7,
-                1356746.5
-              ],
-              [
-                7043666.5,
-                1356746.5
-              ],
-              [
-                7043917.2,
-                1356746.5
-              ],
-              [
-                7044168.0,
-                1356746.5
-              ],
-              [
-                7044418.8,
-                1356746.5
-              ],
-              [
-                7044669.5,
-                1356746.5
-              ],
-              [
-                7044920.3,
-                1356746.5
-              ],
-              [
-                7045171.1,
-                1356746.5
-              ],
-              [
-                7045421.8,
-                1356746.5
-              ],
-              [
-                7045672.6,
-                1356746.5
-              ],
-              [
-                7045923.4,
-                1356746.5
-              ],
-              [
-                7046174.1,
-                1356746.5
-              ],
-              [
-                7046424.9,
-                1356746.5
-              ],
-              [
-                7046675.6,
-                1356746.5
-              ],
-              [
-                7046926.4,
-                1356746.5
-              ],
-              [
-                7047177.2,
-                1356746.5
-              ],
-              [
-                7047427.9,
-                1356746.5
-              ],
-              [
-                7047678.7,
-                1356746.5
-              ],
-              [
-                7047929.5,
-                1356746.5
-              ],
-              [
-                7048180.2,
-                1356746.5
-              ],
-              [
-                7048431.0,
-                1356746.5
-              ],
-              [
-                7048681.8,
-                1356746.5
-              ]
-            ]
+            "gold_samples": 2893,
+            "pred_samples": 2893,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fn_sample_points": [],
+            "fp_sample_points": []
           },
           "opening_micro": {
-            "gold": 13,
-            "pred": 89,
+            "gold": 115,
+            "pred": 115,
+            "tp": 115,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "a23_r10",
+      "drawing": "深汕云服务基地土建施工图纸1\\A2A3\\01建筑\\A23云计算中心平面图20170321x.dxf",
+      "audit_box": [
+        523792.1669198943,
+        72763.21771787643,
+        545894.742019912,
+        78842.69013943966
+      ],
+      "parse_status": {
+        "is_t3": true,
+        "appid_tch": true,
+        "signature_layers": {
+          "WALL": 1,
+          "WINDOW": 1,
+          "COLUMN": 1,
+          "AXIS": 1,
+          "STAIR": 1
+        },
+        "signature_layer_count": 5,
+        "storage_form": "exploded_native_layers",
+        "proxy_count": 0,
+        "plan_region_count": 28,
+        "component_counts": {
+          "walls": 2656,
+          "doors": 538,
+          "windows": 350,
+          "columns": 7
+        },
+        "diagnostic": null
+      },
+      "modes": {
+        "native": {
+          "door": {
+            "gold": 0,
+            "pred": 0,
+            "tp": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "window": {
+            "gold": 0,
+            "pred": 0,
+            "tp": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "column": {
+            "gold": 6,
+            "pred": 6,
+            "tp": 6,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "wall": {
+            "gold_samples": 238,
+            "pred_samples": 238,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fn_sample_points": [],
+            "fp_sample_points": []
+          },
+          "opening_micro": {
+            "gold": 0,
+            "pred": 0,
+            "tp": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      }
+    },
+    {
+      "id": "a23_r11",
+      "drawing": "深汕云服务基地土建施工图纸1\\A2A3\\01建筑\\A23云计算中心平面图20170321x.dxf",
+      "audit_box": [
+        247829.4147916909,
+        64506.94934190041,
+        282766.1014668306,
+        91206.94934524759
+      ],
+      "parse_status": {
+        "is_t3": true,
+        "appid_tch": true,
+        "signature_layers": {
+          "WALL": 1,
+          "WINDOW": 1,
+          "COLUMN": 1,
+          "AXIS": 1,
+          "STAIR": 1
+        },
+        "signature_layer_count": 5,
+        "storage_form": "exploded_native_layers",
+        "proxy_count": 0,
+        "plan_region_count": 28,
+        "component_counts": {
+          "walls": 2656,
+          "doors": 538,
+          "windows": 350,
+          "columns": 7
+        },
+        "diagnostic": null
+      },
+      "modes": {
+        "native": {
+          "door": {
+            "gold": 7,
+            "pred": 7,
             "tp": 7,
-            "precision": 0.0787,
-            "recall": 0.5385,
-            "f1": 0.1373
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "window": {
+            "gold": 5,
+            "pred": 5,
+            "tp": 5,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "column": {
+            "gold": 0,
+            "pred": 0,
+            "tp": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "wall": {
+            "gold_samples": 993,
+            "pred_samples": 993,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fn_sample_points": [],
+            "fp_sample_points": []
+          },
+          "opening_micro": {
+            "gold": 12,
+            "pred": 12,
+            "tp": 12,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "a4_r00",
+      "drawing": "深汕云服务基地土建施工图纸1\\A4\\01建筑\\华为（深汕）云计算服务基地A4建筑图纸z.dxf",
+      "audit_box": [
+        2356910.632715727,
+        41010.15232858017,
+        2422938.197643387,
+        103437.7172562164
+      ],
+      "parse_status": {
+        "is_t3": true,
+        "appid_tch": true,
+        "signature_layers": {
+          "WALL": 1,
+          "WINDOW": 1,
+          "COLUMN": 1,
+          "AXIS": 1,
+          "STAIR": 1
+        },
+        "signature_layer_count": 5,
+        "storage_form": "exploded_native_layers",
+        "proxy_count": 0,
+        "plan_region_count": 18,
+        "component_counts": {
+          "walls": 1188,
+          "doors": 188,
+          "windows": 93,
+          "columns": 12
+        },
+        "diagnostic": null
+      },
+      "modes": {
+        "native": {
+          "door": {
+            "gold": 45,
+            "pred": 45,
+            "tp": 45,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "window": {
+            "gold": 22,
+            "pred": 22,
+            "tp": 22,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "column": {
+            "gold": 4,
+            "pred": 4,
+            "tp": 4,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "wall": {
+            "gold_samples": 1726,
+            "pred_samples": 1714,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fn_sample_points": [],
+            "fp_sample_points": []
+          },
+          "opening_micro": {
+            "gold": 67,
+            "pred": 67,
+            "tp": 67,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "a4_r15",
+      "drawing": "深汕云服务基地土建施工图纸1\\A4\\01建筑\\华为（深汕）云计算服务基地A4建筑图纸z.dxf",
+      "audit_box": [
+        2404538.197643362,
+        216786.2172564443,
+        2409538.19764327,
+        221786.2172562163
+      ],
+      "parse_status": {
+        "is_t3": true,
+        "appid_tch": true,
+        "signature_layers": {
+          "WALL": 1,
+          "WINDOW": 1,
+          "COLUMN": 1,
+          "AXIS": 1,
+          "STAIR": 1
+        },
+        "signature_layer_count": 5,
+        "storage_form": "exploded_native_layers",
+        "proxy_count": 0,
+        "plan_region_count": 18,
+        "component_counts": {
+          "walls": 1188,
+          "doors": 188,
+          "windows": 93,
+          "columns": 12
+        },
+        "diagnostic": null
+      },
+      "modes": {
+        "native": {
+          "door": {
+            "gold": 0,
+            "pred": 0,
+            "tp": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "window": {
+            "gold": 0,
+            "pred": 0,
+            "tp": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "column": {
+            "gold": 2,
+            "pred": 2,
+            "tp": 2,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "wall": {
+            "gold_samples": 32,
+            "pred_samples": 24,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fn_sample_points": [],
+            "fp_sample_points": []
+          },
+          "opening_micro": {
+            "gold": 0,
+            "pred": 0,
+            "tp": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
+          }
+        }
+      }
+    },
+    {
+      "id": "a123_r05",
+      "drawing": "深汕云服务基地土建施工图纸1\\A1\\01建筑22\\A123大样详图20161205_t3.dxf",
+      "audit_box": [
+        6201978.965284994,
+        2545107.070781238,
+        6237231.151959796,
+        2572664.880749945
+      ],
+      "parse_status": {
+        "is_t3": true,
+        "appid_tch": true,
+        "signature_layers": {
+          "WALL": 1,
+          "WINDOW": 1,
+          "COLUMN": 1,
+          "AXIS": 1,
+          "STAIR": 1
+        },
+        "signature_layer_count": 5,
+        "storage_form": "exploded_native_layers",
+        "proxy_count": 0,
+        "plan_region_count": 44,
+        "component_counts": {
+          "walls": 2029,
+          "doors": 169,
+          "windows": 95,
+          "columns": 21
+        },
+        "diagnostic": null
+      },
+      "modes": {
+        "native": {
+          "door": {
+            "gold": 7,
+            "pred": 7,
+            "tp": 7,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "window": {
+            "gold": 5,
+            "pred": 5,
+            "tp": 5,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "column": {
+            "gold": 0,
+            "pred": 0,
+            "tp": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "wall": {
+            "gold_samples": 982,
+            "pred_samples": 982,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fn_sample_points": [],
+            "fp_sample_points": []
+          },
+          "opening_micro": {
+            "gold": 12,
+            "pred": 12,
+            "tp": 12,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0
+          }
+        }
+      }
+    },
+    {
+      "id": "a123_r11",
+      "drawing": "深汕云服务基地土建施工图纸1\\A1\\01建筑22\\A123大样详图20161205_t3.dxf",
+      "audit_box": [
+        6482630.866634351,
+        2679844.149122574,
+        6504733.441734368,
+        2685923.621544137
+      ],
+      "parse_status": {
+        "is_t3": true,
+        "appid_tch": true,
+        "signature_layers": {
+          "WALL": 1,
+          "WINDOW": 1,
+          "COLUMN": 1,
+          "AXIS": 1,
+          "STAIR": 1
+        },
+        "signature_layer_count": 5,
+        "storage_form": "exploded_native_layers",
+        "proxy_count": 0,
+        "plan_region_count": 44,
+        "component_counts": {
+          "walls": 2029,
+          "doors": 169,
+          "windows": 95,
+          "columns": 21
+        },
+        "diagnostic": null
+      },
+      "modes": {
+        "native": {
+          "door": {
+            "gold": 0,
+            "pred": 0,
+            "tp": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "window": {
+            "gold": 0,
+            "pred": 0,
+            "tp": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "column": {
+            "gold": 6,
+            "pred": 6,
+            "tp": 6,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "false_positives": [],
+            "false_negatives": []
+          },
+          "wall": {
+            "gold_samples": 238,
+            "pred_samples": 238,
+            "precision": 1.0,
+            "recall": 1.0,
+            "f1": 1.0,
+            "fn_sample_points": [],
+            "fp_sample_points": []
+          },
+          "opening_micro": {
+            "gold": 0,
+            "pred": 0,
+            "tp": 0,
+            "precision": 0.0,
+            "recall": 0.0,
+            "f1": 0.0
           }
         }
       }
