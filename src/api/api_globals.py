@@ -281,11 +281,11 @@ def require_scope(scope: str):
     return _dep
 
 
-def require_admin(request: Request, api_key: str = "") -> str:
+def require_admin(request: Request, api_key: str = Depends(extract_api_key)) -> str:
     """验证 admin 权限"""
-    # 优先使用中间件已注入的 api_key，其次使用显式参数
+    # 优先使用中间件已注入的 api_key，其次使用依赖注入的密钥
     effective_key = (
-        getattr(request, "state", None) and getattr(request.state, "api_key", "")
+        getattr(request.state, "api_key", "") if request is not None else ""
     ) or api_key
     km = get_key_manager()
     key_info = km.validate_key(effective_key)

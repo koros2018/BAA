@@ -76,9 +76,11 @@ class RBACMiddleware(BaseHTTPMiddleware):
             return JSONResponse(
                 status_code=401,
                 content={
-                    "status": "error",
-                    "error_code": "UNAUTHORIZED",
-                    "message": "缺少 API Key",
+                    "detail": {
+                        "status": "error",
+                        "error_code": "UNAUTHORIZED",
+                        "message": "缺少 API Key",
+                    },
                 },
             )
 
@@ -99,9 +101,11 @@ class RBACMiddleware(BaseHTTPMiddleware):
             return JSONResponse(
                 status_code=401,
                 content={
-                    "status": "error",
-                    "error_code": "UNAUTHORIZED",
-                    "message": "无效的 API Key",
+                    "detail": {
+                        "status": "error",
+                        "error_code": "UNAUTHORIZED",
+                        "message": "无效的 API Key",
+                    },
                 },
             )
 
@@ -117,10 +121,12 @@ class RBACMiddleware(BaseHTTPMiddleware):
                 return JSONResponse(
                     status_code=403,
                     content={
-                        "status": "error",
-                        "error_code": "INSUFFICIENT_SCOPE",
-                        "message": f"需要 admin:write 权限访问 {path}",
-                        "required_scope": "admin:write",
+                        "detail": {
+                            "status": "error",
+                            "error_code": "INSUFFICIENT_SCOPE",
+                            "message": f"需要 admin:write 权限访问 {path}",
+                            "required_scope": "admin:write",
+                        },
                     },
                 )
 

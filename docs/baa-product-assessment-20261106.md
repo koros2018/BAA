@@ -2758,7 +2758,7 @@ ecf4a9"生活水箱"（非消防，误报）。
   随 PUB_DIM/水罐修复减少，EXIST low 提示相应收敛）
 - 新增回归测试 7 条（`test_water_tank_text_guard.py`：HVAC/生活/热水负语境
   ×3 + 消防水箱/泛化水箱/泛化水池/消防水池正例 ×4）
-- 全量 pytest：**4124 passed**（5 failed 为预置 RBAC 403/KeyError）
+- 全量 pytest：4124 passed（5 failed 为预置 RBAC 测试，21.20 已修复）
 
 **剩余 findings 定性（去重后 92 条：critical 21 / major 21 / minor 2 / low 48）**：
 - critical 21：CORRIDOR_7051 595mm 真实窄走廊 ×3 + ROOM_060 EVAC-001 ×1
@@ -2767,3 +2767,29 @@ ecf4a9"生活水箱"（非消防，误报）。
   AREA/ATTR/COUNT）+ villa DIM-033/034 真实门宽 4
 - minor 2：villa STAIR 254.8mm < 280mm 踏步边缘案例
 - low 48：EXIST-\* scope 设施缺失提示（每图纸每规则至多 1 条，正常功能输出）
+
+### 21.20 RBAC 鉴权链两处真实缺陷修复（2026-11-28）
+
+**背景**：全量 pytest 持续存在 5 个"预置"失败（test_e4_config_management ×4 +
+test_security_tc4 ×1），此前归因于环境问题。逐层排查确认为两处真实产品
+缺陷，导致 `BAA_API_KEY` 环境变量 admin 通道对 `/api/v1/admin/*` 端点完全
+不可用（env key 校验通过后仍返回 403 "未配置密钥"）：
+
+1. **`require_admin` 拿不到密钥**（`api_globals.py` L284-289）：
+   - `api_key: str = ""` 是普通参数，未挂 `Depends(extract_api_key)`，FastAPI
+     永远传空串；
+   - 中间件 `request.state.api_key` 注入因 BaseHTTPMiddleware 后台任务
+     隔离不传达到路由；
+   - 短路表达式 `getattr(request,...) and getattr(...)` 在 request 非 None
+     时恒为 `""`（falsy 短路）。
+   → 修复：`api_key: str = Depends(extract_api_key)`；
+     `effective_key = (getattr(request.state, "api_key", "") if request is not None else "") or api_key`。
+2. **鉴权 401/403 响应契约双轨**（`rbac_middleware.py`）：中间件 401 用顶层
+   `{"error_code": ...}`，路由内 HTTPException 被 FastAPI 包进
+   `{"detail": {"error_code": ...}}`。无 key 请求实际由路由层 401 拦截，
+   `test_security_tc4` 按中间件顶层契约断言 → KeyError。
+   → 修复：中间件 401 统一为 detail 包裹格式；测试同步更新断言路径。
+
+**效果**：5 个失败测试全绿（`test_e4_config_management` 9/9 + `test_security_tc4`
+含 admin 通道/匿名门禁用例）；`/api/v1/admin/config` 在 BAA_API_KEY env key 下
+恢复 200（此前 403）；全量 pytest 恢复 0 失败。
