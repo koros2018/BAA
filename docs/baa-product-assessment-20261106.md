@@ -2804,14 +2804,38 @@ type/confidence，规则匹配（按 type/subtype）与金标准验收（中心�
 匹配）零影响：
 - `wall` 直线/多边形墙写 `orientation`：`h` / `v` / `diag`（LINE 直读
   angle 属性，LWPOLYLINE 取最长线段；10° 容差内视为正交轴）；
-- 大半径弧墙（ARC radius ≥ 2000，走 window 通道）写 `wall_arc: True`；
+- 大半径 ARC（radius ≥ 2000）在实体为 `wall` 或 `window` 时写
+  `wall_arc: True`。分类路径：落在墙图层（WALL/墙体/墙）的大半径 ARC 被
+  图层规则短路为 `wall`（非 window）；落在默认/0 层的大半径 ARC 走几何
+  兜底归 `window`。两者均打标 `wall_arc`；
 - 门弧（radius 50~2000）与非建筑图层守卫行为不变。
+
+**已证伪的伪问题**：曾怀疑"墙图层上的弧墙被误判为窗"。实测 `_classify_by_layer`
+对 WALL/墙体层返回 `wall`，几何兜底（L824 的 window 分支）只在图层规则命中
+unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本就正确归为
+`wall`。大半径 ARC → `window` 仅发生在非墙图层，属既有设计（§注释
+"大半径弧线统一按弧形窗处理"），非缺陷。
 
 **效果**：
 - A23 实测：3668 条 wall 中 2943 条带方向标注（v 1518 / h 1412 /
   **diag 13 条斜墙**——此前完全不可见）；
-- 全量 pytest：**4142 passed, 0 failed**（新增 13 条回归测试
-  `test_wall_orientation.py`：h/v/diag 判定、LWPOLYLINE 最长段、大半径
-  arc 标志、门弧不误标）；
+- 全量 pytest：**4145 passed, 0 failed**（回归测试 `test_wall_orientation.py`
+  共 16 条：h/v/diag 判定、LWPOLYLINE 最长段、大半径 arc 标志、门弧不误标，
+  以及 3 条端到端用例——斜向 LINE 出 `orientation=diag`、墙图层大半径 ARC
+  出 `wall_arc=True`、门弧不出 `wall_arc`）；
 - fp_rate_audit 去重 findings 92（critical 21 / major 21 / minor 2 /
   low 48），与 21.19 完全一致——零回归。
+
+### 21.22 flaky 测试修复 — rate_limit 窗口回卷（2026-11-28）
+
+**背景**：全量 pytest 偶发 1 条失败（4144 passed / 1 failed），定位为
+`test_rate_limit.py::test_window_rollover`。该测试前两次 `check_and_consume`
+调用用**真实时钟**且 `window=1s`（`window_start = int(now//win)*int(win)`），
+一旦两次调用跨越整数秒边界，第二次落入新窗口被放行，`allowed is False` 断言
+偶发失败。与方向标注（21.21）等改动无关，属既有定时窗口 flaky。
+
+**修复**：将前两次调用也纳入 mock 时钟（可控 `clock` 列表，同一逻辑步内所有
+`time.time()` 读同值），全序列确定化：t=0 放行 → t=0 拒绝 → t=1.5 新窗口放行。
+连跑 3 次全绿，消除秒边界依赖。
+
+**效果**：全量 pytest 稳定 **4145 passed, 0 failed**（不再随秒边界抖动）。

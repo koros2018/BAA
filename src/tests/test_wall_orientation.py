@@ -126,3 +126,40 @@ class TestEntityOrientationInjection:
         prim = _prim("ARC", "doors", radius=900)
         assert _classify_by_geometry(None, prim) == "door"
         assert _is_wall_arc_radius(prim.properties.get("radius")) is False
+
+
+class TestEntityOrientationEndToEnd:
+    """完整 SemanticAnalyzer 管线的实体级标注（非 helper 单测）。"""
+
+    def _analyze(self, prim):
+        from src.baa_engine.semantic_analyzer import SemanticAnalyzer
+
+        out = SemanticAnalyzer().analyze([prim], [])
+        return out.get("entities", [])
+
+    def _wall_entities(self, ents):
+        return [e for e in ents if e.get("type") == "wall"]
+
+    def test_slanted_line_on_wall_layer_gets_diag(self):
+        # 斜向 LINE 落在 WALL 层：图层规则命中 wall，几何角度 45° → orientation=diag
+        prim = _prim("LINE", "WALL", angle=45)
+        walls = self._wall_entities(self._analyze(prim))
+        assert walls, "斜向 LINE 应识别为 wall 实体"
+        assert all(e.get("properties", {}).get("orientation") == "diag" for e in walls)
+
+    def test_large_arc_on_wall_layer_flagged_wall_arc(self):
+        # 大半径 ARC 落在 WALL 层：图层规则短路为 wall（非 window），
+        # 且半径>=2000 触发 wall_arc=True。
+        prim = _prim("ARC", "WALL", radius=3000)
+        walls = self._wall_entities(self._analyze(prim))
+        assert walls, "墙图层上的大半径 ARC 应识别为 wall 实体"
+        assert all(e.get("properties", {}).get("wall_arc") is True for e in walls)
+
+    def test_door_arc_on_door_layer_not_wall_arc(self):
+        # 门弧（半径 900，doors 层）：既非 wall 也非 wall_arc。
+        prim = _prim("ARC", "doors", radius=900)
+        ents = self._analyze(prim)
+        assert not self._wall_entities(ents)
+        assert not any(
+            e.get("properties", {}).get("wall_arc") for e in ents
+        )
