@@ -2793,3 +2793,25 @@ test_security_tc4 ×1），此前归因于环境问题。逐层排查确认为�
 **效果**：5 个失败测试全绿（`test_e4_config_management` 9/9 + `test_security_tc4`
 含 admin 通道/匿名门禁用例）；`/api/v1/admin/config` 在 BAA_API_KEY env key 下
 恢复 200（此前 403）；全量 pytest 恢复 0 失败。
+
+### 21.21 斜墙/弧形墙识别能力增强 — 墙方向标注（2026-11-28）
+
+**背景**：A23 金标准审计暴露的已知局限之一——DXF 原生路径对墙实体不标注
+方向，斜墙/弧形墙无法与正交墙区分（T3 墙段 seg 已有 h/v 概念，DXF 侧缺失）。
+
+**实现**（`classify.py`）：实体 properties 纯属性扩展，不改
+type/confidence，规则匹配（按 type/subtype）与金标准验收（中心线采样/点
+匹配）零影响：
+- `wall` 直线/多边形墙写 `orientation`：`h` / `v` / `diag`（LINE 直读
+  angle 属性，LWPOLYLINE 取最长线段；10° 容差内视为正交轴）；
+- 大半径弧墙（ARC radius ≥ 2000，走 window 通道）写 `wall_arc: True`；
+- 门弧（radius 50~2000）与非建筑图层守卫行为不变。
+
+**效果**：
+- A23 实测：3668 条 wall 中 2943 条带方向标注（v 1518 / h 1412 /
+  **diag 13 条斜墙**——此前完全不可见）；
+- 全量 pytest：**4142 passed, 0 failed**（新增 13 条回归测试
+  `test_wall_orientation.py`：h/v/diag 判定、LWPOLYLINE 最长段、大半径
+  arc 标志、门弧不误标）；
+- fp_rate_audit 去重 findings 92（critical 21 / major 21 / minor 2 /
+  low 48），与 21.19 完全一致——零回归。

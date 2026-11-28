@@ -1,5 +1,6 @@
 """Semantic classifier — layer + geometry + entity-level."""
 
+import math
 from typing import Dict, List, Optional
 from .layer_rules import LAYER_RULES, SHORT_LAYER_RULES, is_substring_keyword
 from .models import SemanticEntity
@@ -84,6 +85,56 @@ def _is_building_door_layer(layer: str) -> bool:
             return True
     # 前缀匹配：如 "DOOR-A" / "DOOR-B" / "门-A"
     return any(l.startswith(kw.lower()) for kw in _BUILDING_DOOR_LAYERS if kw)
+
+
+# ── 墙方向标注（斜墙/弧形墙识别） ─────────────────────────
+# T3 金标准墙段 seg 已有 orientation（h/v）概念；DXF 原生路径补上
+# 同口径标注：wall/window 实体在 properties 上写 orientation（h/v/diag），
+# 大半径弧墙（radius>=2000）额外写 wall_arc=True。纯属性扩展，
+# 不改实体 type/confidence，规则匹配（按 type/subtype）与金标准
+# 验收（中心线采样/点匹配）不受影响。
+_WALL_DIAGONAL_TOL_DEG = 10.0
+
+
+def _line_orientation_angle_deg(prim: RawPrimitive) -> Optional[float]:
+    """取图元的直线方向角（LINE 直读 angle，LWPOLYLINE 取最长线段）。"""
+    if prim.dxf_type == "LINE":
+        ang = prim.properties.get("angle")
+        if ang is not None:
+            return float(ang) % 180.0
+    if prim.dxf_type in ("LWPOLYLINE", "POLYLINE"):
+        pts = prim.properties.get("points") or []
+        if len(pts) >= 2:
+            best_a = 0.0
+            best_l = -1.0
+            for a, b in zip(pts, pts[1:]):
+                dx = float(b[0]) - float(a[0])
+                dy = float(b[1]) - float(a[1])
+                l = abs(dx) + abs(dy)
+                if l > best_l:
+                    best_l = l
+                    best_a = (math.degrees(math.atan2(dy, dx))) % 180.0
+            if best_l > 0:
+                return best_a
+    return None
+
+
+def _wall_orientation_label(angle_deg: float) -> str:
+    """角度 → h / v / diag（10° 容差内视为正交轴）。"""
+    a = angle_deg % 180.0
+    if a <= _WALL_DIAGONAL_TOL_DEG or a >= 180.0 - _WALL_DIAGONAL_TOL_DEG:
+        return "h"
+    if abs(a - 90.0) <= _WALL_DIAGONAL_TOL_DEG:
+        return "v"
+    return "diag"
+
+
+def _is_wall_arc_radius(radius) -> bool:
+    """大半径弧线视为弧形墙（与 ARC 分支 50<=r<2000→door 的边界衔接）。"""
+    try:
+        return float(radius) >= 2000.0
+    except (TypeError, ValueError):
+        return False
 
 
 # 防火分区/防火单元实体最小 bbox 面积（25m²）:
@@ -540,6 +591,16 @@ def _classify_entities(
         cleaned_props = {
             pk: pv for pk, pv in props.items() if not (isinstance(pv, float) and pv != pv)
         }
+        # 墙方向标注（斜墙/弧形墙识别）：wall 直线/多边形墙写 orientation
+        # （h/v/diag）；大半径 ARC 走 window 通道且半径>=2000 时标 wall_arc
+        # 弧墙。纯属性扩展，不影响 type/confidence/规则匹配/金标准验收。
+        if entity_type == "wall":
+            _oang = _line_orientation_angle_deg(prim)
+            if _oang is not None:
+                cleaned_props.setdefault("orientation", _wall_orientation_label(_oang))
+        if entity_type in ("wall", "window") and prim.dxf_type == "ARC":
+            if _is_wall_arc_radius(props.get("radius")):
+                cleaned_props.setdefault("wall_arc", True)
         entity = SemanticEntity(
             entity_id=f"{entity_type.upper()}_{self._entity_counter:03d}",
             entity_type=entity_type,
