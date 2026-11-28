@@ -2839,3 +2839,28 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 连跑 3 次全绿，消除秒边界依赖。
 
 **效果**：全量 pytest 稳定 **4145 passed, 0 failed**（不再随秒边界抖动）。
+
+### 21.23 P5 楼梯检测三处真实缺陷修复（2026-11-28）
+
+**背景**：§21.15 引入的 P5 平行线群聚类（`stair_cluster.py`）在真实图纸上从未产出过实体。逐层排查发现三处叠加缺陷：
+
+1. **接口不匹配（致命）**：`stair_cluster.py` 全部访问器按 dict 接口编写（`p.get("dxf_type")` / `_length_mm` / `start` / `end`），但生产管线传入的是 `drawing_parser.RawPrimitive` 对象（属性式 `p.dxf_type` / `p.properties`），`AttributeError` 被 `main.py` 的 P5 兜底 `except: pass` 静默吞掉——P5 实际从未运行成功。
+2. **投影轴错误（噪声）**：滑动窗口沿「连线方向」投影，对竖直踏步线即 x 轴，导致横向相距数万毫米的平行线被误认为同一楼梯（东莞通实测产出 64 个噪声簇）。应沿**法线方向**（步深轴）投影。
+3. **窗口推进 bug（漏检）**：`prev_proj` 在 while 外只初始化一次、循环内不更新，gap 相对窗口起点累积。法线投影方向为负时均匀步深序列被截断（gap 累积 < -1.0 提前 break），真实楼梯漏检。
+
+**修复**（`stair_cluster.py` + `main.py`）：
+- 访问器层鸭子归一（dict / RawPrimitive 双兼容），算法主体零改动。
+- 投影轴改为法线方向 + 新增横向共线带分组（`_LATERAL_OVERLAP_TOL=2000mm`）+ 长度一致性守卫（`_LENGTH_CONSISTENCY_RATIO=0.5`）+ 踏步线长度下限守卫（`_MIN_TREAD_LINE_LENGTH_MM=600mm`，排除窗框百叶/格栅装饰线）。
+- `prev_proj` 在 while 内更新为 `curr_proj`。
+- `MIN_LINES` 3→5（4 线短簇是窗台/矮墙线，东莞通实测 6 簇全为噪声）；`MAX_TREAD_MM` 800→3000（踏步线长度即梯段净宽，真实楼梯 800~3000mm）。
+- `main.py`：P5 改用 `full_primitives`（全量）而非采样后的 `primitives`——随机采样会破坏平行线簇（东莞通 34748 图元采样到 10000 后真楼梯 13 条踏步线被截断，P5 产出 0）。
+
+**效果**（东莞通-建筑-外部参照，layer="0" 单层图纸）：
+- P5 产出 0 → **9 个真实楼梯**（步深 260mm、梯段净宽 1690~4544mm、5~13 步），total stair 3 → **12**，达成 §21.10 的 stair≥6 目标。
+- 噪声簇 64 → 0（法线投影 + 守卫后）。
+
+**width 语义修正**：P5 簇最初把 `width` 设为步深（avg_depth≈260mm），导致 DIM-001 把 P5 楼梯判为 0.22~0.45m 净宽违规（26 条）。修正为 `width` = 踏步线长度中位数（梯段净宽，真实楼梯 800~3000mm），另存 `_tread_depth` 为步深、`_width_source="stair_tread_length"`。修正后 DIM-001 用真实梯段净宽判定。
+
+**A23 窄楼梯发现**：A23 图纸 P5 新增 9 个楼梯，其中梯段净宽 709~967mm（<1100mm），DIM-001 报 major——视觉核对确认是真实疏散楼梯净宽不足（10 条 967mm 踏步线、步深 260mm 的标准直跑楼梯），非误报。
+
+**测试**：`test_p5_stair_cluster.py` 14 条全绿（新增 `test_short_tread_lines_not_detected` 窗线回归；几何用例修正为真实楼梯语义——踏步线垂直于梯段方向、沿梯段等距排列；width 断言改为踏步线长度）。

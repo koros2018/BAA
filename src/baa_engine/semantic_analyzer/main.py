@@ -315,10 +315,13 @@ class SemanticAnalyzer:
         entities = self._classify_entities(primitives, block_refs=block_refs)  # assign
 
         # ── P5：平行线群聚类补充 stair 识别（Layer="0" 单层图纸踏步 LINE）──
+        # 用 full_primitives（全量）而非采样后的 primitives：楼梯检测依赖完整
+        # 平行线簇，随机采样会破坏簇结构（东莞通 34748 图元采样到 10000 后
+        # 真楼梯的 13 条踏步线被截断，P5 产出 0；全量下产出 1 个真实楼梯）。
         try:
             from .stair_cluster import detect_stair_clusters
 
-            new_clauses = detect_stair_clusters(primitives)
+            new_clauses = detect_stair_clusters(full_primitives)
             if new_clauses:
                 for clause in new_clauses:
                     self._entity_counter += 1

@@ -58,50 +58,53 @@ class TestLineHelpers:
 
 class TestDetectStairClusters:
     def test_vertical_parallel_lines_detected(self):
-        """垂直等间距 LINE → 检测为 stair。"""
-        prims = [_make_line(x=0, y=i * 250, length_mm=200, angle_deg=90)
+        """竖直踏步线沿梯段（水平）方向等距排列 → 检测为 stair。
+
+        真实楼梯：踏步线垂直于梯段方向。竖直踏步线（angle=90）横跨梯段，
+        梯段沿水平（x）方向延伸，故踏步线沿 x 等距排列、y 相同（共线）。
+        """
+        prims = [_make_line(x=i * 250, y=0, length_mm=1000, angle_deg=90)
                  for i in range(5)]
         clusters = detect_stair_clusters(prims)
         assert len(clusters) >= 1, f"应检测到竖直平行线簇，实际 {clusters}"
         c = clusters[0]
         assert c["type"] == "stair"
         assert c["properties"]["_cluster_lines"] >= 3
-        # 步深应在合理范围内
+        # width = 踏步线长度（梯段净宽），tread_depth = 步深
         depth = c["properties"]["width"]
-        assert 180 <= depth <= 350, f"depth={depth} 超出预期 [180,350]"
+        assert abs(depth - 1000.0) < 1e-6, f"width={depth} 应为踏步线长度 1000"
+        assert 180 <= c["properties"]["_tread_depth"] <= 350, f"tread_depth={c['properties']['_tread_depth']}"
 
     def test_horizontal_parallel_lines_detected(self):
-        """水平等间距 LINE → 同样应检测到 stair。"""
-        prims = [_make_line(x=i * 250, y=0, length_mm=200, angle_deg=0)
+        """水平踏步线沿梯段（竖直）方向等距排列 → 检测为 stair。"""
+        prims = [_make_line(x=0, y=i * 250, length_mm=1000, angle_deg=0)
                  for i in range(5)]
         clusters = detect_stair_clusters(prims)
         assert len(clusters) >= 1
         assert clusters[0]["type"] == "stair"
         depth = clusters[0]["properties"]["width"]
-        assert 180 <= depth <= 350, f"horizontal depth={depth}"
+        assert abs(depth - 1000.0) < 1e-6, f"horizontal width={depth}"
 
     def test_angled_parallel_lines_detected(self):
-        """倾斜 45° 的等间距平行线也应被识别。"""
-        prims = [_make_line(x=i * 180, y=i * 180, length_mm=200, angle_deg=45)
+        """倾斜 45° 踏步线沿梯段（135°）方向等距排列 → 应被识别。"""
+        prims = [_make_line(x=-i * 180, y=i * 180, length_mm=1000, angle_deg=45)
                  for i in range(5)]
         clusters = detect_stair_clusters(prims)
         assert len(clusters) >= 1
         assert clusters[0]["type"] == "stair"
-        # 投影步深应接近 180 * sqrt(2)/2 ≈ 127，但因为我们沿连线方向投影，
-        # 实际检测到的 depth ≈ 180 * cos(45° - 45°)... let's just check non-zero
         assert clusters[0]["properties"]["width"] > 0
 
     def test_non_uniform_spacing_partial_detection(self):
-        """间距不均匀：前3条等距应被检出，第4、5条不等距不应并入同一簇。"""
+        """间距不均匀：前5条等距应被检出，第6、7条不等距不应并入同一簇。"""
         prims = [
-            _make_line(x=0, y=i * 250 if i < 3 else i * 400,
-                       length_mm=200, angle_deg=90)
-            for i in range(5)
+            _make_line(x=i * 250 if i < 5 else i * 400, y=0,
+                       length_mm=1000, angle_deg=90)
+            for i in range(7)
         ]
         clusters = detect_stair_clusters(prims)
-        # 前3条均匀间距被检测，后2条因间距过大被排除，应只有 1 个 cluster
+        # 前5条均匀间距被检测，后2条因间距过大被排除，应只有 1 个 cluster
         assert len(clusters) == 1, f"应只检出 1 个均匀子簇，得到 {len(clusters)} 个"
-        assert clusters[0]["properties"]["_cluster_lines"] == 3
+        assert clusters[0]["properties"]["_cluster_lines"] == 5
 
     def test_random_noise_no_detection(self):
         """随机杂乱 LINE 不应被误报为 stair。"""
@@ -119,18 +122,29 @@ class TestDetectStairClusters:
 
     def test_fewer_than_min_lines_not_detected(self):
         """少于 MIN_LINES 条线不应触发检测。"""
-        prims = [_make_line(x=0, y=i * 250, length_mm=200, angle_deg=90)
+        prims = [_make_line(x=i * 250, y=0, length_mm=1000, angle_deg=90)
                  for i in range(MIN_LINES - 1)]
         clusters = detect_stair_clusters(prims)
         assert len(clusters) == 0
 
+    def test_short_tread_lines_not_detected(self):
+        """踏步线过短（窗框百叶/格栅装饰线）不应误报为 stair。
+
+        回归：东莞通 layer="0" 的 6×200mm 等长细线群（bbox 高 24.6m）
+        是窗框装饰线而非楼梯，长度下限守卫须排除。
+        """
+        prims = [_make_line(x=i * 250, y=0, length_mm=200, angle_deg=90)
+                 for i in range(6)]
+        clusters = detect_stair_clusters(prims)
+        assert len(clusters) == 0, f"短踏步线误报为 stair: {clusters}"
+
     def test_out_of_range_length_filtered(self):
         """超出 [MIN_TREAD_MM, MAX_TREAD_MM] 长度的 LINE 不参与检测。"""
         from src.baa_engine.semantic_analyzer.stair_cluster import MIN_TREAD_MM, MAX_TREAD_MM
-        short_prims = [_make_line(x=0, y=i * 250, length_mm=50, angle_deg=90)
+        short_prims = [_make_line(x=i * 250, y=0, length_mm=50, angle_deg=90)
                        for i in range(10)]  # 太短
-        long_prims = [_make_line(x=0, y=i * 250, length_mm=2000, angle_deg=90)
-                      for i in range(10)]  # 太长
+        long_prims = [_make_line(x=i * 250, y=0, length_mm=4000, angle_deg=90)
+                      for i in range(10)]  # 太长（>MAX_TREAD_MM）
         assert detect_stair_clusters(short_prims) == []
         assert detect_stair_clusters(long_prims) == []
 

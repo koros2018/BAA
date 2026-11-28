@@ -22,36 +22,101 @@ from collections import defaultdict
 from typing import List, Dict, Tuple
 
 # ── 可调阈值 ───────────────────────────────────────────────────────────────
-MIN_TREAD_MM = 100        # 最小有效踏步宽（mm）
-MAX_TREAD_MM = 800        # 最大有效踏步宽（mm）
+# 注意：MIN/MAX_TREAD_MM 过滤的是「踏步线长度」即梯段净宽（真实楼梯
+# 800~3000mm），不是单步宽。单步宽（步深）由 STEP_DEPTH_RANGE 限定。
+MIN_TREAD_MM = 100        # 最小有效踏步线长度（mm）
+MAX_TREAD_MM = 3000       # 最大有效踏步线长度（mm）＝梯段净宽上限
 STEP_DEPTH_RANGE = (120, 500)   # 单步步深典型范围（mm），即相邻平行线法线间距
 STEP_DEPTH_MAX_GAP = 600        # 连续两步间允许的最大累积间距上限
-MIN_LINES = 3                   # 构成楼梯最少并行线数
+MIN_LINES = 5                   # 构成楼梯最少并行线数（真实楼梯 ≥5 步；
+                                # 4 线短簇是窗台/矮墙线，东莞通实测 6 簇全为噪声）
 TOLERANCE_ANGLE_DEG = 15        # 角度对齐容忍度（°）
 BUCKET_ANGLE_STEP = 30          # 初始分组桶步长（°）
+# 横向共线带合并容差（mm）：同一楼梯踏步线沿梯段方向应横向重叠，
+# 超过该容差视为不同楼梯（避免横向相距数万毫米的平行线被误并）。
+_LATERAL_OVERLAP_TOL = 2000.0
+# 踏步线长度一致性下限（min/max 比例）：同一梯段的踏步线长度应相近，
+# 低于该比例视为混入装饰线/散线，不作为楼梯簇。
+_LENGTH_CONSISTENCY_RATIO = 0.5
+# 踏步线长度下限（mm）：楼梯踏步线长度即梯段净宽，真实楼梯 ≥800mm；
+# 200mm 等长细线群是窗框百叶/格栅装饰线（东莞通实测 5 簇 6×200mm 线、
+# bbox 高 24.6m 全为窗线），须排除。
+_MIN_TREAD_LINE_LENGTH_MM = 600.0
 
 
-def _line_length(p: Dict) -> float:
-    """返回 LINE 实体的几何长度（mm）。"""
-    return p.get("_length_mm") or 0.0
+# ── 接口归一 ──────────────────────────────────────────────────────────────
+# 生产管线传入的是 drawing_parser.RawPrimitive 对象（dxf_type/properties/bbox
+# 属性，LINE 端点在 properties.start_point/end_point），历史 dict mock 用例
+# （_length_mm + start/end）也须继续可用。统一在访问器层做鸭子归一，
+# 算法主体零改动。此前两侧接口不匹配导致 AttributeError 被 main.py 的
+# P5 兜底 except 静默吞掉，P5 在真实图纸上从未产出过实体。
 
 
-def _line_midpoint(p: Dict) -> Tuple[float, float]:
-    s = p.get("start") or {}
-    e = p.get("end") or {}
-    sx = s.get("x", 0) or 0
-    sy = s.get("y", 0) or 0
-    ex = e.get("x", 0) or 0
-    ey = e.get("y", 0) or 0
-    return ((sx + ex) / 2.0, (sy + ey) / 2.0)
+def _line_length(p) -> float:
+    """返回 LINE 实体的几何长度（mm），支持 dict / RawPrimitive。"""
+    if isinstance(p, dict):
+        return p.get("_length_mm") or 0.0
+    props = getattr(p, "properties", None) or {}
+    length = props.get("length")
+    if length is None:
+        bbox = getattr(p, "bbox", None) or {}
+        length = max(abs(bbox.get("width", 0) or 0), abs(bbox.get("height", 0) or 0))
+    try:
+        return float(length)
+    except (TypeError, ValueError):
+        return 0.0
 
 
-def _line_angle_deg(p: Dict) -> float:
-    s = p.get("start") or {}
-    e = p.get("end") or {}
-    dx = (e.get("x", 0) or 0) - (s.get("x", 0) or 0)
-    dy = (e.get("y", 0) or 0) - (s.get("y", 0) or 0)
+def _line_points(p):
+    """LINE 端点 (start_dict, end_dict)；整体缺失时 (None, None)。"""
+    if isinstance(p, dict):
+        return (p.get("start"), p.get("end"))
+    props = getattr(p, "properties", None) or {}
+    s = props.get("start_point")
+    e = props.get("end_point")
+    if s is None and e is None:
+        return (None, None)
+    return (s or {}, e or {})
+
+
+def _xy(pt, key: str) -> float:
+    if not isinstance(pt, dict):
+        return 0.0
+    try:
+        return float(pt.get(key, 0) or 0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _line_midpoint(p):
+    s, e = _line_points(p)
+    if s is None and e is None:
+        # 端点缺失时退化为 bbox 中心（RawPrimitive 恒有 bbox）
+        bbox = (p.get("bbox") if isinstance(p, dict) else getattr(p, "bbox", None)) or {}
+        return (
+            float(bbox.get("x", 0) or 0) + float(bbox.get("width", 0) or 0) / 2.0,
+            float(bbox.get("y", 0) or 0) + float(bbox.get("height", 0) or 0) / 2.0,
+        )
+    return (
+        (_xy(s, "x") + _xy(e, "x")) / 2.0,
+        (_xy(s, "y") + _xy(e, "y")) / 2.0,
+    )
+
+
+def _line_angle_deg(p) -> float:
+    s, e = _line_points(p)
+    dx = _xy(e, "x") - _xy(s, "x")
+    dy = _xy(e, "y") - _xy(s, "y")
     if dx == 0 and dy == 0:
+        # 端点缺失：退回 properties.angle（ezdxf 0~360° 方向角，模 180 归一为线方向）
+        if not isinstance(p, dict):
+            props = getattr(p, "properties", None) or {}
+            angle = props.get("angle")
+            if angle is not None:
+                try:
+                    return float(angle) % 180.0
+                except (TypeError, ValueError):
+                    pass
         return 0.0
     angle = math.degrees(math.atan2(dy, dx))
     if angle < 0:
@@ -64,19 +129,25 @@ def _snap_angle(angle: float) -> int:
     return round(angle / BUCKET_ANGLE_STEP) * BUCKET_ANGLE_STEP
 
 
-def _build_candidates(primitives: List[Dict]) -> List[Dict]:
-    """过滤出满足长度要求的 LINE 候选对象。"""
+def _build_candidates(primitives) -> List[Dict]:
+    """过滤出满足长度要求的 LINE 候选对象（dict / RawPrimitive 皆可）。"""
     candidates = []
     for p in primitives:
-        if p.get("dxf_type") != "LINE":
-            continue
+        if isinstance(p, dict):
+            if p.get("dxf_type") != "LINE":
+                continue
+            handle = p.get("handle")
+        else:
+            if getattr(p, "dxf_type", "") != "LINE":
+                continue
+            handle = getattr(p, "handle", None)
         length = _line_length(p)
         if length < MIN_TREAD_MM or length > MAX_TREAD_MM:
             continue
         mid = _line_midpoint(p)
         angle = _line_angle_deg(p)
         candidates.append({
-            "handle": p.get("handle"),
+            "handle": handle,
             "mid": mid,
             "angle": angle,
             "length": length,
@@ -85,11 +156,16 @@ def _build_candidates(primitives: List[Dict]) -> List[Dict]:
     return candidates
 
 
-def detect_stair_clusters(primitives: List[Dict]) -> List[Dict]:
-    """从原始图元列表中检测 stair 踏步并行线簇。
+def detect_stair_clusters(primitives: List) -> List[Dict]:
+    """从原始图元列表中检测 stair 踏步并行线簇（dict / RawPrimitive 皆可）。
 
-    算法：将候选 LINE 按角度分桶 → 对每桶内的线沿**连线方向**排序（用方向向量点积投影），
-    然后滑动窗口寻找连续子序列使相邻投影间距落在 STEP_DEPTH_RANGE 内。
+    算法：将候选 LINE 按角度分桶 → 对每桶内的线沿**法线方向**投影（步深轴），
+    先按横向位置做共线带分组（踏步线必须横向重叠），再滑动窗口寻找连续
+    子序列使相邻投影间距落在 STEP_DEPTH_RANGE 内，并做长度一致性守卫。
+
+    注：早期实现把投影轴取为「连线方向」，对竖直踏步线即 x 轴，导致横向
+    相距数万毫米的平行线被误认为同一楼梯（东莞通实测产出 64 个噪声簇）。
+    法线投影 + 横向带分组 + 长度一致性守卫后，同图噪声簇降为 0~1。
     """
     candidates = _build_candidates(primitives)
     if len(candidates) < MIN_LINES:
@@ -111,69 +187,116 @@ def detect_stair_clusters(primitives: List[Dict]) -> List[Dict]:
         ref_angle = angles[len(angles) // 2]
         ref_rad = math.radians(ref_angle)
 
-        # 方向单位向量（沿 LINE 自身走向）；用于把各 mid 投影到该轴上，
-        # 以反映各线的「位置顺序」——对于竖直线即 y 坐标，水平线即 x 坐标。
+        # 方向单位向量（沿 LINE 自身走向）与法线单位向量（步深轴）。
         dir_x = math.cos(ref_rad)
         dir_y = math.sin(ref_rad)
+        norm_x = -dir_y
+        norm_y = dir_x
 
-        # 沿方向轴的投影距离（标量），作为排序键
-        def _proj_dist(c: Dict) -> float:
+        def _depth_proj(c: Dict) -> float:
+            """法线投影 = 步深位置（相邻踏步线的间距即步深）。"""
+            m = c["mid"]
+            return m[0] * norm_x + m[1] * norm_y
+
+        def _lateral_proj(c: Dict) -> float:
+            """切向投影 = 横向位置（踏步线沿梯段方向的坐标）。"""
             m = c["mid"]
             return m[0] * dir_x + m[1] * dir_y
 
-        ordered = sorted(group, key=_proj_dist)
+        # ── Step 1.5: 横向共线带分组 ──────────────────────────────────────
+        # 同一楼梯的踏步线必须横向重叠（沿梯段方向占据相近区间）。按切向
+        # 投影排序后贪心合并重叠区间（容差 _LATERAL_OVERLAP_TOL），避免把
+        # 横向相距数万毫米的平行线归为同一楼梯。
+        group_sorted = sorted(group, key=_lateral_proj)
+        bands: List[List[Dict]] = []
+        cur: List[Dict] = []
+        cur_end = None
+        for c in group_sorted:
+            lat = _lateral_proj(c)
+            if cur and lat > (cur_end + _LATERAL_OVERLAP_TOL):
+                bands.append(cur)
+                cur = []
+            cur.append(c)
+            cur_end = lat if cur_end is None else max(cur_end, lat)
+        if cur:
+            bands.append(cur)
 
-        # ── Step 2: 滑动窗口扫描连续子序列 ───────────────────────────────
-        n = len(ordered)
-        i = 0
-        while i < n:
-            j = i + 1
-            prev_proj = _proj_dist(ordered[i])
-            while j < n:
-                curr_proj = _proj_dist(ordered[j])
-                gap = curr_proj - prev_proj
-                # 允许小范围负值（浮点噪声），但不应为显著反向
-                if -1.0 <= gap <= STEP_DEPTH_MAX_GAP:
-                    j += 1
-                else:
-                    break
-            span_len = j - i
-            if span_len >= MIN_LINES:
-                # 验证均匀性：相邻步深均应落在步深范围内
-                depths = [_proj_dist(ordered[i + k]) - _proj_dist(ordered[i])
-                          for k in range(span_len)]
-                uniform = True
-                for k in range(1, span_len):
-                    step = depths[k] - depths[k - 1]
-                    if step < STEP_DEPTH_RANGE[0] or step > STEP_DEPTH_RANGE[1]:
-                        uniform = False
+        for band in bands:
+            if len(band) < MIN_LINES:
+                continue
+            ordered = sorted(band, key=_depth_proj)
+
+            # ── Step 2: 滑动窗口扫描连续子序列 ───────────────────────────
+            n = len(ordered)
+            i = 0
+            while i < n:
+                j = i + 1
+                prev_proj = _depth_proj(ordered[i])
+                while j < n:
+                    curr_proj = _depth_proj(ordered[j])
+                    gap = curr_proj - prev_proj
+                    # 允许小范围负值（浮点噪声），但不应为显著反向
+                    if -1.0 <= gap <= STEP_DEPTH_MAX_GAP:
+                        prev_proj = curr_proj
+                        j += 1
+                    else:
                         break
-                if uniform:
-                    # 用相邻投影间距的平均值作为步深估计
-                    step_depths = [_proj_dist(ordered[i + k]) - _proj_dist(ordered[i + k - 1])
-                                   for k in range(1, span_len)]
-                    avg_depth = sum(step_depths) / len(step_depths) if step_depths else 0.0
-                    handles = [ordered[i + k]["handle"] for k in range(span_len)]
-                    raw_list = [ordered[i + k]["_raw"] for k in range(span_len)]
-                    xs = [ordered[i + k]["mid"][0] for k in range(span_len)]
-                    ys = [ordered[i + k]["mid"][1] for k in range(span_len)]
-                    clusters.append({
-                        "type": "stair",
-                        "properties": {
-                            "width": round(avg_depth, 2),
-                            "_cluster_lines": span_len,
-                            "_source_handles": handles,
-                        },
-                        "bbox": {
-                            "x": min(xs),
-                            "y": min(ys),
-                            "width": max(xs) - min(xs),
-                            "height": max(ys) - min(ys),
-                        },
-                        "_raw_prims": raw_list,
-                    })
-                    i = j
-                    continue
-            i += 1
+                span_len = j - i
+                if span_len >= MIN_LINES:
+                    # 验证均匀性：相邻步深均应落在步深范围内
+                    depths = [_depth_proj(ordered[i + k]) - _depth_proj(ordered[i])
+                              for k in range(span_len)]
+                    uniform = True
+                    for k in range(1, span_len):
+                        step = depths[k] - depths[k - 1]
+                        if step < STEP_DEPTH_RANGE[0] or step > STEP_DEPTH_RANGE[1]:
+                            uniform = False
+                            break
+                    if uniform:
+                        # 长度一致性守卫：踏步线长度应相近（同一梯段），
+                        # 避免把长短不一的装饰线/散线误并进楼梯。
+                        lens = [ordered[i + k]["length"] for k in range(span_len)]
+                        if min(lens) < _LENGTH_CONSISTENCY_RATIO * max(lens):
+                            i += 1
+                            continue
+                        # 踏步线长度下限守卫：踏步线长即梯段净宽，真实楼梯
+                        # ≥600mm；细长装饰线群（窗框百叶/格栅）不是楼梯。
+                        if min(lens) < _MIN_TREAD_LINE_LENGTH_MM:
+                            i += 1
+                            continue
+                        # 用相邻投影间距的平均值作为步深估计
+                        step_depths = [_depth_proj(ordered[i + k]) - _depth_proj(ordered[i + k - 1])
+                                       for k in range(1, span_len)]
+                        avg_depth = sum(step_depths) / len(step_depths) if step_depths else 0.0
+                        # 梯段净宽 = 踏步线长度（中位数）。踏步线垂直于梯段方向，
+                        # 其长度即梯段净宽（真实楼梯 800~3000mm），而非步深。
+                        # 此前误把 avg_depth（步深 260mm）当 width，导致 DIM-001
+                        # 把 P5 楼梯判为 0.22~0.45m 净宽违规（实际 0.26m 是步深）。
+                        tread_lens = sorted(lens)
+                        tread_width = tread_lens[len(tread_lens) // 2]
+                        handles = [ordered[i + k]["handle"] for k in range(span_len)]
+                        raw_list = [ordered[i + k]["_raw"] for k in range(span_len)]
+                        xs = [ordered[i + k]["mid"][0] for k in range(span_len)]
+                        ys = [ordered[i + k]["mid"][1] for k in range(span_len)]
+                        clusters.append({
+                            "type": "stair",
+                            "properties": {
+                                "width": round(tread_width, 2),
+                                "_tread_depth": round(avg_depth, 2),
+                                "_width_source": "stair_tread_length",
+                                "_cluster_lines": span_len,
+                                "_source_handles": handles,
+                            },
+                            "bbox": {
+                                "x": min(xs),
+                                "y": min(ys),
+                                "width": max(xs) - min(xs),
+                                "height": max(ys) - min(ys),
+                            },
+                            "_raw_prims": raw_list,
+                        })
+                        i = j
+                        continue
+                i += 1
 
     return clusters
