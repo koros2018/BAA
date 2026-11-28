@@ -595,6 +595,47 @@ class TestWindowFrameDoubleLine:
         result = _classify_by_geometry(self.analyzer, target)
         assert result == "door"
 
+    def test_dense_area_returns_door(self):
+        """密集装饰区（周围 500mm 内 LINE 数 >50）→ door（密度守卫）。"""
+        from src.baa_engine.semantic_analyzer.classify import _build_density_grid
+
+        target = self._mk_line(0, 0, 1000, 0)
+        # 窗框双线（满足双线判据）
+        frame_lines = [
+            self._mk_line(0, 100, 1000, 100),
+            self._mk_line(0, -100, 1000, -100),
+        ]
+        self.analyzer._window_frame_grid = _build_window_frame_grid(
+            [target] + frame_lines
+        )
+        # 密度 grid：周围 500mm 内放 60 条短线（>50 阈值）
+        dense_lines = [
+            self._mk_line(i * 10, 300, i * 10 + 5, 300) for i in range(60)
+        ]
+        self.analyzer._window_frame_density_grid = _build_density_grid(
+            [target] + frame_lines + dense_lines
+        )
+        result = _classify_by_geometry(self.analyzer, target)
+        assert result == "door", f"密集装饰区应判 door（密度守卫），实际 {result}"
+
+    def test_low_density_returns_window(self):
+        """低密度区（周围 500mm 内 LINE 数 ≤50）→ window（密度守卫通过）。"""
+        from src.baa_engine.semantic_analyzer.classify import _build_density_grid
+
+        target = self._mk_line(0, 0, 1000, 0)
+        frame_lines = [
+            self._mk_line(0, 100, 1000, 100),
+            self._mk_line(0, -100, 1000, -100),
+        ]
+        self.analyzer._window_frame_grid = _build_window_frame_grid(
+            [target] + frame_lines
+        )
+        self.analyzer._window_frame_density_grid = _build_density_grid(
+            [target] + frame_lines
+        )
+        result = _classify_by_geometry(self.analyzer, target)
+        assert result == "window", f"低密度窗框双线应判 window，实际 {result}"
+
     def test_wrong_type_not_cross_matched(self):
         """非扶手类型不应通过手扶杆别名组误匹配扶手规则。"""
         from src.baa_engine.atomic_functions import FuncRegistry

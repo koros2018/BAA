@@ -2934,3 +2934,18 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 - 审计：100 条去重 findings 不变（critical 22/major 28/minor 2/low 48），**window 相关规则无新增误报**。
 
 **测试**：`TestWindowFrameDoubleLine` 6 条全绿（两侧对称→window、无双线→door、单侧→door、间距超窗框厚度→door、无索引跳过→door）。全量 pytest 4152 passed / 0 failed。
+
+### 21.29 窗框双线密度守卫（2026-11-29）
+
+**背景**：§21.28 窗框双线判据落地后，40 个 window 中 5 个高密度（周围 500mm 内 LINE 数 94~353）为密集装饰区误判（WINDOW_3743/4449 视觉确认——X 符号/填充线/家具线的平行线被误判为窗框）。
+
+**实现**（`classify.py`）：
+- `_build_density_grid`：所有 LINE（含墙线/短线）的空间索引（cell→count），密度守卫计数用。
+- `_window_frame_density`：周围 500mm（±3 cell）LINE 计数，O(49 cell) 常数时间。
+- `_has_window_frame_double_line` 加密度守卫：密度 >50 → 返回 False（排除密集装饰区误判）。
+
+**关键**：密度守卫须用**全量 LINE**（含墙线/短线）——窗框双线 grid 只索引 400~2000mm，WINDOW_3743 实际密度 334 vs grid 密度 44（低估，守卫失效）。单独建密度 grid 修正。
+
+**效果**（东莞通）：window 40 → **35**（排除 5 个密集装饰区误判），door 3380 → 3385（+5）。35 个 window 全部低密度（4~15）真窗候选。
+
+**测试**：`TestWindowFrameDoubleLine` 8 条全绿（+2 密度守卫：高密度→door、低密度→window）。

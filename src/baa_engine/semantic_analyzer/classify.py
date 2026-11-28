@@ -428,9 +428,11 @@ def _classify_entities(
     # （全量）而非采样后的 primitives——随机采样会破坏窗框双线
     # （东莞通 34748 图元采样到 10000 后双线被截断，判据几乎不触发）。
     # 索引用全量，分类仍用采样后的 primitives。
-    self._window_frame_grid = _build_window_frame_grid(
-        frame_primitives if frame_primitives is not None else primitives
-    )
+    _frame_src = frame_primitives if frame_primitives is not None else primitives
+    self._window_frame_grid = _build_window_frame_grid(_frame_src)
+    # 密度守卫需计数所有 LINE（含墙线/短线），grid 只索引 400~2000mm
+    # 会低估密度（WINDOW_3743 实际 334 vs grid 44）。单独建全量密度 grid。
+    self._window_frame_density_grid = _build_density_grid(_frame_src)
 
     entities = []
 
@@ -762,6 +764,25 @@ _WINDOW_FRAME_LEN_RATIO = 0.2          # 长度差上限（±20%）
 _WINDOW_FRAME_OVERLAP_MIN = 0.8        # 投影重叠下限
 _WINDOW_FRAME_GRID_CELL_MM = 200.0     # grid cell 尺寸
 _WINDOW_FRAME_ANGLE_TOL_DEG = 10.0     # 平行角度容差
+# 密度守卫：周围 500mm 内 LINE 数上限。实测东莞通 40 个 window 中 5 个
+# 高密度（94~353）为密集装饰区误判，35 个低密度（4~15）为真窗候选，
+# 阈值 50 清晰分离（15 vs 94）。
+_WINDOW_FRAME_DENSITY_MAX = 50
+_WINDOW_FRAME_DENSITY_RADIUS_CELLS = 3  # 500mm ≈ 3 cell（200mm）
+
+
+def _window_frame_density(grid: Dict, cell: tuple) -> int:
+    """目标 LINE 周围 500mm 内 LINE 数量（grid 邻域计数，常数时间）。
+
+    grid 为密度 grid（cell→count，所有 LINE），累加邻域 cell 计数。
+    """
+    total = 0
+    for dx in range(-_WINDOW_FRAME_DENSITY_RADIUS_CELLS,
+                    _WINDOW_FRAME_DENSITY_RADIUS_CELLS + 1):
+        for dy in range(-_WINDOW_FRAME_DENSITY_RADIUS_CELLS,
+                        _WINDOW_FRAME_DENSITY_RADIUS_CELLS + 1):
+            total += grid.get((cell[0] + dx, cell[1] + dy), 0)
+    return total
 
 
 def _build_window_frame_grid(primitives: List[RawPrimitive]) -> Dict:
@@ -794,6 +815,28 @@ def _build_window_frame_grid(primitives: List[RawPrimitive]) -> Dict:
         mx, my = (sx + ex) / 2, (sy + ey) / 2
         key = (int(mx // _WINDOW_FRAME_GRID_CELL_MM), int(my // _WINDOW_FRAME_GRID_CELL_MM))
         grid.setdefault(key, []).append(rec)
+    return grid
+
+
+def _build_density_grid(primitives: List[RawPrimitive]) -> Dict:
+    """构建所有 LINE 的空间索引（grid），供密度守卫计数。
+
+    密度守卫需计数目标 LINE 周围 500mm 内**所有** LINE（含墙线/短线），
+    窗框双线 grid 只索引 400~2000mm 会低估密度（WINDOW_3743 实际 334 vs
+    grid 44）。此 grid 索引全部 LINE（不限长度），只存计数。
+    """
+    grid: Dict = {}
+    for prim in primitives:
+        if prim.dxf_type != "LINE":
+            continue
+        props = prim.properties
+        sp = props.get("start_point") or {}
+        ep = props.get("end_point") or {}
+        sx, sy = float(sp.get("x", 0)), float(sp.get("y", 0))
+        ex, ey = float(ep.get("x", 0)), float(ep.get("y", 0))
+        mx, my = (sx + ex) / 2, (sy + ey) / 2
+        key = (int(mx // _WINDOW_FRAME_GRID_CELL_MM), int(my // _WINDOW_FRAME_GRID_CELL_MM))
+        grid[key] = grid.get(key, 0) + 1
     return grid
 
 
@@ -862,6 +905,17 @@ def _has_window_frame_double_line(self, prim: RawPrimitive) -> bool:
     ang = _window_frame_line_angle((sx, sy), (ex, ey))
     mx, my = (sx + ex) / 2, (sy + ey) / 2
     cell = (int(mx // _WINDOW_FRAME_GRID_CELL_MM), int(my // _WINDOW_FRAME_GRID_CELL_MM))
+
+    # ── 密度守卫（§21.29）：排除密集装饰区误判 ──────────────────────
+    # 窗框双线判据在密集装饰区（X 符号/填充线/家具线）误判——这些区域
+    # 的平行线是装饰线而非窗框。实测东莞通：40 个 window 中 5 个高密度
+    # （周围 500mm 内 LINE 数 94~353）全部为密集装饰区误判（WINDOW_3743/
+    # 4449 视觉确认），35 个低密度（4~15）全部真窗候选（窗框双线清晰）。
+    # 阈值 50 清晰分离（15 vs 94）。用全量密度 grid 计数（含墙线/短线）。
+    density_grid = getattr(self, "_window_frame_density_grid", None)
+    if density_grid is not None:
+        if _window_frame_density(density_grid, cell) > _WINDOW_FRAME_DENSITY_MAX:
+            return False
 
     sides = set()
     # 查询中点所在 cell 及 8 邻域（间距 ≤150mm，候选线中点必在邻域内）
