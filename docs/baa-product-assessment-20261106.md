@@ -2919,3 +2919,18 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 **结论**：窗框双线判据**可行**——120 条窗候选，96.7% 无门弧、视觉验证全部显示窗框双线、长度分布合理。这是目前唯一可靠的窗识别判据（对比 §21.25 门弧端点匹配、§21.26 墙线连续性均不可行）。
 
 **落地注意**：120 条对一栋建筑偏多（可能含墙线/装饰线噪声），且判据计算成本高（每条 door LINE 扫描所有 LINE，O(n²)），落地需空间索引（grid）加速 + classify 几何兜底 LINE 分支加判据 + 测试。
+
+### 21.28 窗框双线判据落地（2026-11-28）
+
+**实现**（`classify.py` + `main.py`）：
+- `_build_window_frame_grid`：LINE 空间索引（grid，cell 200mm），只索引近水平/垂直 LINE（400~2000mm），O(n²)→O(n·邻域)。
+- `_has_window_frame_double_line`：目标 LINE 两侧对称存在平行 LINE（间距 50~150mm、长度差<20%、重叠>80%）→ window。
+- `_classify_entities` 加 `frame_primitives` 参数：索引用 `full_primitives`（全量）而非采样后的 `primitives`——随机采样会破坏窗框双线（东莞通 34748 图元采样到 10000 后双线被截断，判据几乎不触发）。
+- LINE 分支（400~2000mm、近水平/垂直）返回 door 前加判据：命中 → window。
+
+**效果**（东莞通）：
+- window 0 → **40**（+37 窗框双线，+3 ARC 残留），door 3420 → 3380（-40）。
+- window 40 个中 29 个在墙上（host_wall_id），视觉核对 win0/win3/win4 显示清晰窗框双线（真窗），win2 为密集装饰区（可能误判，少数）。
+- 审计：100 条去重 findings 不变（critical 22/major 28/minor 2/low 48），**window 相关规则无新增误报**。
+
+**测试**：`TestWindowFrameDoubleLine` 6 条全绿（两侧对称→window、无双线→door、单侧→door、间距超窗框厚度→door、无索引跳过→door）。全量 pytest 4152 passed / 0 failed。

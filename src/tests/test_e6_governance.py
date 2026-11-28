@@ -14,6 +14,7 @@ from src.baa_engine.semantic_analyzer.classify import (
     _annotate_unclassified_reasons,
     summarize_unclassified_reasons,
     _classify_by_layer,
+    _build_window_frame_grid,
 )
 from src.baa_engine.semantic_analyzer.models import SemanticEntity
 
@@ -505,6 +506,94 @@ class TestP4_HandrailAliasGroup:
         ent_r = {"id": "R1", "type": "railing", "properties": {}}
         assert func_r.matches(ent_h), "handrail 应通过别名组被 ACCESS-019 匹配"
         assert func_r.matches(ent_r), "railing 应被 ACCESS-019 直接匹配"
+
+
+class TestWindowFrameDoubleLine:
+    """窗框双线判据（§21.27）：两侧对称平行双线 → window。
+
+    真实窗有平行的窗框双线（窗框内外线，间距 50~150mm、长度相近、
+    重叠>80%），门无此特征。判据在 _classify_by_geometry 的 LINE 分支，
+    需 _window_frame_grid 空间索引（_classify_entities 构建）。
+    """
+
+    def setup_method(self):
+        from src.baa_engine.semantic_analyzer.classify import _build_window_frame_grid
+        from src.baa_engine.semantic_analyzer.main import SemanticAnalyzer
+
+        self.analyzer = SemanticAnalyzer()
+
+    def _mk_line(self, x0, y0, x1, y1):
+        """构造水平/垂直 LINE MockPrimitive。"""
+        length = abs(x1 - x0) if x1 != x0 else abs(y1 - y0)
+        return MockPrimitive(
+            "LINE",
+            "0",
+            {
+                "length": length,
+                "angle": 0.0 if x1 != x0 else 90.0,
+                "real_se": 10.0,
+                "start_point": {"x": x0, "y": y0},
+                "end_point": {"x": x1, "y": y1},
+            },
+        )
+
+    def test_window_frame_double_line_returns_window(self):
+        """两侧对称平行双线（间距 100mm）→ window。"""
+        # 目标线：水平 1000mm 线 y=0
+        target = self._mk_line(0, 0, 1000, 0)
+        # 窗框双线：上下各一条 1000mm 平行线（间距 100mm）
+        frame_lines = [
+            self._mk_line(0, 100, 1000, 100),   # 上方
+            self._mk_line(0, -100, 1000, -100),  # 下方
+        ]
+        self.analyzer._window_frame_grid = _build_window_frame_grid(
+            [target] + frame_lines
+        )
+        result = _classify_by_geometry(self.analyzer, target)
+        assert result == "window", f"窗框双线应判 window，实际 {result}"
+
+    def test_no_double_line_returns_door(self):
+        """无窗框双线 → door（保持原门判定）。"""
+        target = self._mk_line(0, 0, 1000, 0)
+        # 只有一条远处平行线（间距 500mm，超窗框厚度范围）
+        far_line = self._mk_line(0, 500, 1000, 500)
+        self.analyzer._window_frame_grid = _build_window_frame_grid(
+            [target, far_line]
+        )
+        result = _classify_by_geometry(self.analyzer, target)
+        assert result == "door", f"无窗框双线应判 door，实际 {result}"
+
+    def test_single_side_double_line_returns_door(self):
+        """仅单侧平行线（非对称）→ door（窗框需两侧对称）。"""
+        target = self._mk_line(0, 0, 1000, 0)
+        # 只有上方一条（单侧）
+        one_side = self._mk_line(0, 100, 1000, 100)
+        self.analyzer._window_frame_grid = _build_window_frame_grid(
+            [target, one_side]
+        )
+        result = _classify_by_geometry(self.analyzer, target)
+        assert result == "door", f"单侧双线不应判 window，实际 {result}"
+
+    def test_gap_too_wide_returns_door(self):
+        """双线间距超窗框厚度（>150mm）→ door。"""
+        target = self._mk_line(0, 0, 1000, 0)
+        # 上下各一条但间距 300mm（超窗框厚度）
+        frame_lines = [
+            self._mk_line(0, 300, 1000, 300),
+            self._mk_line(0, -300, 1000, -300),
+        ]
+        self.analyzer._window_frame_grid = _build_window_frame_grid(
+            [target] + frame_lines
+        )
+        result = _classify_by_geometry(self.analyzer, target)
+        assert result == "door", f"间距超窗框厚度不应判 window，实际 {result}"
+
+    def test_no_grid_skips_criterion(self):
+        """无空间索引（测试直接调用）→ 跳过判据，保持 door。"""
+        target = self._mk_line(0, 0, 1000, 0)
+        # analyzer 无 _window_frame_grid（未调用 _classify_entities）
+        result = _classify_by_geometry(self.analyzer, target)
+        assert result == "door"
 
     def test_wrong_type_not_cross_matched(self):
         """非扶手类型不应通过手扶杆别名组误匹配扶手规则。"""

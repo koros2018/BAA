@@ -402,7 +402,10 @@ def summarize_unclassified_reasons(entities: List[dict]) -> Dict[str, int]:
 
 
 def _classify_entities(
-    self, primitives: List[RawPrimitive], block_refs: Optional[List[Dict]] = None
+    self,
+    primitives: List[RawPrimitive],
+    block_refs: Optional[List[Dict]] = None,
+    frame_primitives: Optional[List[RawPrimitive]] = None,
 ) -> List[SemanticEntity]:
     """图元分类归并"""
     # 优先解析 META 图层（合成图纸结构化数据）
@@ -417,6 +420,17 @@ def _classify_entities(
     # 属性，供 classify_block_name 图例兜底与后续属性抽取（G9）消费。
     if block_refs:
         attach_block_refs(primitives, block_refs)
+
+    # ── 窗框双线判据：空间索引（grid）─────────────────────────────
+    # 真实窗有平行的窗框双线（窗框内外线，间距 50~150mm、长度相近、
+    # 重叠>80%）。判据需扫描所有 LINE 找候选平行线，O(n²) 不可行，
+    # 用 grid 索引（cell 200mm）加速邻域查询。索引用 frame_primitives
+    # （全量）而非采样后的 primitives——随机采样会破坏窗框双线
+    # （东莞通 34748 图元采样到 10000 后双线被截断，判据几乎不触发）。
+    # 索引用全量，分类仍用采样后的 primitives。
+    self._window_frame_grid = _build_window_frame_grid(
+        frame_primitives if frame_primitives is not None else primitives
+    )
 
     entities = []
 
@@ -738,6 +752,148 @@ def _classify_by_layer(self, layer: str) -> str:
     return "unknown"
 
 
+# ── 窗框双线判据（2026-11-28 · §21.27 落地）────────────────────────
+# 真实窗有平行的窗框双线（窗框内外线），门无此特征。判据：目标 LINE
+# （400~2000mm、近水平/垂直）两侧对称存在平行 LINE（间距 50~150mm、
+# 长度差<20%、重叠>80%）。实测东莞通 120 条窗候选，96.7% 无真实门弧，
+# 视觉核对全部显示窗框双线（§21.27）。
+_WINDOW_FRAME_GAP_MM = (50.0, 150.0)   # 窗框双线间距（窗框厚度）
+_WINDOW_FRAME_LEN_RATIO = 0.2          # 长度差上限（±20%）
+_WINDOW_FRAME_OVERLAP_MIN = 0.8        # 投影重叠下限
+_WINDOW_FRAME_GRID_CELL_MM = 200.0     # grid cell 尺寸
+_WINDOW_FRAME_ANGLE_TOL_DEG = 10.0     # 平行角度容差
+
+
+def _build_window_frame_grid(primitives: List[RawPrimitive]) -> Dict:
+    """构建 LINE 空间索引（grid），供窗框双线判据邻域查询。
+
+    只索引近水平/垂直的 LINE（窗/门/墙线均为 hv 线），cell 200mm。
+    返回 {cell_key: [line_rec]}，line_rec = (sp, ep, length, handle)。
+    """
+    grid: Dict = {}
+    for prim in primitives:
+        if prim.dxf_type != "LINE":
+            continue
+        props = prim.properties
+        length = props.get("length", 0)
+        try:
+            length = float(length)
+        except (TypeError, ValueError):
+            continue
+        if length < 400 or length >= 2000:
+            continue
+        sp = props.get("start_point") or {}
+        ep = props.get("end_point") or {}
+        sx, sy = float(sp.get("x", 0)), float(sp.get("y", 0))
+        ex, ey = float(ep.get("x", 0)), float(ep.get("y", 0))
+        # 近水平/垂直（短边 <50mm）
+        if min(abs(ex - sx), abs(ey - sy)) >= 50:
+            continue
+        rec = ((sx, sy), (ex, ey), length, getattr(prim, "handle", ""))
+        # 索引中点所在 cell（窗框双线间距 ≤150mm，中点必在相邻 cell）
+        mx, my = (sx + ex) / 2, (sy + ey) / 2
+        key = (int(mx // _WINDOW_FRAME_GRID_CELL_MM), int(my // _WINDOW_FRAME_GRID_CELL_MM))
+        grid.setdefault(key, []).append(rec)
+    return grid
+
+
+def _window_frame_line_angle(sp, ep) -> float:
+    """LINE 方向角（0~180°）。"""
+    return math.degrees(math.atan2(ep[1] - sp[1], ep[0] - sp[0])) % 180.0
+
+
+def _window_frame_parallel(ang1: float, ang2: float) -> bool:
+    """两方向角是否平行（±10° 容差）。"""
+    d = abs(ang1 - ang2) % 180.0
+    return min(d, 180.0 - d) <= _WINDOW_FRAME_ANGLE_TOL_DEG
+
+
+def _window_frame_line_dist(sp, ep, wsp, wep) -> float:
+    """目标线中点到候选线的垂直距离（两平行线间距）。"""
+    dx = wep[0] - wsp[0]
+    dy = wep[1] - wsp[1]
+    lw = math.hypot(dx, dy)
+    if lw == 0:
+        return None
+    mx = (sp[0] + ep[0]) / 2
+    my = (sp[1] + ep[1]) / 2
+    return abs((mx - wsp[0]) * dy - (my - wsp[1]) * dx) / lw
+
+
+def _window_frame_overlap(sp, ep, wsp, wep) -> float:
+    """两平行线沿候选线方向的投影重叠比例（0~1）。"""
+    dx = wep[0] - wsp[0]
+    dy = wep[1] - wsp[1]
+    lw = math.hypot(dx, dy)
+    if lw == 0:
+        return 0.0
+    ux, uy = dx / lw, dy / lw
+    d1 = (sp[0] - wsp[0]) * ux + (sp[1] - wsp[1]) * uy
+    d2 = (ep[0] - wsp[0]) * ux + (ep[1] - wsp[1]) * uy
+    dmin, dmax = min(d1, d2), max(d1, d2)
+    ov = min(dmax, lw) - max(dmin, 0.0)
+    return max(0.0, ov) / lw
+
+
+def _has_window_frame_double_line(self, prim: RawPrimitive) -> bool:
+    """判断 LINE 是否两侧对称存在窗框双线（→ window）。
+
+    判据：目标 LINE（400~2000mm、近水平/垂直）两侧对称存在平行 LINE
+    （间距 50~150mm、长度差<20%、重叠>80%）。无空间索引（测试直接调用
+    self=None）时返回 False，不影响函数级单元测试。
+    """
+    grid = getattr(self, "_window_frame_grid", None)
+    if not grid:
+        return False
+    props = prim.properties
+    length = props.get("length", 0)
+    try:
+        length = float(length)
+    except (TypeError, ValueError):
+        return False
+    if length < 400 or length >= 2000:
+        return False
+    sp = props.get("start_point") or {}
+    ep = props.get("end_point") or {}
+    sx, sy = float(sp.get("x", 0)), float(sp.get("y", 0))
+    ex, ey = float(ep.get("x", 0)), float(ep.get("y", 0))
+    if min(abs(ex - sx), abs(ey - sy)) >= 50:
+        return False
+    ang = _window_frame_line_angle((sx, sy), (ex, ey))
+    mx, my = (sx + ex) / 2, (sy + ey) / 2
+    cell = (int(mx // _WINDOW_FRAME_GRID_CELL_MM), int(my // _WINDOW_FRAME_GRID_CELL_MM))
+
+    sides = set()
+    # 查询中点所在 cell 及 8 邻域（间距 ≤150mm，候选线中点必在邻域内）
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            for rec in grid.get((cell[0] + dx, cell[1] + dy), ()):
+                wsp, wep, wlen, wh = rec
+                if wlen < 0.8 * length or wlen > 1.2 * length:
+                    continue
+                if not _window_frame_parallel(ang, _window_frame_line_angle(wsp, wep)):
+                    continue
+                d = _window_frame_line_dist((sx, sy), (ex, ey), wsp, wep)
+                if d is None or not (_WINDOW_FRAME_GAP_MM[0] <= d <= _WINDOW_FRAME_GAP_MM[1]):
+                    continue
+                if _window_frame_overlap((sx, sy), (ex, ey), wsp, wep) < _WINDOW_FRAME_OVERLAP_MIN:
+                    continue
+                # 判断在目标线哪侧（法线方向）
+                dxl = ex - sx
+                dyl = ey - sy
+                ll = math.hypot(dxl, dyl)
+                if ll == 0:
+                    continue
+                nx, ny = -dyl / ll, dxl / ll
+                wmx = (wsp[0] + wep[0]) / 2
+                wmy = (wsp[1] + wep[1]) / 2
+                side = (wmx - mx) * nx + (wmy - my) * ny
+                sides.add(1 if side > 0 else -1)
+                if len(sides) >= 2:
+                    return True
+    return False
+
+
 def _classify_by_geometry(self, prim: RawPrimitive) -> str:
     """几何特征兜底归类（V2深度升级版）
 
@@ -781,6 +937,10 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
         if _is_non_building_door_layer(prim.layer):  # check: non-building layer
             return "other"
         if 400 <= length + 1 < 2000 and real_se < 50:  # check: numeric comparison
+            # 窗框双线判据（§21.27）：两侧对称平行双线 → window。
+            # 真实窗有窗框内外双线（间距 50~150mm），门无此特征。
+            if _has_window_frame_double_line(self, prim):
+                return "window"
             return "door"
         # 短 LINE（<400mm）：填充图案/标注线/引线 → other
         return "other"
