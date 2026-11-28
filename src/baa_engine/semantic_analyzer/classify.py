@@ -894,7 +894,12 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
             return "other"
         if 50 <= radius < 2000:  # check: numeric comparison
             return "door"
-        return "window"
+        # 大半径 ARC（radius>=2000）是弧形墙段/装饰弧，不是窗。实测东莞通
+        # 69 个 ARC>=2000（半径 2439~12059mm）中 41 个跨度<30°（几乎直线
+        # 墙段），全部被误判为 window（bbox 4877~24118mm，远超真实窗宽
+        # ≤2000mm）。归为 wall（弧形墙，wall_arc 标注在 L601 生效），
+        # 与 _is_wall_arc_radius 语义一致。
+        return "wall"
 
     if dxf_type == "CIRCLE":  # condition: dxf_type == "CIRCLE":
         radius = props.get("radius", 0)

@@ -2864,3 +2864,13 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 **A23 窄楼梯发现**：A23 图纸 P5 新增 9 个楼梯，其中梯段净宽 709~967mm（<1100mm），DIM-001 报 major——视觉核对确认是真实疏散楼梯净宽不足（10 条 967mm 踏步线、步深 260mm 的标准直跑楼梯），非误报。
 
 **测试**：`test_p5_stair_cluster.py` 14 条全绿（新增 `test_short_tread_lines_not_detected` 窗线回归；几何用例修正为真实楼梯语义——踏步线垂直于梯段方向、沿梯段等距排列；width 断言改为踏步线长度）。
+
+### 21.24 大半径 ARC 误判窗修复（2026-11-28）
+
+**问题**：`classify.py` ARC 分支对 `radius>=2000` 返回 `window`，但实测东莞通 69 个 ARC≥2000（半径 2439~12059mm）中 41 个跨度<30°（几乎直线墙段），全部 bbox 4877~24118mm，远超真实窗宽上限（≤2000mm）——是弧形墙段/装饰弧，非窗。window 11 个实体全为此类误判（bbox 4877~24118mm，host_wall overlap 0.0~0.95）。
+
+**修复**（`classify.py` L897）：ARC≥2000 → `wall`（弧形墙），与 `_is_wall_arc_radius`（radius≥2000→wall_arc）语义一致。wall_arc 标注在实体层 L601 对 wall 生效。
+
+**效果**（东莞通）：window 11 → **0**（消除全部假窗），wall 1478 → 1489（+11 弧形墙），rescue_window 3 保留（独立类型），door 3420 不变。window 识别不足的根因是真实窗（400~2000mm 墙上开口）被几何兜底误判为 door（3420 个），属 layer="0" 单层图纸的固有局限（无图层线索区分窗/门），非本修复范围。
+
+**测试**：`test_e6_governance.py::test_arc_large_radius_window` 断言从 `window` 改为 `wall`（原"弧形窗"假设被实测证伪）。

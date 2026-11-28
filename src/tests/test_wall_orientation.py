@@ -2,7 +2,7 @@
 
 classify 阶段 wall/window 实体在 properties 上扩展：
 - orientation: "h" / "v" / "diag"（直线墙方向，10° 容差内视为正交轴）
-- wall_arc: True（大半径弧墙，ARC radius>=2000 走 window 通道）
+- wall_arc: True（大半径弧墙，ARC radius>=2000 归为 wall 并标 wall_arc）
 
 纯属性扩展：type/confidence 不变，规则匹配与金标准验收不受影响。
 """
@@ -116,8 +116,9 @@ class TestEntityOrientationInjection:
         from src.baa_engine.semantic_analyzer.classify import _classify_by_geometry
 
         prim = _prim("ARC", "WALL", radius=3000)
-        # 大半径 ARC 走弧形窗通道（非门弧）
-        assert _classify_by_geometry(None, prim) == "window"
+        # 大半径 ARC 是弧形墙段（wall_arc），非窗（实测东莞通 69 个 ARC>=2000
+        # 全部 bbox 4877~24118mm 远超真实窗宽，为弧形墙/装饰弧）。
+        assert _classify_by_geometry(None, prim) == "wall"
         assert _is_wall_arc_radius(prim.properties.get("radius")) is True
 
     def test_door_arc_not_wall_arc(self):

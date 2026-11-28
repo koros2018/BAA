@@ -131,14 +131,19 @@ class TestE6_T3_ArcCircleTinyRadius:
         assert result == "column"
 
     def test_arc_large_radius_window(self):
-        """radius >= 2000mm ARC → window（弧形窗）。"""
+        """radius >= 2000mm ARC → wall（弧形墙段，非窗）。
+
+        实测东莞通 69 个 ARC>=2000（半径 2439~12059mm）中 41 个跨度<30°，
+        全部 bbox 4877~24118mm 远超真实窗宽（≤2000mm），是弧形墙/装饰弧。
+        原断言 window 的假设被证伪，改为 wall（wall_arc 标注在实体层生效）。
+        """
         prim = MockPrimitive(
             "ARC",
             "0",
             {"radius": 2500.0, "start_angle": 0.0, "end_angle": 90.0},
         )
         result = _classify_by_geometry(self.analyzer, prim)
-        assert result == "window"
+        assert result == "wall"
 
     def test_arc_large_span_not_room(self):
         """大半径 + 跨度>90° 的单段 ARC 也不是 room（ROOM_3524 残留路径）。"""
@@ -148,7 +153,7 @@ class TestE6_T3_ArcCircleTinyRadius:
             {"radius": 4378.57, "start_angle": 0.0, "end_angle": 180.0},
         )
         result = _classify_by_geometry(self.analyzer, prim)
-        assert result == "window", f"单段 ARC 不应判 room: {result}"
+        assert result == "wall", f"单段 ARC 不应判 room: {result}"
 
 
 class TestE6_T5B_CorridorAspectThreshold:
