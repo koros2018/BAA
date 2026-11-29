@@ -819,6 +819,22 @@ class AtomicFunction:  # class definition
             and props.get("point_count") < 4
         ):
             return None
+        # 走廊 bbox 估算碎片守卫（2026-11-29）：width 来自 geometry_bbox
+        # （bbox 短边投影，非 CAD 标注净宽）且 <0.8m 的 corridor 必为墙间隙/管廊/
+        # 扫线碎片（真实疏散走道净宽 ≥0.9m），critical 判定基于不可信数据。
+        # baa-file-5840029dbcb8 CORRIDOR_7051（bbox 短边 595mm、geometry_bbox、
+        # closed=True、point_count=6，前两条走廊守卫均漏网）因此被
+        # DIM-004/012/ACCESS-004 三条 critical 误判。仅 corridor + geometry_bbox
+        # + width<0.8m 生效，不影响 CAD 标注的窄走廊（_attribute_source≠geometry_bbox）。
+        if (
+            func_id in ("DIM-004", "DIM-012", "ACCESS-004")
+            and entity_type == "corridor"
+            and props.get("_attribute_source") == "geometry_bbox"
+        ):
+            _cw = props.get("width", props.get("clear_width", 0.0)) or 0.0
+            _cw_m = _cw / 1000.0 if _cw > 100 else _cw
+            if 0 < _cw_m < 0.8:
+                return None
         if (
             func_id == "ACCESS-014"
             and entity_type == "stair"

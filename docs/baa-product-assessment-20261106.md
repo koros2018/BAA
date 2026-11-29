@@ -3043,3 +3043,32 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 2. **corridor 空多边形误判**是分类质量缺陷（10 个实体语义错误），但**当前 0 findings**（守卫已拦截），不产生误报；修复收益仅在"实体分类标签准确性"，不影响规则判定结果。
 3. **P5 楼梯 bbox 偏大**是分类质量缺陷（bbox 覆盖折返两跑），但 **width 正确**，不产生误报；修复收益仅在"bbox 精度"，不影响规则判定。
 4. **均不建议立即落地修复**——三方向当前 0 findings，修复只改善分类标签不改善判定结果，且动 classify/room 主路径有回归风险。与 §21.33（door 改判收益有限）同结论：**分类质量缺陷 ≠ 判定误报，先修判定误报**。
+
+### 21.35 真实图纸 critical 误报审计 + CORRIDOR_7051 bbox 碎片守卫（2026-11-29）
+
+**审计方法**：对 100 findings（去重后）按图分桶，区分 `synth_*`（故意构造的测试真报，验证规则功能，非误报）与真实图纸（潜在误报）。synth 7 张图 32 条全部为测试真报；真实图纸 critical 高度集中在两张同图副本 `baa-file-5840029dbcb8.dwg` / `baa-file-b042e240337a.dwg`（实体完全相同：ROOM_060 + CORRIDOR_7051，后者多 `_dedup_fingerprint` 已识别重复）。
+
+**两张图各 4 条 critical**：
+| 规则 | 实体 | actual | thr | 判定 |
+|---|---|---|---|---|
+| EVAC-001 | ROOM_060 | 0.0 | 1.0 | 拓扑：未连通疏散出口（conf 0.76） |
+| DIM-004 | CORRIDOR_7051 | 0.595 | 1.1 | 走道净宽 |
+| DIM-012 | CORRIDOR_7051 | 0.595 | 1.0 | 袋形走道净宽 |
+| ACCESS-004 | CORRIDOR_7051 | 0.595 | 1.2 | 无障碍走道净宽 |
+
+**CORRIDOR_7051 误报根因（已修）**：
+- bbox 3000×595，**closed=True、point_count=6**——§21.34 的两条走廊守卫（L804-809 非闭合跳过、L815-821 point_count<4 跳过）**均漏网**。
+- width=0.5952 来自 **`_attribute_source=geometry_bbox`**（bbox 短边投影，非 CAD 标注净宽）。真实疏散走道净宽 ≥0.9m，0.595m 是**墙间隙/管廊/扫线碎片**的 bbox 投影，不足以作 critical 判定。
+- 三条规则现有 0.5m 下限守卫（DIM-004 L994/1003、DIM-012 L1331）恰好漏网（0.595>0.5）；ACCESS-004（L2133-2143）**无下限守卫**。
+
+**最小修复**（atomic_functions.py L821 后）：corridor + `_attribute_source=geometry_bbox` + width<0.8m → 跳过 DIM-004/012/ACCESS-004。精确区分 bbox 碎片（跳过）与 CAD 标注窄走廊（不拦，`_attribute_source≠geometry_bbox`）。0.8m 下限取自真实袋形走道最低 0.9m 的安全边界。
+
+**验证**：
+- 全量 pytest **4153 passed**（无回归）。
+- fp_rate_audit findings **100 → 97**（去重后减 3），critical **22 → 19**（减 3 = CORRIDOR_7051 三条）；low/major/minor 计数不变（48/28/2），可达性不变（294/422 适用、213/294 判定）。
+- 单张 5840029dbcb8：findings 7 → 4（CORRIDOR_7051 三 critical 消失，EVAC-001 ROOM_060 + 3 EXIST low 保留）。
+
+**待评估（本轮未修，证据不足或需新特性）**：
+1. **A23 DIM-001 × 9**（P5_STAIR width 966/721/709mm）：A23 是 18.3 万图元超大图，P5 聚类在超大图上 width 来自 `stair_tread_length`（踏步线长度中位数），966mm 可能是数据中心 7 部相同设计楼梯的真实净宽（真报），也可能是超大图 over-clustering（P5_STAIR_007348 bbox 长 22m、007349 坐标 x=37 y=-2595 负坐标图框区均为 over-clustering 证据）。需人工核对 A23 楼梯实际净宽，不宜盲修。
+2. **ROOM_060 EVAC-001 actual=0.0**：拓扑识别缺口（ROOM_060 在疏散图中未连通任何出口），需疏散图 BFS 新特性，非阈值守卫可解。
+3. **P5 聚类超大图质量**（007348 22m bbox、007349 负坐标）：stair_cluster.py bbox 用踏步线中点 min/max 无长宽比/坐标守卫，18 万图元图上 over-cluster。属 §21.34 记录的 P5 bbox 精度遗留，需 bbox 合理性守卫（梯段长度上限）。
