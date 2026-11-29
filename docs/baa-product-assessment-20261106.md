@@ -3123,11 +3123,13 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 
 | 优先级 | 方向 | 描述 | 预期收益 | 预估工作量 |
 |---|---|---|---|---|
-| **P0** | **P5 bbox 守卫**（§21.35 项 3 落地） | 在 `stair_cluster.py` bbox 构造时增加长度上限守卫（梯段长度 > 10m 跳过或拆分），解决 A23 P5_STAIR_007348（L=22m）和 007349（负坐标图框区）过宽问题 | A23 DIM-001 critical 从 2 降为 0（保留 major 7 条真报）；同时修正 over-clustered 楼梯 | 0.5 人日 |
+| **P0** | **P5 bbox 紧凑性守卫** | ✅ 已落地（stair_cluster.py `MAX_FLIGHT_BBOX_MM=10000`，bbox 最大边超限拒簇）：A23 P5_STAIR 10→9，22m over-cluster（旧 007348）被拒，9 个合法簇（L≤1981）保留；新增回归测试 `test_over_wide_cluster_bbox_guarded`；全量 pytest 4153 passed、fp_rate_audit findings 97 无增、东莞通 DIM-034/020/025 计数不变 | A23 over-cluster 消除 | 0.5 人日 |
 | **P1** | **EVAC Architecture Gap 缓解** | 引入"走廊连通性出口推断"：当 corridor 网络中与外部边界相邻（bbox 边缘距图纸边界 < 1000mm），且该 corridor 有 doorway 连接 room 时，将该 corridor 标记为 implicit_exit。降低大量 room EVAC-001 false positive | 降低 ~70%~90% 的无出口 room 误报（依赖走廊识别质量） | 2~3 人日 |
 | **P2** | **b042e240337a.dwg 去重** | 与 5840029dbcb8.dwg 完全相同（已有 `_dedup_fingerprint` 字段但 findings 仍被计入两份），应在报告生成阶段合并同 fingerprint 图，findings 只计一次 | 减少 findings 冗余计数 | 0.25 人日 |
 | **P3** | **EVAC 降级策略** | 对于 `sealed_no_opening` 小面积房间（area < 5m²），将 severity 从 critical 降至 minor（设备间/管井类封闭房间常见，不一定是疏散违规） | 降低 critical 噪声比 | 0.25 人日 |
 
-**本轮不修**（超出单轮最小改动原则）：
-- A23 P5_STAIR_007348（22m bbox）和 007349（负坐标图框区）over-cluster——归入 P0 P5 bbox 守卫统一处理；
+**本轮已落地**：
+- **P0（✅ 完成）**：stair_cluster.py 新增 `MAX_FLIGHT_BBOX_MM=10000` 紧凑性守卫 + 回归测试。A23 P5_STAIR 10→9（22m over-cluster 被拒），无回归。
+**仍待办**：
+- A23 P5_STAIR_007349（负坐标图框区）——L=1442 未超 10m 紧凑性阈值，非 over-cluster 而是坐标异常（x=37, y=-2595 靠图框），需坐标合理性守卫（bbox 落在图纸有效范围外则拒），单独立项；
 - ROOM_060 EVAC-001——单独修只会产生新的 regression risk，需等 P1 architecture fix 整体重构 EVAC 入口识别后再落地。

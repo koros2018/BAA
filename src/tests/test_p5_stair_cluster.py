@@ -148,6 +148,23 @@ class TestDetectStairClusters:
         assert detect_stair_clusters(short_prims) == []
         assert detect_stair_clusters(long_prims) == []
 
+    def test_over_wide_cluster_bbox_guarded(self):
+        """梯段 bbox 最大边 > MAX_FLIGHT_BBOX_MM 的 over-cluster 应被拒绝。
+
+        回归：A23 P5_STAIR_007348（12 条踏步中点横跨 22m）是同角度桶/横向带内
+        混入的远端平行线，非单跑楼梯。守卫须保证任何返回簇的 bbox 最大边
+        不超过 MAX_FLIGHT_BBOX_MM（真实单跑楼梯 ≤ ~5m）。
+        """
+        from src.baa_engine.semantic_analyzer.stair_cluster import MAX_FLIGHT_BBOX_MM
+        # 25 条竖直踏步线沿 x 等距 500mm（步深方向跨 12m），形成超大 over-band。
+        prims = [_make_line(x=i * 500, y=0, length_mm=1000, angle_deg=90)
+                 for i in range(25)]
+        clusters = detect_stair_clusters(prims)
+        for c in clusters:
+            bb = c["bbox"]
+            assert max(bb["width"], bb["height"]) <= MAX_FLIGHT_BBOX_MM, (
+                f"返回了超宽簇 bbox={bb}，应被紧凑性守卫拒绝")
+
     def test_mixed_types_ignored(self):
         """非 LINE 类型图元（如 POLYLINE、CIRCLE）应被跳过。"""
         prims = [

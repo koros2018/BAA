@@ -42,6 +42,11 @@ _LENGTH_CONSISTENCY_RATIO = 0.5
 # 200mm 等长细线群是窗框百叶/格栅装饰线（东莞通实测 5 簇 6×200mm 线、
 # bbox 高 24.6m 全为窗线），须排除。
 _MIN_TREAD_LINE_LENGTH_MM = 600.0
+# 梯段紧凑性上限（mm）：单跑梯段是紧凑区域，bbox 最大边不超过该值。
+# 真实单跑楼梯 ≤ ~5m（东莞通最大合法簇 bbox 长 4545mm）；超限者（如 A23
+# P5_STAIR_007348 的 12 条踏步中点横跨 22m）是同角度桶/横向带内混入的
+# 远端平行线，非单跑楼梯，判为 over-cluster 拒绝。
+MAX_FLIGHT_BBOX_MM = 10000.0
 
 
 # ── 接口归一 ──────────────────────────────────────────────────────────────
@@ -278,6 +283,16 @@ def detect_stair_clusters(primitives: List) -> List[Dict]:
                         raw_list = [ordered[i + k]["_raw"] for k in range(span_len)]
                         xs = [ordered[i + k]["mid"][0] for k in range(span_len)]
                         ys = [ordered[i + k]["mid"][1] for k in range(span_len)]
+                        bbox_width = max(xs) - min(xs)
+                        bbox_height = max(ys) - min(ys)
+                        # 梯段紧凑性守卫（2026-11-29）：单跑梯段是紧凑区域，
+                        # 12 条踏步线中点横跨 22m（A23 P5_STAIR_007348）必为
+                        # 同角度桶/横向带内混入的多处远端平行线，非单跑楼梯。
+                        # bbox 最大边 > MAX_FLIGHT_BBOX_MM 即拒绝（真实单跑 ≤ ~5m，
+                        # 东莞通最大合法簇 4545mm 不受影响）。
+                        if max(bbox_width, bbox_height) > MAX_FLIGHT_BBOX_MM:
+                            i += 1
+                            continue
                         clusters.append({
                             "type": "stair",
                             "properties": {
@@ -290,8 +305,8 @@ def detect_stair_clusters(primitives: List) -> List[Dict]:
                             "bbox": {
                                 "x": min(xs),
                                 "y": min(ys),
-                                "width": max(xs) - min(xs),
-                                "height": max(ys) - min(ys),
+                                "width": bbox_width,
+                                "height": bbox_height,
                             },
                             "_raw_prims": raw_list,
                         })
