@@ -3017,3 +3017,29 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 3. **doorway 适用面增加**（doorway 277→1146）——但 gap 缺失跳过（DIM-006/007/009 不命中）。
 
 **结论：改判收益有限，不建议落地**。0 findings 变化（无误报/真报改善），door 适用面减少（规则可达性略降）。语义虽更准确（墙上的开口是门洞非门扇），但无实质 findings 收益，且 door 适用面减少有规则可达性风险。
+
+### 21.34 room/corridor/P5 楼梯三方向评估 — 结论：分类质量有缺陷但 0 findings（2026-11-29）
+
+**背景**：用户指令"转向 room 房间边界完整性识别；转向 corridor 走廊连通性识别；转向 P5 楼梯拓扑识别"。三方向并行评估（东莞通实测）。
+
+**room 边界完整性：165 个全部 closed=True，无缺口**。
+- 房间边界完整，无开放多边形被误判为房间，无大缺口。此方向**已较好，无需修复**。
+
+**corridor 连通性：10 个全部为空多边形/楼梯误判，但 0 findings**。
+- 10 个 corridor 实体中 9 个是**扫线法（sweep）派生**（id 前缀 `polyline_corridor_*` / `line_chain_corridor_*`，来自 `room.py:_classify_face`），bbox 内 LINE 数 ≤1（9 个 0、1 个 1）——**空多边形被误判为走廊**。
+- 1 个（CORRIDOR_634，L=2570 W=600，3 点三角形）是**楼梯误判**（踏步线+Z 形折线），走 classify.py L1070-1075 分支（0.05~1m² 狭长多边形判 corridor）。
+- **但 0 findings**：DIM-004/012/ACCESS-004 已有守卫跳过非闭合 corridor（atomic_functions.py L804-809）和 point_count<4 的 L 形折线（L815-821）；DIST-003 跳过派生走廊（L1691-1696）。CORRIDOR_634 被 point_count<4 守卫拦截。
+- **规则适用面**：10 个 corridor 参与 18 条规则匹配（DIM-004/012/013/015/068/078/080/094/095/103/104、DIST-003、EXIST-056/075、LIGHT-002/004/009、ACCESS-004），但全部被守卫跳过或 width 可信 → 0 findings。
+
+**P5 楼梯拓扑识别：9 个真实楼梯，width 正确但 bbox 偏大，0 findings**。
+- 9 个 P5_STAIR_010001-010009（L=1040-4545mm）+ STAIR 3 个 + STAIRCASE 1 个 = 13 个。
+- **width 属性正确**（1690-1750mm，来自踏步线长度中位数 `stair_tread_length`），`_tread_depth` 正确（250-260mm），`_cluster_lines` 5-13 步。
+- **bbox 偏大**（P5_STAIR_010003 L=4545 vs 实际踏步区约 2000mm）：bbox 用踏步线**中点**（mid）min/max 计算（stair_cluster.py L290-295），折返/多跑楼梯的踏步线中点横跨两跑，bbox 覆盖过宽。
+- **0 findings**：DIM-020/025/026 对 stair 用 `_width_source` 守卫（stair_tread_length 可信）；ACCESS-014 非闭合 stair 跳过。
+- **规则适用面**：9 个 P5 楼梯参与 28 条规则匹配（DIM-001/020/025/026/071/079/101、EXIST 系列、COUNT 系列、ATTR、LIGHT、ACCESS 系列），但 width 可信 → 0 findings。
+
+**三方向综合结论**：
+1. **room 无需修复**（165 全部 closed）。
+2. **corridor 空多边形误判**是分类质量缺陷（10 个实体语义错误），但**当前 0 findings**（守卫已拦截），不产生误报；修复收益仅在"实体分类标签准确性"，不影响规则判定结果。
+3. **P5 楼梯 bbox 偏大**是分类质量缺陷（bbox 覆盖折返两跑），但 **width 正确**，不产生误报；修复收益仅在"bbox 精度"，不影响规则判定。
+4. **均不建议立即落地修复**——三方向当前 0 findings，修复只改善分类标签不改善判定结果，且动 classify/room 主路径有回归风险。与 §21.33（door 改判收益有限）同结论：**分类质量缺陷 ≠ 判定误报，先修判定误报**。
