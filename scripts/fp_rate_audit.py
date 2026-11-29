@@ -736,8 +736,16 @@ def main(argv: list[str]) -> int:
             print(f"  {f['func_id']}: {merged} → {f['entity_id']} ({keys})", flush=True)
 
     REPORT_PATH.parent.mkdir(parents=True, exist_ok=True)
+    # P2-8: 明细报告与汇总口径一致——排除 _dedup_fingerprint 重复样本
+    # （同 content_fingerprint 只保留一张），避免明细 JSON 仍含两份重复
+    # 文件的 findings（如 baa-file-5840029dbcb8 / b042e240337a 各 4 条）。
+    # 保留 invalid/skipped 供诊断，但剔除 dedup 标记样本。
+    report_payload = [
+        r for r in reports
+        if not r.get("_dedup_fingerprint")
+    ]
     with open(REPORT_PATH, "w", encoding="utf-8") as fh:
-        json.dump(reports, fh, ensure_ascii=False, indent=2)
+        json.dump(report_payload, fh, ensure_ascii=False, indent=2)
     print(f"\n明细报告: {REPORT_PATH}", flush=True)
     return 0
 

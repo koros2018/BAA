@@ -3168,3 +3168,23 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 - P2（图纸去重 `_dedup_fingerprint`，5840029dbcb8 与 b042e240337a 同图，报告层合并）；
 - P3（sealed_no_opening 小房间 <5m² severity critical→minor）；
 - A23 P5_STAIR_007349 坐标合理性守卫（bbox 落在图纸有效范围外则拒）。
+
+### 21.38 P2 落地：明细报告剔除同指纹重复样本（2026-11-29）
+
+**背景**：§21.36.3 P2——`baa-file-5840029dbcb8.dwg` 与 `baa-file-b042e240337a.dwg` 内容完全相同（`content_fingerprint=d5ec4d919da67fc9`，各 4 条 findings：EVAC-001 ROOM_060 critical + EXIST-001/064/082 low），但明细报告 JSON 仍计入两份，放大 finding 冗余计数。
+
+**根因**：`scripts/fp_rate_audit.py` 的 P2-7 去重逻辑（L572-595）已在 `valid_reports` 过滤 `_dedup_fingerprint` 样本，**汇总计数已去重**（findings 97）；但 L740 `json.dump(reports, ...)` 写入的是**原始 `reports` 列表**（含被去重的重复样本），导致明细报告 JSON 与汇总口径不一致。
+
+**实现**（P2-8）：明细报告写入改为 `report_payload = [r for r in reports if not r.get("_dedup_fingerprint")]`——剔除 `_dedup_fingerprint` 标记样本，保留 invalid/skipped 供诊断。
+
+**验证**：
+- 明细报告 JSON：100 → **96 条**（剔除 4 个 `_dedup_fingerprint` 重复样本：synth_3d_turning_radius、synth_fire_lane_relayout、synth_staircase_lobby、baa-file-b042e240337a）；
+- `baa-file-b042e240337a.dwg` 已从明细移除，仅保留 `baa-file-5840029dbcb8.dwg`（4 条 findings）；
+- 汇总 findings **97（critical 19）** 与基线一致，无回归；
+- 全量 pytest **4161 passed**，无回归。
+
+**结论**：P2 已落地。明细报告与汇总口径统一，同指纹重复样本不再放大 finding 计数。审计基线（findings 97 / critical 19）不变属预期——去重只影响明细报告冗余，不影响汇总（汇总本已去重）。
+
+**后续**：
+- P3（sealed_no_opening 小房间 <5m² severity critical→minor）；
+- A23 P5_STAIR_007349 坐标合理性守卫（bbox 落在图纸有效范围外则拒）。
