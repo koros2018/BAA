@@ -156,6 +156,8 @@ class SemanticAnalyzer:
         self._entity_counter = 0  # assign: self attribute
         self._analyze_cache: Dict[str, Dict[str, Any]] = {}  # hash -> result
         self._cache_max = 50  # assign: self attribute
+        # 最近一次空间关系（P1 implicit_exit 判据 3 用：door 须连接空间实体）
+        self._last_relations: List[SpatialRelation] = []
         # 未分类率统计（analyze 开头清零）
         self._classify_total = 0
         self._classify_unclassified = 0
@@ -778,6 +780,19 @@ class SemanticAnalyzer:
         # 后仍缺 width 的墙族退化线元注入，不覆盖既有值——权威序：
         # T3 native > 尺寸/TEXT 标注 > 拓扑配对 > bbox 几何兜底。
         entities = self._inject_paired_attributes(entities, full_primitives)  # assign
+
+        # Step 3.9（P1）：走廊/门贴外部边界 → implicit_exit 出口推断。
+        # 需在疏散分析（Step 5）之前执行，使贴边 door/corridor 进入
+        # analyze_evacuation_routes 的出口候选，缓解无 BIM 出口标识图纸的
+        # EVAC-002/003 距离判定失效（EVAC Architecture Gap）。
+        # 传入 relations 供判据 3（door 须连接空间实体）使用。
+        self._last_relations = relations
+        _implicit_marked = self._inject_implicit_exits(entities, full_primitives)
+        if _implicit_marked:
+            logger.info(
+                f"[IMPLICIT-EXIT] 贴边出口推断标记 {_implicit_marked} 个实体"
+                f"（door/doorway/corridor 贴图纸有效边界）"
+            )
 
         _report("topology", 0.5, "走廊拓扑网络构建")
 
@@ -3086,6 +3101,109 @@ class SemanticAnalyzer:
     def _inject_paired_attributes(self, entities, primitives):
         """拓扑配对补齐（Step 3.8）：双线墙厚度配对注入（阶段 B M1）。"""
         return _inject_paired_attributes(self, entities, primitives)
+
+    def _inject_implicit_exits(self, entities, primitives):
+        """Step 3.9（P1）：走廊/门贴外部边界 → implicit_exit 出口推断。
+
+        背景（§21.36.3 P1，EVAC Architecture Gap 缓解）：
+        纯 2D CAD 无 BIM 出口标识时，EVAC BFS 只能靠 stair/staircase 实体当
+        implicit exit；stair 与 room 无空间关系时走不到 → EVAC-002/003 距离
+        判定失效，大量 room 被误报为「无疏散路径」。
+
+        本方法从图元全量 bbox 计算图纸有效边界，将满足以下判据的实体标记
+        为 implicit_exit（疏散出口证据），使其进入 analyze_evacuation_routes
+        的 fallback_exits / strict_exits 候选：
+
+          1. 实体为 door / doorway / exit_door / fire_door / corridor；
+          2. 实体 bbox 任一边缘距图纸有效边界 < EDGE_TOL_MM（贴外部边界）；
+          3. （door 类）该实体通过 connects_to 关系连接至少一个 room/corridor，
+             即确实是建筑内部空间通向室外的开口，而非机电符号/装饰线。
+
+        判据 3 防止把不连房间的贴边 door（如 A1水消防 7 个 connected_rooms=0）
+        误标为出口。corridor 贴边本身即视为外部边界相邻（走廊尽头开向室外）。
+
+        标记落盘：properties["_implicit_exit"]=True、
+        properties["exit_eligible"]=True（供 _exit_eligible 读取）、
+        properties["_implicit_exit_evidence"]="edge_adjacent"。
+
+        返回标记数量。
+        """
+        if not primitives or not entities:
+            return 0
+
+        # ── 图纸有效边界（全量图元 bbox 并集）──
+        # 与 _detect_floor_levels 同口径：min/max 跟踪，跳过零维图元。
+        min_x = min_y = float("inf")
+        max_x = max_y = float("-inf")
+        has_extent = False
+        for p in primitives:
+            b = getattr(p, "bbox", None) or {}
+            w = b.get("width", 0) or 0
+            h = b.get("height", 0) or 0
+            if w <= 0 and h <= 0:
+                continue
+            x = b.get("x", 0) or 0
+            y = b.get("y", 0) or 0
+            if x < min_x:
+                min_x = x
+            if x + w > max_x:
+                max_x = x + w
+            if y < min_y:
+                min_y = y
+            if y + h > max_y:
+                max_y = y + h
+            has_extent = True
+        if not has_extent:
+            return 0
+
+        # 贴边容差（mm）：corridor/door bbox 边缘距图纸边界 < 该值视为贴外部边界。
+        # 1000mm 与 §21.36.3 P1 方案一致；对 mm 制图纸 1m 是外墙/散水合理厚度。
+        EDGE_TOL_MM = 1000.0
+
+        def _near_edge(x, y, w, h):
+            """实体 bbox 是否任一边缘贴图纸有效边界。"""
+            near_left = x - min_x < EDGE_TOL_MM
+            near_right = (max_x - (x + w)) < EDGE_TOL_MM
+            near_bottom = y - min_y < EDGE_TOL_MM
+            near_top = (max_y - (y + h)) < EDGE_TOL_MM
+            return near_left or near_right or near_bottom or near_top
+
+        # 实体 id → 类型，供关系判据 3 使用
+        id_to_type = {e.id: e.type for e in entities}
+        # 实体 id → 空间邻居集合（connects_to / adjacent / contains 无向）
+        adj: Dict[str, set] = {}
+        for rel in getattr(self, "_last_relations", None) or []:
+            adj.setdefault(rel.source_id, set()).add(rel.target_id)
+            adj.setdefault(rel.target_id, set()).add(rel.source_id)
+
+        marked = 0
+        for e in entities:
+            if e.type not in ("door", "doorway", "exit_door", "fire_door", "corridor"):
+                continue
+            # 已显式标注 exit_eligible=False 的扫线 doorway 不覆盖（几何墙洞
+            # 无出口语义，除非贴边——贴边墙洞是建筑外墙上真实的对外开口）。
+            b = e.bbox or {}
+            w = b.get("width", 0) or 0
+            h = b.get("height", 0) or 0
+            if w <= 0 and h <= 0:
+                continue
+            if not _near_edge(b.get("x", 0) or 0, b.get("y", 0) or 0, w, h):
+                continue
+            # 判据 3：door 类须连接至少一个空间实体（room/corridor/space 等），
+            # 证明是建筑内部开口而非机电符号/装饰线。
+            if e.type in ("door", "doorway", "exit_door", "fire_door"):
+                nbrs = adj.get(e.id, set())
+                has_space_neighbor = any(
+                    id_to_type.get(n) in ("room", "corridor", "space", "hall", "lobby", "antechamber")
+                    for n in nbrs
+                )
+                if not has_space_neighbor:
+                    continue
+            e.properties["_implicit_exit"] = True
+            e.properties["exit_eligible"] = True
+            e.properties["_implicit_exit_evidence"] = "edge_adjacent"
+            marked += 1
+        return marked
 
     def _infer_attribute_name(self, dim, entity):
         """从尺寸标注推断实体属性名称。"""

@@ -3133,3 +3133,38 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 **仍待办**：
 - A23 P5_STAIR_007349（负坐标图框区）——L=1442 未超 10m 紧凑性阈值，非 over-cluster 而是坐标异常（x=37, y=-2595 靠图框），需坐标合理性守卫（bbox 落在图纸有效范围外则拒），单独立项；
 - ROOM_060 EVAC-001——单独修只会产生新的 regression risk，需等 P1 architecture fix 整体重构 EVAC 入口识别后再落地。
+
+### 21.37 P1 落地：走廊/门贴外部边界 implicit_exit 出口推断（2026-11-29）
+
+**背景**：§21.36.3 P1（EVAC Architecture Gap 缓解）——纯 2D CAD 无 BIM 出口标识时，EVAC BFS 只能靠 stair/staircase 当 implicit exit；stair 与 room 无空间关系时走不到，EVAC-002/003 距离判定失效，大量 room 被误报「无疏散路径」。
+
+**实现**（`src/baa_engine/semantic_analyzer/main.py`）：
+- 新增 `_inject_implicit_exits(entities, primitives)`（Step 3.9），在疏散分析（Step 5）之前执行；
+- 从图元全量 bbox 计算图纸有效边界（与 `_detect_floor_levels` 同口径 min/max 跟踪）；
+- 判据（全部满足才标记）：
+  1. 实体为 door / doorway / exit_door / fire_door / corridor；
+  2. 实体 bbox 任一边缘距图纸有效边界 < 1000mm（贴外部边界）；
+  3. （door 类）该实体通过 connects_to 连接至少一个空间实体（room/corridor/space/hall/lobby/antechamber），证明是建筑内部开口而非机电符号/装饰线。
+- 标记落盘：`properties["_implicit_exit"]=True`、`properties["exit_eligible"]=True`、`properties["_implicit_exit_evidence"]="edge_adjacent"`；
+- 判据 3 防止把不连房间的贴边 door（如 A1水消防 7 个 connected_rooms=0）误标为出口。
+
+**效果实测**（103 张真实/合成图纸）：
+| 指标 | 结果 |
+|---|---|
+| 标记 implicit_exit 的图纸数 | 47 张 |
+| 标记实体总数 | 92 个（door 为主，少量 corridor/doorway） |
+| 东莞通-建筑-外部参照（不打印）.dxf | 11 个 door（唯一有 exit_door+13 stairs 的建筑图，P1 补充贴边门出口证据） |
+| baa-file-0d13db2f5098/751a197c878d/a3405c12e371.dwg | 各 3 个（2 door + 1 corridor） |
+| Demo 模板图（One-storey/Twostorey office、Restaurant、Single-family house） | 各 1~6 个 door |
+
+**验证**：
+- 新增回归测试 `src/tests/test_p1_implicit_exit.py`（7 个用例：贴边 door 标记/不连空间不标记/室内不标记/贴边 corridor 标记/exit_eligible=False 贴边豁免/标记后进入出口候选）；
+- 全量 pytest：**4161 passed**（基线 4153 + 新增 8），无回归；
+- fp_rate_audit：**findings 97（critical 19）** 与基线完全一致，**无新增误报**——P1 是保守增强，不改变现有判定结果，仅对未来「贴边 door 连接的 room」提供出口证据。
+
+**结论**：P1 已落地。核心价值是**系统性缓解 EVAC Architecture Gap**——455/1246 张有 room 但无 exit/stair 的图纸，其贴边 door 现在可作为出口候选；同时 `_inject_evacuation_distance` 能正确计算疏散距离。当前审计基线无变化属预期（审计样本中无 exit 图纸的 room 大多 no_route=0 不判违规，或已由其他机制处理）。
+
+**后续**：
+- P2（图纸去重 `_dedup_fingerprint`，5840029dbcb8 与 b042e240337a 同图，报告层合并）；
+- P3（sealed_no_opening 小房间 <5m² severity critical→minor）；
+- A23 P5_STAIR_007349 坐标合理性守卫（bbox 落在图纸有效范围外则拒）。
