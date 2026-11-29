@@ -374,6 +374,43 @@ class TestEvac001EvidenceGrading:
         res = self._execute({"area_m2": 20.0, "has_evacuation_route": True})
         assert res is not None and res.result == "PASS"
 
+    def test_sealed_small_room_downgraded_to_minor(self):
+        """P3：sealed_no_opening 小房间（area < 5m²）severity 降为 minor。"""
+        res = self._execute(
+            {
+                "area_m2": 4.74,
+                "has_evacuation_route": False,
+                "evacuation_evidence": "sealed_no_opening",
+            }
+        )
+        assert res is not None
+        assert res.result == "FAIL"
+        assert res.severity == Severity.MINOR
+
+    def test_sealed_large_room_stays_critical(self):
+        """P3 反例：sealed_no_opening 大房间（area >= 5m²）保持 critical。"""
+        res = self._execute(
+            {
+                "area_m2": 5.0,
+                "has_evacuation_route": False,
+                "evacuation_evidence": "sealed_no_opening",
+            }
+        )
+        assert res is not None
+        assert res.result == "FAIL"
+        assert res.severity == Severity.CRITICAL
+
+    def test_model_gap_small_room_not_downgraded(self):
+        """P3 反例：model_gap 小房间不判违规（None），不涉及降级。"""
+        res = self._execute(
+            {
+                "area_m2": 4.0,
+                "has_evacuation_route": False,
+                "evacuation_evidence": "model_gap",
+            }
+        )
+        assert res is None
+
     def test_missing_evidence_is_not_a_finding(self):
         """旧数据无证据级别：宁可不判，也不把无证据当违规。"""
         res = self._execute({"area_m2": 20.0, "has_evacuation_route": False})

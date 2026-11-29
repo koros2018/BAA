@@ -3188,3 +3188,24 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 **后续**：
 - P3（sealed_no_opening 小房间 <5m² severity critical→minor）；
 - A23 P5_STAIR_007349 坐标合理性守卫（bbox 落在图纸有效范围外则拒）。
+
+### 21.39 P3 落地：EVAC-001 sealed_no_opening 小房间 severity 降级（2026-11-29）
+
+**背景**：§21.36.3 P3——`sealed_no_opening` 小面积房间（设备间/管井/风井类封闭空间，area < 5m²）在纯 2D CAD 中常见，且不一定是疏散违规：设备间/管井本就是封闭空间，无对外开口属正常设计。原判定统一报 critical，放大 critical 噪声比。
+
+**实现**（`src/baa_engine/atomic_functions.py` L666-693，通用 severity 判定后）：
+- 条件：`func_id == "EVAC-001"` 且 FAIL 且 `evacuation_evidence == "sealed_no_opening"` 且 `0 < area < 5.0m²`；
+- 动作：severity 从 CRITICAL 降为 MINOR；
+- 仅调 severity，不改变判定结果（仍 FAIL，仍产出 finding），降低 critical 噪声比。
+
+**验证**：
+- 新增 3 个测试用例（`test_evacuation_connectivity.py`）：sealed 小房间降 minor / sealed 大房间（≥5m²）保持 critical / model_gap 小房间不判违规；
+- 全量 pytest：**4164 passed**（基线 4161 + 新增 3），无回归；
+- fp_rate_audit：**findings 97（critical 18，minor 3）**——critical 19→18、minor 2→3，1 条 sealed_no_opening 小房间 EVAC-001 降级；findings 总数 97 不变（P3 只调 severity，不改变判定结论）。
+
+**降级命中**：`baa-file-5840029dbcb8.dwg` ROOM_060（4.74m² sealed_no_opening 孤立房间，§21.36.2 诊断）EVAC-001 critical → minor。
+
+**结论**：P3 已落地。critical 噪声比降低（19→18），判定结论不变。设备间/管井类封闭小房间不再被误报为疏散严重违规。
+
+**后续**：
+- A23 P5_STAIR_007349 坐标合理性守卫（bbox 落在图纸有效范围外则拒）。

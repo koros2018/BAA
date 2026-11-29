@@ -675,6 +675,23 @@ class AtomicFunction:  # class definition
             else:  # 否则
                 severity = Severity.MINOR  # assignment
 
+        # P3：EVAC-001 sealed_no_opening 小房间 severity 降级（critical → minor）。
+        # 背景（§21.36.3 P3）：sealed_no_opening 小面积房间（设备间/管井/风井类
+        # 封闭空间，area < 5m²）在纯 2D CAD 中常见，且不一定是疏散违规——
+        # 设备间/管井本就是封闭空间，无对外开口属正常设计。降为 minor 降低
+        # critical 噪声比，避免把设备空间误报为疏散严重违规。
+        if (
+            self.func_id == "EVAC-001"
+            and not passed
+            and props.get("evacuation_evidence") == "sealed_no_opening"
+        ):
+            try:
+                _area = float(props.get("area_m2", props.get("area", 0.0)) or 0.0)
+            except (TypeError, ValueError):
+                _area = 0.0
+            if 0 < _area < 5.0:
+                severity = Severity.MINOR
+
         return FuncResult(  # return
             func_id=self.func_id,  # assignment
             func_name=self.name,  # assignment
