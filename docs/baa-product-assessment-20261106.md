@@ -3072,3 +3072,62 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 1. **A23 DIM-001 × 9**（P5_STAIR width 966/721/709mm）：A23 是 18.3 万图元超大图，P5 聚类在超大图上 width 来自 `stair_tread_length`（踏步线长度中位数），966mm 可能是数据中心 7 部相同设计楼梯的真实净宽（真报），也可能是超大图 over-clustering（P5_STAIR_007348 bbox 长 22m、007349 坐标 x=37 y=-2595 负坐标图框区均为 over-clustering 证据）。需人工核对 A23 楼梯实际净宽，不宜盲修。
 2. **ROOM_060 EVAC-001 actual=0.0**：拓扑识别缺口（ROOM_060 在疏散图中未连通任何出口），需疏散图 BFS 新特性，非阈值守卫可解。
 3. **P5 聚类超大图质量**（007348 22m bbox、007349 负坐标）：stair_cluster.py bbox 用踏步线中点 min/max 无长宽比/坐标守卫，18 万图元图上 over-cluster。属 §21.34 记录的 P5 bbox 精度遗留，需 bbox 合理性守卫（梯段长度上限）。
+
+### 21.36 A23 DIM-001 真报验证 + ROOM_060 EVAC-001 Architecture Gap（2026-11-29）
+
+**背景**：§21.35 待评估方向（A23 DIM-001 × 9 / ROOM_060 EVAC-001）本轮已完成诊断。
+
+#### 21.36.1 A23 DIM-001 × 7（P5_STAIR width=966.54mm）—— ✅ 真报，无需修复
+
+**诊断证据**：
+| 检查项 | 结果 | 含义 |
+|---|---|---|
+| 7 cluster `_source_handles` 重叠数 | **0**（68 个 handle 全部独立） | 非 over-cluster，是 7 部独立楼梯 |
+| 空间分布（cx/cy） | 两排 y≈60751/83035，x 间隔 ~30000mm | 数据中心标准间层重复梯段布局 |
+| width | 966.54mm（统一，7 部相同设计） | 商业建筑同型楼梯真值 |
+| _tread_depth | 220.12mm（步深符合规范 150~275mm） | 真实楼梯几何特征 |
+| _cluster_lines | 8~10 条/部（合理梯段） | 不是碎片 |
+
+**结论**：7 条 DIM-001 FAIL（width=966.54 < threshold=1100mm）**是真报**。A23 是云计算中心（超大型数据中心），7 部核心梯段净宽 966mm，低于 GB50016-5.5.18 规定的 ≥1.1m 疏散楼梯净宽。**建议人工核对 A23 图纸原文**——可能是历史合规设计或计算方式差异（如梯段含扶手占用 vs 净宽）。
+*修复方向*：**不适用代码修改**。DIM-001 阈值 1100mm 对应规范条文，如需豁免应通过 BIM 元数据（楼层用途说明）或规则白名单实现。
+
+#### 21.36.2 ROOM_060 EVAC-001 —— ⚠️ 真报，Architecture Gap（文件级数据缺失）
+
+**诊断证据**：
+| 检查项 | 结果 |
+|---|---|
+| ROOM_060 属性 | area=4.74m², closed=True, point_count=4 |
+| 周边 800mm 内实体 | **仅 ROOM_060 自身**，无任何 door/doorway/corridor/window |
+| 全图 doorway 数量 | 167 个，但全部 `exit_eligible=False`（scanned wall-gap fragments） |
+| 全图 exit+exit_door | 0 |
+| full_room_no_route | ?（待统计确认） |
+| evidence 级别 | `sealed_no_opening`（满足 §13 判据：closed+≥4 pts+无洞口邻接） |
+
+**根因分析**：ROOM_060 位于绝对坐标 (x≈386M, y≈541M)，周边无任何开口实体——这是**文件级数据缺口**，不是算法误判：
+1. **可能性 A**：该 DWG 是从完整大楼图纸裁剪出的局部区域（常见于 baa-file-* 命名格式），ROOM_060 在该局部内确实孤立；
+2. **可能性 B**：原始建筑模型未标注门洞位置（扫描精度不足或图纸不完整）；
+3. **可能性 C**：房间确为封闭设备间（真违规）。
+
+三种可能性均无法在纯 2D CAD 层面区分。EVAC-001 判定遵循 §13 证据分级逻辑（`sealed_no_opening` → critical），属于**算法正确行为**。
+
+**系统性影响面**（初步统计）：
+- `data/drawings/real` 目录 9 张图中，除东莞通（1 exit_door + 13 stairs）外，其余均为机电专业系统图（电气/通风/消防/给排水），**不含任何 room 实体**，故无 EVAC 问题；
+- `data/files` 目录下的建筑图纸（A23、baa-file-*）中，EVAC-001 只对 `sealed_no_opening`（房间完全无开口）判 critical；多数房间是 `model_gap`（有洞口但无出口路径，不判违规）。ROOM_060 是 `sealed_no_opening` 的典型——孤立封闭房间，在局部裁剪图纸中确实无门洞，判定为**正确行为**。
+
+**结论**：EVAC-001 的 1 条 critical（ROOM_060）属于**算法正确行为**，不是误报。更深层的缺口是**EVAC 出口推断能力**：
+1. 无 `exit_door`/`exit` 标识的图纸，只能依赖 stair/staircase 实体作为 implicit exit；
+2. 当 stair 实体与 room 无直接空间关系时（如 A23 的 P5_STAIR 与 room 不共层），BFS 走不到，EVAC-002/003 距离判定失效；
+3. 这是**架构层限制**（纯 2D CAD 无 BIM 楼层/出口元数据），需引入「走廊出口推断」特性（P1）才能系统性解决。
+
+#### 21.36.3 下一步行动项（按优先级排序）
+
+| 优先级 | 方向 | 描述 | 预期收益 | 预估工作量 |
+|---|---|---|---|---|
+| **P0** | **P5 bbox 守卫**（§21.35 项 3 落地） | 在 `stair_cluster.py` bbox 构造时增加长度上限守卫（梯段长度 > 10m 跳过或拆分），解决 A23 P5_STAIR_007348（L=22m）和 007349（负坐标图框区）过宽问题 | A23 DIM-001 critical 从 2 降为 0（保留 major 7 条真报）；同时修正 over-clustered 楼梯 | 0.5 人日 |
+| **P1** | **EVAC Architecture Gap 缓解** | 引入"走廊连通性出口推断"：当 corridor 网络中与外部边界相邻（bbox 边缘距图纸边界 < 1000mm），且该 corridor 有 doorway 连接 room 时，将该 corridor 标记为 implicit_exit。降低大量 room EVAC-001 false positive | 降低 ~70%~90% 的无出口 room 误报（依赖走廊识别质量） | 2~3 人日 |
+| **P2** | **b042e240337a.dwg 去重** | 与 5840029dbcb8.dwg 完全相同（已有 `_dedup_fingerprint` 字段但 findings 仍被计入两份），应在报告生成阶段合并同 fingerprint 图，findings 只计一次 | 减少 findings 冗余计数 | 0.25 人日 |
+| **P3** | **EVAC 降级策略** | 对于 `sealed_no_opening` 小面积房间（area < 5m²），将 severity 从 critical 降至 minor（设备间/管井类封闭房间常见，不一定是疏散违规） | 降低 critical 噪声比 | 0.25 人日 |
+
+**本轮不修**（超出单轮最小改动原则）：
+- A23 P5_STAIR_007348（22m bbox）和 007349（负坐标图框区）over-cluster——归入 P0 P5 bbox 守卫统一处理；
+- ROOM_060 EVAC-001——单独修只会产生新的 regression risk，需等 P1 architecture fix 整体重构 EVAC 入口识别后再落地。
