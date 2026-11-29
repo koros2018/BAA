@@ -3209,3 +3209,21 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 
 **后续**：
 - A23 P5_STAIR_007349 坐标合理性守卫（bbox 落在图纸有效范围外则拒）。
+
+### 21.40 P5 落地：stair 图层 + 坐标合理性双守卫（2026-11-29）
+
+**背景**：§21.36.3 待办——A23 P5_STAIR_007349（x=37, y=-2595 靠图框）L=1442 未超 10m 紧凑性阈值，非 over-cluster 而是坐标异常。诊断发现其根因是**图层**：5 条线全部在 `layer=PUB_DIM`（公共尺寸标注层），是尺寸标注线而非楼梯踏步线（合法簇全部在 `layer=WALL`）。
+
+**实现**（`src/baa_engine/semantic_analyzer/stair_cluster.py`）：
+1. **图层守卫**（`_build_candidates`）：拒绝非建筑构件层（DIM/DIMENSION/ANNO/SYMBOL/HATCH/FURNITURE/TEXT/TITLE/PUB_/GRID/AXIS）的 LINE。与 P1 `_mark_evacuation_doors_impl` 的 `_NON_BUILDING_DOOR_KWS` 同口径。
+2. **坐标合理性守卫**（`detect_stair_clusters` Step 0）：从**主体图元**（排除候选踏步线自身，避免离群标注线撑大有效范围）计算图纸有效范围，簇 bbox 中心落在有效范围外（超 1000mm 容差）即拒绝。接口归一：dict mock 用 start/end 端点，RawPrimitive 用 bbox 字段。
+
+**验证**：
+- 新增 2 个测试用例（`test_p5_stair_cluster.py`）：范围外簇拒绝 / 范围内簇保留；
+- A23 实测：9 簇 → **8 簇**（007349 PUB_DIM 标注层被拒，8 个合法簇全部 WALL）；
+- 全量 pytest：**4166 passed**（基线 4164 + 新增 2），无回归；
+- fp_rate_audit：**findings 96（critical 17），DIM-001 13→12**——007349 假楼梯消除，其 DIM-001 FAIL 消除。
+
+**结论**：P5 已落地。A23 P5_STAIR_007349（PUB_DIM 标注层假楼梯）被图层守卫拒绝，DIM-001 误报 13→12，findings 97→96、critical 18→17。
+
+**后续**：无（§21.36.3 规划的全部 P0-P3 + 007349 守卫均已落地）。

@@ -175,6 +175,41 @@ class TestDetectStairClusters:
         clusters = detect_stair_clusters(prims)
         assert clusters == []
 
+    def test_cluster_outside_drawing_rejected(self):
+        """坐标合理性守卫：簇 bbox 中心落在图纸有效范围外应被拒绝。
+
+        回归：A23 P5_STAIR_007349（x=37, y=-2595 靠图框）L=1442 未超 10m
+        紧凑性阈值，但 bbox 中心在图纸有效范围外（y 为负，远离主体图元），
+        属坐标异常而非真实楼梯。
+        """
+        # 主体图元：图纸有效范围 [0,0]~[10000,10000]
+        body = [
+            _make_line(x=0, y=0, length_mm=10000, angle_deg=0),
+            _make_line(x=0, y=10000, length_mm=10000, angle_deg=0),
+            _make_line(x=0, y=0, length_mm=10000, angle_deg=90),
+            _make_line(x=10000, y=0, length_mm=10000, angle_deg=90),
+        ]
+        # 异常簇：竖直踏步线在 y=-5000（远离主体，中心在有效范围外）
+        outlier = [_make_line(x=i * 250, y=-5000, length_mm=1000, angle_deg=90)
+                   for i in range(5)]
+        clusters = detect_stair_clusters(body + outlier)
+        # 异常簇应被坐标守卫拒绝（不产出任何簇）
+        assert clusters == [], f"应拒绝范围外簇，实际 {clusters}"
+
+    def test_cluster_inside_drawing_kept(self):
+        """坐标合理性守卫反例：簇中心在图纸有效范围内应保留。"""
+        body = [
+            _make_line(x=0, y=0, length_mm=10000, angle_deg=0),
+            _make_line(x=0, y=10000, length_mm=10000, angle_deg=0),
+            _make_line(x=0, y=0, length_mm=10000, angle_deg=90),
+            _make_line(x=10000, y=0, length_mm=10000, angle_deg=90),
+        ]
+        # 正常簇：竖直踏步线在图纸中心 (5000, 5000) 附近
+        stair = [_make_line(x=5000 + i * 250, y=5000, length_mm=1000, angle_deg=90)
+                 for i in range(5)]
+        clusters = detect_stair_clusters(body + stair)
+        assert len(clusters) >= 1, f"应保留范围内簇，实际 {clusters}"
+
 
 class TestRealDrawingsIntegration:
     """对真实图纸运行 P5 并检查是否有新 stair 实体产出。"""

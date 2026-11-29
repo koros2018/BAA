@@ -142,10 +142,23 @@ def _build_candidates(primitives) -> List[Dict]:
             if p.get("dxf_type") != "LINE":
                 continue
             handle = p.get("handle")
+            layer = p.get("layer", "")
         else:
             if getattr(p, "dxf_type", "") != "LINE":
                 continue
             handle = getattr(p, "handle", None)
+            layer = getattr(p, "layer", "") or ""
+        # 图层守卫（2026-11-29）：非建筑构件层（尺寸标注/符号/装饰/家具等）
+        # 的 LINE 不是楼梯踏步线。A23 P5_STAIR_007349 的 5 条线全部在
+        # layer=PUB_DIM（公共尺寸标注层），是尺寸标注线而非踏步线。
+        # 与 P1 _mark_evacuation_doors_impl 的 _NON_BUILDING_DOOR_KWS 同口径。
+        _NON_BUILDING_LAYER_KWS = frozenset({
+            "DIM", "DIMENSION", "ANNO", "ANNOTATION", "SYMBOL", "MARKER",
+            "HATCH", "FURNITURE", "TEXT", "TITLE", "PUB_", "GRID", "AXIS",
+        })
+        layer_upper = (layer or "").upper()
+        if any(kw in layer_upper for kw in _NON_BUILDING_LAYER_KWS):
+            continue
         length = _line_length(p)
         if length < MIN_TREAD_MM or length > MAX_TREAD_MM:
             continue
@@ -175,6 +188,70 @@ def detect_stair_clusters(primitives: List) -> List[Dict]:
     candidates = _build_candidates(primitives)
     if len(candidates) < MIN_LINES:
         return []
+
+    # ── Step 0: 图纸有效范围（坐标合理性守卫）──
+    # A23 P5_STAIR_007349（x=37, y=-2595 靠图框）L=1442 未超 10m 紧凑性阈值，
+    # 但 bbox 落在图纸有效范围外（y 为负，远离主体图元），属坐标异常而非
+    # 真实楼梯。从**主体图元**（排除候选踏步线自身）bbox 计算图纸有效范围，
+    # 簇 bbox 中心落在有效范围外（超出 EDGE_TOL_MM）即拒绝。
+    # 排除候选线：候选线本身可能是离群标注线（如 007349 的 PUB_DIM 线），
+    # 若计入会撑大有效范围，使坐标守卫失效。与 P1 _inject_implicit_exits
+    # 同口径：min/max 跟踪，跳过零维图元。
+    _candidate_handles = {c["handle"] for c in candidates if c["handle"] is not None}
+    _min_x = _min_y = float("inf")
+    _max_x = _max_y = float("-inf")
+    _has_extent = False
+    for _p in primitives:
+        # 排除候选踏步线（其 handle 在候选集合中）——主体图元才是有效范围。
+        _ph = getattr(_p, "handle", None) if not isinstance(_p, dict) else _p.get("handle")
+        if _ph is not None and _ph in _candidate_handles:
+            continue
+        # 接口归一：dict mock 无 bbox，用 start/end 端点（与 _line_midpoint 同口径）；
+        # RawPrimitive 用 bbox 字段。
+        if isinstance(_p, dict):
+            _s = _p.get("start") or {}
+            _e = _p.get("end") or {}
+            _px1 = float(_s.get("x", 0) or 0); _py1 = float(_s.get("y", 0) or 0)
+            _px2 = float(_e.get("x", 0) or 0); _py2 = float(_e.get("y", 0) or 0)
+            if _px1 == _px2 and _py1 == _py2:
+                continue
+            if _px1 < _min_x: _min_x = _px1
+            if _px2 > _max_x: _max_x = _px2
+            if _py1 < _min_y: _min_y = _py1
+            if _py2 > _max_y: _max_y = _py2
+            _has_extent = True
+            continue
+        _bb = getattr(_p, "bbox", None) or {}
+        _w = _bb.get("width", 0) or 0
+        _h = _bb.get("height", 0) or 0
+        if _w <= 0 and _h <= 0:
+            continue
+        _px = _bb.get("x", 0) or 0
+        _py = _bb.get("y", 0) or 0
+        if _px < _min_x:
+            _min_x = _px
+        if _px + _w > _max_x:
+            _max_x = _px + _w
+        if _py < _min_y:
+            _min_y = _py
+        if _py + _h > _max_y:
+            _max_y = _py + _h
+        _has_extent = True
+    # 无有效范围（全零维图元或全部是候选线）时跳过坐标守卫，交由紧凑性守卫兜底。
+    _coord_guard_active = _has_extent and (_max_x - _min_x) > 0 and (_max_y - _min_y) > 0
+    # 坐标异常容差（mm）：簇 bbox 中心距图纸有效边界超过该值视为落在有效范围外。
+    # 1000mm 与 P1 贴边容差同量级；真实楼梯中心必在图纸主体内，远离边界。
+    _COORD_EDGE_TOL_MM = 1000.0
+
+    def _outside_drawing(cx, cy) -> bool:
+        """簇 bbox 中心是否落在图纸有效范围外（坐标异常）。"""
+        if not _coord_guard_active:
+            return False
+        if cx < _min_x - _COORD_EDGE_TOL_MM or cx > _max_x + _COORD_EDGE_TOL_MM:
+            return True
+        if cy < _min_y - _COORD_EDGE_TOL_MM or cy > _max_y + _COORD_EDGE_TOL_MM:
+            return True
+        return False
 
     # ── Step 1: 按角度分桶 ──────────────────────────────────────────────────
     buckets: Dict[int, List[Dict]] = defaultdict(list)
@@ -291,6 +368,14 @@ def detect_stair_clusters(primitives: List) -> List[Dict]:
                         # bbox 最大边 > MAX_FLIGHT_BBOX_MM 即拒绝（真实单跑 ≤ ~5m，
                         # 东莞通最大合法簇 4545mm 不受影响）。
                         if max(bbox_width, bbox_height) > MAX_FLIGHT_BBOX_MM:
+                            i += 1
+                            continue
+                        # 坐标合理性守卫（2026-11-29）：簇 bbox 中心落在图纸有效
+                        # 范围外（A23 P5_STAIR_007349 x=37, y=-2595 靠图框）属
+                        # 坐标异常而非真实楼梯，拒绝。
+                        _cx = (min(xs) + max(xs)) / 2.0
+                        _cy = (min(ys) + max(ys)) / 2.0
+                        if _outside_drawing(_cx, _cy):
                             i += 1
                             continue
                         clusters.append({
