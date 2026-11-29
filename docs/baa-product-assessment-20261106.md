@@ -2998,3 +2998,22 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 3. **door on_wall 门洞改判 doorway**：867 个无三线门洞（1000~1500mm）应判 doorway，但改判大改动（door 3385→2516、doorway 277→1144），规则判定变化需评估（doorway 被别名组当出口，DIM-113 已有 guard）。
 
 **门洞/走廊拓扑识别**：doorway 277 / corridor 10 / room 165 已较完整识别。door on_wall 1000~1500mm 无三线的 867 个是门洞（可改判 doorway，但需评估规则影响）。
+
+### 21.33 door 改判 doorway 规则影响评估 — 结论：收益有限（2026-11-29）
+
+**背景**：§21.32 发现 door on_wall 1000~1500mm 无三线的 867 个是门洞（应判 doorway）。评估改判的规则影响。
+
+**改判对象**：869 个 door（on_wall 1000~1500mm），全部**无 gap_width_mm**（只有 width）、全部**无 is_evacuation_door**。
+
+**规则影响**：
+- **DIM-006/007/009**（显式 target doorway）：读 gap_width_mm（改判无 → 0 <100 → return None）——**不命中**。
+- **DIM-113**（房间疏散门）：guard（doorway 未标注疏散语义不判）——**不命中**。
+- **doorway 门禁（L340-345）**：无显式疏散语义 → 拦截（除显式 target doorway 规则外）。
+- **当前 findings**：869 个 door 当前 **0 findings**（未被任何规则判违规）。
+
+**净影响**：
+1. **0 findings 变化**——869 个 door 当前 0 findings，改判 doorway 后 gap 缺失跳过，0 findings 新增。
+2. **door 适用面减少**（door 3385→2516）——door 相关规则（DIM-001/003/004/113/021/022）evaluated/applicable 减少。
+3. **doorway 适用面增加**（doorway 277→1146）——但 gap 缺失跳过（DIM-006/007/009 不命中）。
+
+**结论：改判收益有限，不建议落地**。0 findings 变化（无误报/真报改善），door 适用面减少（规则可达性略降）。语义虽更准确（墙上的开口是门洞非门扇），但无实质 findings 收益，且 door 适用面减少有规则可达性风险。
