@@ -4288,6 +4288,26 @@ class TestAccess014StairFragmentGuard:
         r = self._execute_access014(stair)
         assert r is None, f"小面积碎片应跳过，got {r.result if r else 'None'}"
 
+    def test_slender_fragment_skipped(self):
+        """细长条碎片（1300×393mm，area=0.51m² 绕过面积守卫）→ 不判踏步宽。
+
+        复现 villa STAIR_1772：短边 393mm < 400mm，是 merdiven 图层细长条
+        踏步线碎片，非真实楼梯间。真实楼梯间短边 ≥800mm。
+        """
+        stair = self._make_stair(
+            {
+                "width": 0.39374540535530833,
+                "_width_source": "stair_bbox_long_edge",
+                "closed": True,
+                "point_count": 5,
+                "area_m2": 0.51,
+                "layer": "merdiven",
+            },
+            {"x": 0, "y": 0, "width": 1300.0, "height": 393.0},
+        )
+        r = self._execute_access014(stair)
+        assert r is None, f"细长条碎片应跳过，got {r.result if r else 'None'}"
+
     def test_real_staircase_kept(self):
         """真实楼梯间（≥0.5m²，≥4 点）→ 参与判定。"""
         stair = self._make_stair(

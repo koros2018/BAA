@@ -3307,3 +3307,33 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 **结论**：ACCESS-014 楼梯符号碎片守卫已落地——villa-details 的 2 条误报（0.02m² 三角形被误判踏步宽不足）消除。
 
 **后续**：无（本轮产品力提升目标达成）。
+
+### 21.44 ACCESS-014 细长条碎片守卫 + 真实图纸判定复核（2026-11-30）
+
+**背景**：§21.43 后续产品力提升探查——审计基线 findings 94 的真实图纸判定复核。
+
+**真实图纸判定复核结论**（47 条真实判定，无新增误报）：
+- **DIM-001 12 条**：A23 P5_STAIR_007340-007347（8 条，0.96654/0.72155m，§21.36 已确认真报）+ synth_anteroom STAIRCASE_004/017/002/015（4 条，合成夹具故意违规 0.9m）；
+- **DIM-033/034 4 条**：villa DOOR_1428/5791（760mm < 900/850mm，真实门洞偏窄，`is_evacuation_door=True` 与 STAIR_635 相邻，合理标注）；
+- **DIM-020/025 8 条、COUNT-007 3 条、低频 14 条**：全部 synth_* 合成夹具故意违规（验证规则正确性，预期行为）；
+- **东莞通 EVAC-002/003 2 条**：真实超距（§21.42 确认）；
+- **结论**：真实图纸判定全部合理，无新增误报。
+
+**villa 楼梯碎片分布**（115 个 stair）：
+- 正方形（ar<3）5 个（STAIR_2096/2196/5824 等，真实楼梯间，被 DIM-001 碎片守卫正确跳过——楼梯间 bbox ≠ 梯段净宽）；
+- 细长条（ar≥10）82 个（踏步线碎片，被守卫过滤）；
+- 碎片（<800mm）27 个 + 中长条（3≤ar<10）1 个（STAIR_1772）。
+
+**细长条碎片守卫实现**（`atomic_functions.py` L2221-2242，ACCESS-014 碎片守卫补强）：
+- 条件：`entity_type == "stair"` + `0 < bbox 短边 < 400mm` → 跳过；
+- 背景：villa STAIR_1772（1300×393mm，area=0.51m² ≥ 0.5 绕过面积守卫）是 merdiven 图层细长条踏步线碎片（短边 393mm），非真实楼梯间（真实楼梯间短边 ≥800mm）；
+- 与 DIM-001 下限守卫（val < 0.6）同口径；预防性（当前 STAIR_1772 被来源守卫过滤，0 误报，防未来 width 来源变化时误报）。
+
+**验证**：
+- 新增 1 个测试（[test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py) `TestAccess014StairFragmentGuard.test_slender_fragment_skipped`）；
+- 全量 pytest：**4170 passed**（基线 4169 + 1），无回归；
+- fp_rate_audit：findings 94 不变（严重度分布 {major 28, critical 18, minor 1}），无回归。
+
+**结论**：真实图纸判定复核确认无新增误报；细长条碎片守卫已落地（预防性，防未来误报）。
+
+**后续**：无（本轮产品力提升目标达成）。

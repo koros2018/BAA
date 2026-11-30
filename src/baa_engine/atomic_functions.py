@@ -2225,7 +2225,20 @@ class AtomicFunction:  # class definition
                     except (TypeError, ValueError):
                         _area_f = 0.0
                     _pc = props.get("point_count")
-                    if _area_f < 0.5 or (isinstance(_pc, int) and _pc < 4):
+                    # 细长条碎片守卫（2026-11-30）：villa STAIR_1772（1300×393mm，
+                    # area=0.51m² ≥ 0.5 绕过面积守卫）是 merdiven 图层细长条踏步线
+                    # 碎片（短边 393mm），非真实楼梯间。真实楼梯间短边 ≥800mm。
+                    # 与 DIM-001 下限守卫（val < 0.6）同口径：短边 <400mm 的
+                    # 细长条碎片不判踏步宽。
+                    _bbox = entity.get("bbox") or {}
+                    _bw = _bbox.get("width", 0) or 0
+                    _bh = _bbox.get("height", 0) or 0
+                    _short_edge = min(_bw, _bh)
+                    if (
+                        _area_f < 0.5
+                        or (isinstance(_pc, int) and _pc < 4)
+                        or (0 < _short_edge < 400.0)
+                    ):
                         return None
                 val = props.get("width", props.get("clear_width", 0.0))
                 if val < 0.01:
