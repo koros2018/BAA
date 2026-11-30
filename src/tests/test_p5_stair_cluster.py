@@ -13,6 +13,8 @@ from src.baa_engine.semantic_analyzer.stair_cluster import (
     _line_midpoint,
     _snap_angle,
     MIN_LINES,
+    detect_floor_view_titles,
+    associate_floor_view,
 )
 
 
@@ -232,3 +234,64 @@ class TestRealDrawingsIntegration:
         p5_stairs = [e for e in stair_entities
                      if e.get("subtype") == "stair_detected_by_parallel_lines"]
         assert len(p5_stairs) == 0, f"drawing-52 v5 出现 false positive: {p5_stairs}"
+
+
+class TestFloorViewTitles:
+    """P2'：楼层图名检测与 P5 楼梯关联（多视图叠加图纸）。"""
+
+    def _text_prim(self, text, x, y, layer="PUB_TEXT"):
+        return {
+            "dxf_type": "TEXT",
+            "layer": layer,
+            "properties": {"text": text},
+            "bbox": {"x": x, "y": y, "width": 500, "height": 300},
+        }
+
+    def test_detect_floor_view_titles(self):
+        prims = [
+            self._text_prim("二层平面图", 100000, 200000),
+            self._text_prim("楼梯负一层平面图", 200000, 200000),
+            self._text_prim("总平面图", 300000, 200000),
+            self._text_prim("见平面标注", 100, 100, layer="PUB_DIM"),  # 不以平面图结尾
+            self._text_prim("A2云计算中心首层平面图", 50000, 50000),     # 11 字，保留
+        ]
+        titles = detect_floor_view_titles(prims)
+        labels = {t["label"] for t in titles}
+        assert "二层平面图" in labels
+        assert "楼梯负一层平面图" in labels
+        assert "总平面图" in labels
+        assert "A2云计算中心首层平面图" in labels
+        assert "见平面标注" not in labels
+
+    def test_detect_filters_multiline_and_long(self):
+        prims = [
+            self._text_prim("三层平面图\n（虚线为新增）", 1000, 1000),  # 多行
+            self._text_prim("X" * 20 + "平面图", 1000, 1000),          # 超长
+            {"dxf_type": "LINE", "properties": {"text": "二层平面图"},
+             "bbox": {"x": 0, "y": 0, "width": 1, "height": 1}},       # 非 TEXT
+        ]
+        assert detect_floor_view_titles(prims) == []
+
+    def test_associate_picks_nearest_within_threshold(self):
+        titles = [
+            {"label": "楼梯二层平面图", "x": 274767, "y": 81459, "width": 506, "height": 337},
+            {"label": "楼梯一层平面图", "x": 221406, "y": 81186, "width": 506, "height": 337},
+        ]
+        # P5_STAIR_007344 bbox（A23 实测）：(240233, 82044, 0, 1981)
+        bbox = {"x": 240233, "y": 82044, "width": 0, "height": 1981}
+        hit = associate_floor_view(bbox, titles)
+        assert hit is not None
+        label, dist = hit
+        assert label in ("楼梯二层平面图", "楼梯一层平面图")
+        assert dist > 0
+
+    def test_associate_beyond_threshold_returns_none(self):
+        titles = [
+            {"label": "楼梯二层平面图", "x": 274767, "y": 81459, "width": 506, "height": 337},
+        ]
+        # A23 P5_STAIR_007346 bbox：(368647, 82490, 0, 1536)，距图名 >20m → 不关联
+        bbox = {"x": 368647, "y": 82490, "width": 0, "height": 1536}
+        assert associate_floor_view(bbox, titles) is None
+
+    def test_associate_empty_titles(self):
+        assert associate_floor_view({"x": 0, "y": 0, "width": 0, "height": 0}, []) is None

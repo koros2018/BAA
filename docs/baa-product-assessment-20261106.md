@@ -3386,3 +3386,27 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 **结论**：restroom/mosque 是 P121 正确过滤的非可审查图纸；multiple-stadion 是真实合规；two-family-house 有真实 EXIST FAIL 已记录。审计基线 findings 94 保持不变。
 
 **后续**：无（本轮产品力提升目标达成）。
+
+---
+
+### 21.47 P2' 楼层图名与 P5 楼梯关联（A23 多视图叠加，2026-11-30）
+
+**背景**：`docs/next-round-plan-p0p5-20261130.md` P2' 项——A23云计算中心（DWG，188k 图元）单张图面叠加 10 个楼层视图（x 跨度 50km），8 个 P5_STAIR 无 floor 属性（P35 `_detect_floor_levels` 靠楼层分隔线/标高文字，多视图图纸上失效），DIM-001 的 8 条违规判定无法说明所属楼层视图。
+
+**探查结论（撤回一次误判）**：
+- 初判 A23 P5_STAIR 的 `stair_tread_length` 宽度来源应并入 DIM-001/DIM-020/025/026 不可靠来源守卫；
+- 复核 `stair_cluster.py` L353-358 发现 **P5 width = 踏步线长度中位数（= 梯段净宽）**，2026-11 已修复过「把步深当净宽」的旧 bug（注释明确「踏步线垂直于梯段方向，其长度即梯段净宽」），与 `stair_bbox_long_edge/stair_bbox_span`（bbox 投影，非净宽）语义不同；
+- 基线文档 `audit-baseline-p0-p5-20261130.md` §一 亦已核实 8 个 P5_STAIR 是 **8 个不同楼梯（bbox 位置各异）的真实违规**，「不修复」。
+- 故 **撤回** 该守卫扩展（`atomic_functions.py` 净改动为 0），8 条 DIM-001 findings 保留。
+
+**P2' 实现（纯提示属性，不影响判定）**：
+- `stair_cluster.py`：`detect_floor_view_titles(primitives)`（单行 ≤16 字、以「平面图」结尾的 TEXT/MTEXT 短图名，(text,x,y) 去重）+ `associate_floor_view(bbox, titles)`（20m 内取最近图名，超出 20m 不关联——远关联比无关联更误导）；
+- `main.py` P5 块后新增 P2' 段（兜底 try/except）：为 P5_STAIR 写 `_floor_view` / `_floor_view_distance_mm`；语义输出新增 `floor_view_titles`（去重上限 30）。
+
+**A23 实测**：检出 27 个楼层图名（含「二层卫生间平面图」「进线间平面图」等）；8 个 P5_STAIR 全部关联（dist 4544~13954mm），如 P5_STAIR_007340 → 「楼梯一层平面图」(4544mm)。
+
+**验证**：新增 5 条单测（`test_p5_stair_cluster.py::TestFloorViewTitles`）；全量 pytest **4175 passed**（基线 4170 + 5 新测试）；`_floor_view` 判定层不消费，findings 不变（审计基线 94 保持）。
+
+**踩坑记录**：`SemanticEntity` 实体属性名是 `id` 而非 `entity_id`（构造参数是 `entity_id`），P2' 首版误用 `ent.entity_id` 被兜底 except 静默吞掉（A23 关联全为 None），修复后端到端验证通过。
+
+**后续**：P2' 探索性目标达成（findings 不变，报告层可说明「该图含 N 个楼层视图叠加」）。P3'（东莞通 EVAC-002/003 保留真实违规）为纯文档记录，已在基线文档完成。

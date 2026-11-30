@@ -400,3 +400,90 @@ def detect_stair_clusters(primitives: List) -> List[Dict]:
                 i += 1
 
     return clusters
+
+
+# ── P2'：楼层图名检测与 P5 楼梯关联（多视图叠加图纸）──────────────────────
+# 背景：A23云计算中心（DWG，188k 图元）单张图面叠加 10 个楼层视图
+# （A2首层/地下一层/首层夹层/二~六层/天面层），另有 30 个「楼梯X层平面图」
+# 详图图名。P5 聚类识别出的 8 个 P5_STAIR 无任何 floor 属性（P35 的
+# _detect_floor_levels 靠楼层分隔线/标高文字，多视图图纸上失效），
+# DIM-001 的 8 条违规判定无法说明所属楼层视图。
+# 关联口径：每个 P5 楼梯取 20m 内最近的楼层图名（图名 bbox 中心到
+# 楼梯 bbox 中心欧氏距离）作为 _floor_view 提示。纯提示属性，不参与
+# 任何规则判定（execute 层不消费 _floor_view）。
+_FLOOR_TITLE_MAX_LEN = 16      # 图名上限（「A2云计算中心首层平面图」=11 字）
+_P2_FLOOR_VIEW_MAX_DIST_MM = 20000.0   # 图名-楼梯 关联距离上限
+
+
+def _prim_text(p) -> str:
+    """取 TEXT/MTEXT 图元文字（兼容 dict mock 与 RawPrimitive）。"""
+    if isinstance(p, dict):
+        props = p.get("properties") or {}
+    else:
+        props = getattr(p, "properties", None) or {}
+    return str(props.get("text") or "").strip()
+
+
+def detect_floor_view_titles(primitives) -> List[Dict]:
+    """检测楼层视图图名（如「二层平面图」「楼梯负一层平面图」「总平面图」）。
+
+    仅匹配单行、≤16 字、以「平面图」结尾的短文字。多视图图纸（A23）的
+    每个视图带这类图名；重复图名（PUB_TITLE 图框 + 0 层 + PUB_TEXT 三层
+    各写一遍）按 (文字, x, y) 去重保留全部位置。
+
+    返回 [{"label", "x", "y", "width", "height"}, ...]（bbox 为 dict）。
+    """
+    import re as _re
+
+    title_re = _re.compile(r"^.{0,12}平面图$")
+    out: List[Dict] = []
+    seen = set()
+    for p in primitives:
+        ptype = p.get("dxf_type") if isinstance(p, dict) else getattr(p, "dxf_type", "")
+        if ptype not in ("TEXT", "MTEXT"):
+            continue
+        text = _prim_text(p)
+        if not text or "\n" in text or len(text) > _FLOOR_TITLE_MAX_LEN:
+            continue
+        if not title_re.match(text):
+            continue
+        bbox = (p.get("bbox") if isinstance(p, dict) else getattr(p, "bbox", None)) or {}
+        x = bbox.get("x")
+        y = bbox.get("y")
+        if x is None or y is None:
+            continue
+        key = (text, round(x), round(y))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({
+            "label": text,
+            "x": float(x),
+            "y": float(y),
+            "width": float(bbox.get("width") or 0.0),
+            "height": float(bbox.get("height") or 0.0),
+        })
+    return out
+
+
+def associate_floor_view(
+    bbox: Dict,
+    titles: List[Dict],
+    max_dist_mm: float = _P2_FLOOR_VIEW_MAX_DIST_MM,
+):
+    """为 P5 楼梯 bbox 关联最近的楼层图名。
+
+    返回 (label, distance_mm)；无 ≤max_dist_mm 的图名时返回 None（宁可
+    不提示也不远关联——A23 带 3/4 的楼梯距最近图名 >20m，说明该视图
+    无就近图名，乱关联比无关联更误导）。
+    """
+    cx = bbox.get("x", 0.0) + (bbox.get("width", 0.0) or 0.0) / 2.0
+    cy = bbox.get("y", 0.0) + (bbox.get("height", 0.0) or 0.0) / 2.0
+    best = None
+    for t in titles:
+        tx = t["x"] + t["width"] / 2.0
+        ty = t["y"] + t["height"] / 2.0
+        d = math.hypot(cx - tx, cy - ty)
+        if d <= max_dist_mm and (best is None or d < best[1]):
+            best = (t["label"], d)
+    return best

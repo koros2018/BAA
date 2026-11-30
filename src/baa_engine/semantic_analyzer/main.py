@@ -344,6 +344,33 @@ class SemanticAnalyzer:
         except Exception as _e:  # noqa: F841 — P5 兜底，不因算法异常中断分析
             pass
 
+        # ── P2'：楼层图名关联（多视图叠加图纸：P5 楼梯无 floor 属性）──
+        # A23云计算中心（单张图面叠加 10 个楼层视图，x 跨度 50km）的 8 个
+        # P5 楼梯无楼层关联（P35 _detect_floor_levels 依赖楼层分隔线/标高
+        # 文字，多视图图纸上失效）。为每个 P5_STAIR 取 20m 内最近视图的
+        # 「X层平面图」短图名，写 _floor_view / _floor_view_distance_mm 到
+        # properties（纯提示属性，规则判定层不消费，findings 不变）。
+        self._floor_view_titles: List[Dict] = []
+        try:
+            from .stair_cluster import associate_floor_view, detect_floor_view_titles
+
+            self._floor_view_titles = detect_floor_view_titles(full_primitives)
+            if self._floor_view_titles:
+                _p5_assoc = 0
+                for ent in entities:
+                    if not str(ent.id).startswith("P5_STAIR"):
+                        continue
+                    hit = associate_floor_view(ent.bbox or {}, self._floor_view_titles)
+                    if hit:
+                        ent.properties["_floor_view"] = hit[0]
+                        ent.properties["_floor_view_distance_mm"] = round(hit[1], 1)
+                        _p5_assoc += 1
+                if _p5_assoc:
+                    _report("p2_floor_view", 0.13,
+                            f"P2' 关联 {_p5_assoc} 个 P5 楼梯到楼层图名")
+        except Exception:  # noqa: F841 — P2' 兜底，不因算法异常中断分析
+            pass
+
         # ── 实体数上限保护（防止 merge O(n²) OOM）──
         MAX_SAFE_ENTITIES = 15000
         if len(entities) > MAX_SAFE_ENTITIES:
@@ -939,6 +966,13 @@ class SemanticAnalyzer:
             "evacuation_connectivity": connectivity,  # 字段
             "floor_levels": floor_levels,  # 字段
             "floor_assignments": floor_assignments,  # 字段
+            # P2'：多视图图纸的楼层视图图名（去重，保留首次出现顺序，上限 30）。
+            # 供报告层说明「该图含 N 个楼层视图叠加」，不参与规则判定。
+            "floor_view_titles": [
+                t for t in dict.fromkeys(
+                    item["label"] for item in self._floor_view_titles
+                )
+            ][:30],
             # Task 2：房间几何门禁的逐条抑制记录（审计用，不参与规则判定）
             "room_suppressions": list(self._room_suppressions),  # 字段
             "classification_stats": {  # 未分类率统计（T-A2）
