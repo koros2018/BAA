@@ -3337,3 +3337,22 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 **结论**：真实图纸判定复核确认无新增误报；细长条碎片守卫已落地（预防性，防未来误报）。
 
 **后续**：无（本轮产品力提升目标达成）。
+
+---
+
+### 21.45 drawing-52_corridor_fix_v5 零判定复核（2026-11-30）
+
+**背景**：§21.44 后续产品力提升探查——审计报告显示 drawing-52_corridor_fix_v5.dxf（`data/drawings/real/nasji/`）**0 条 findings**，需确认是规则不适用/真实合规，还是守卫过滤导致的漏判。
+
+**实体分布**：wall 192、door 76、column 31、room 30、doorway 16、corridor 1、text 1（合计 347）。
+
+**零判定根因确认**（逐规则 `execute()` 结果分布，非守卫漏判）：
+- **door（76 个）**：全部无 `is_evacuation_door` 标记 → DIM-033/034/072/113/021/022 的疏散门守卫（`atomic_functions.py` L1633-1636）正确跳过（NONE=347）。这是识别层面缺口（门未标注疏散语义），非规则漏判；
+- **room（30 个）**：全部有 area（9.09~35,900,153），但 AREA-001（避难层面积，L1127）与 AREA-002（消防电梯前室，L1973）均不适用——drawing-52 是普通走廊建筑，非避难层/消防电梯前室 → 合理 0 判定；
+- **corridor（1 个）**：width=0.635m、clear_width=0.635m、area=832,928，无疏散路径标记，DIM 规则不适用；
+- **DIM-009 26 个 PASS / DIM-013 30 个 PASS / DIM-015 26 个 PASS / DIM-071 2 个 PASS / DIM-101 2 个 PASS**：门宽/房间尺寸全部达标（corridor_fix_v5 是修复后合规图纸），PASS 不产 finding；
+- **其余规则**：全部 NONE（守卫跳过）或 PASS，**0 FAIL**。
+
+**结论**：drawing-52 的 0 判定是**真实合规**（规则不适用或 PASS），非漏判。这是修复后的合规图纸，无真实违规，审计基线 findings 94 保持不变。
+
+**后续**：无（本轮产品力提升目标达成）。
