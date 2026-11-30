@@ -3356,3 +3356,33 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 **结论**：drawing-52 的 0 判定是**真实合规**（规则不适用或 PASS），非漏判。这是修复后的合规图纸，无真实违规，审计基线 findings 94 保持不变。
 
 **后续**：无（本轮产品力提升目标达成）。
+
+---
+
+### 21.46 restroom / mosque / multiple-stadion / two-family-house 零判定复核（2026-11-30）
+
+**背景**：探查 restroom、mosque、multiple-stadion、plans-of-a-two-family-house 的 0 判定，确认是否为识别不足导致的漏判。
+
+#### restroom.dxf / mosque-detail.dxf
+
+**P121 正确识别为非可审查图纸（`scope_mode=non_plan`），非识别不足：**
+- **restroom**：DWGFREE 描线矢量化产物（122,965 LINE 单层图层 `01 - DWGFREE.com`，无单位/尺度信息），R2 规则判定 `unreviewable`（单层 100%、微图元 91%）；
+- **mosque**：立面/剖面图（图层 A-ELEV-FNSH/A-SECT-* 占 95.4%），R1 规则判定 `elevation_section`。
+
+审计脚本 L149-162 在 `scope_mode == "non_plan"` 时正确跳过，**不出 findings 也不计入覆盖率分母**。这是架构完整性正确，非缺口。
+
+#### multiple-stadion.dxf
+
+**实体分布**：wall 1758、door 287、stairs 270、stair 64、text 148、doorway 48、room 43、corridor 5（合计 2635）。
+
+**零判定根因**：逐规则直接执行 **0 local FAIL**——实体尺寸全部达标；EXIST 规则被作用域聚合过滤（`partial` + 全局存在 → `continue`，不产 finding）。这是真实合规，非漏判。
+
+#### plans-of-a-two-family-house.dxf
+
+**实体分布**：wall 137、text 76、other 56、door 34、room 19、doorway 15、equipment 11、window 2、column 2、stair 1（合计 353）。
+
+**发现**：4 条 EXIST FAIL（EXIST-083/093 window 计数 < 2），已在审计报告明细中。其余 0 判定为规则不适用/尺寸达标。
+
+**结论**：restroom/mosque 是 P121 正确过滤的非可审查图纸；multiple-stadion 是真实合规；two-family-house 有真实 EXIST FAIL 已记录。审计基线 findings 94 保持不变。
+
+**后续**：无（本轮产品力提升目标达成）。
