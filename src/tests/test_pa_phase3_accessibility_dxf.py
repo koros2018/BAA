@@ -4229,6 +4229,84 @@ class TestPhase40StaircaseWidth:
             f"UNSUPPORTED_2D_REASONS total off: {len(UNSUPPORTED_2D_REASONS)} (expected 62)"
         )
 
+
+# ════════════════════════════════════════════════════════════════════════════
+class TestAccess014StairFragmentGuard:
+    """ACCESS-014 楼梯符号碎片守卫（2026-11-30）。
+
+    villa-details STAIR_822/6615（merdiven 图层，3 点三角形、area_m2=0.02、
+    bbox 254.8×190.4mm）被当作闭合 stair（closed=True），宽度来自
+    stair_bbox_long_edge（254.8mm 长边），ACCESS-014 误判踏步宽 0.2548m < 0.28m。
+    守卫：area_m2 < 0.5 或 point_count < 4 的 stair 碎片不判踏步宽。
+    """
+
+    def _make_stair(self, props, bbox, etype="stair"):
+        from src.baa_engine.semantic_analyzer.models import SemanticEntity
+        ent = SemanticEntity(
+            entity_id="STAIR_TEST",
+            entity_type=etype,
+            layer=props.get("layer", ""),
+            properties=props,
+            bbox=bbox,
+        )
+        return ent.to_dict()
+
+    def _execute_access014(self, entity):
+        from src.baa_engine.atomic_functions import FuncRegistry
+        reg = FuncRegistry()
+        return reg.get("ACCESS-014").execute(entity)
+
+    def test_small_triangle_fragment_skipped(self):
+        """0.02m² 3 点三角形楼梯符号碎片 → 不判踏步宽（跳过）。"""
+        stair = self._make_stair(
+            {
+                "width": 0.2548246136063244,
+                "_width_source": "stair_bbox_long_edge",
+                "closed": True,
+                "point_count": 3,
+                "area_m2": 0.02,
+                "layer": "merdiven",
+            },
+            {"x": 21622.99, "y": 60514.99, "width": 254.82, "height": 190.39},
+        )
+        r = self._execute_access014(stair)
+        assert r is None, f"小三角形碎片应跳过，got {r.result if r else 'None'}"
+
+    def test_small_area_fragment_skipped(self):
+        """小面积（0.3m²）楼梯符号 → 不判踏步宽。"""
+        stair = self._make_stair(
+            {
+                "width": 0.2548,
+                "_width_source": "stair_bbox_long_edge",
+                "closed": True,
+                "point_count": 5,
+                "area_m2": 0.3,
+                "layer": "merdiven",
+            },
+            {"x": 0, "y": 0, "width": 254.82, "height": 190.39},
+        )
+        r = self._execute_access014(stair)
+        assert r is None, f"小面积碎片应跳过，got {r.result if r else 'None'}"
+
+    def test_real_staircase_kept(self):
+        """真实楼梯间（≥0.5m²，≥4 点）→ 参与判定。"""
+        stair = self._make_stair(
+            {
+                "width": 1.5,
+                "_width_source": "phase40_inject",
+                "closed": True,
+                "point_count": 6,
+                "area_m2": 4.5,
+                "layer": "wall",
+            },
+            {"x": 0, "y": 0, "width": 1500, "height": 3000},
+        )
+        r = self._execute_access014(stair)
+        assert r is not None and r.result == "PASS", (
+            f"真实楼梯间应参与判定，got {r.result if r else 'None'}"
+        )
+
+
 # ════════════════════════════════════════════════════════════════════════════
 # P-C Phase 41 · ACCESS-017 生产路径突破——auditorium.ratio ≥ 0.2%（观众席比例）
 # ════════════════════════════════════════════════════════════════════════════

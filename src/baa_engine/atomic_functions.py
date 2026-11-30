@@ -2212,6 +2212,21 @@ class AtomicFunction:  # class definition
                     "geometry_bbox",
                 ):
                     return None
+                # 楼梯符号碎片守卫（2026-11-30）：merdiven 图层小楼梯符号
+                # （STAIR_822/6615，3 点三角形、area_m2=0.02、bbox 254.8×190.4mm）
+                # 被当作闭合 stair（closed=True），宽度来自 stair_bbox_long_edge
+                # （254.8mm 长边），ACCESS-014 误判踏步宽 0.2548m < 0.28m。
+                # 与 DIM-001 楼梯碎片守卫（L989-994）同口径：小面积/三角形
+                # 楼梯符号不是真实踏步，不判踏步宽。真实楼梯间 ≥1m²，不受影响。
+                if entity_type == "stair":
+                    _area = props.get("area_m2", props.get("area", 0.0))
+                    try:
+                        _area_f = float(_area or 0.0)
+                    except (TypeError, ValueError):
+                        _area_f = 0.0
+                    _pc = props.get("point_count")
+                    if _area_f < 0.5 or (isinstance(_pc, int) and _pc < 4):
+                        return None
                 val = props.get("width", props.get("clear_width", 0.0))
                 if val < 0.01:
                     return None

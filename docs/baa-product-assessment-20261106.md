@@ -3275,3 +3275,35 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 **验证**：P2'/P3' 均无代码改动，pytest 4166 passed 基线不变。
 
 **后续**：无（§21.41 规划的全部 P0'-P3' 均已落地）。
+
+### 21.43 ACCESS-014 楼梯符号碎片守卫（2026-11-30）
+
+**背景**：§21.42 后续产品力提升探查发现 villa-details 的 2 条 ACCESS-014 误报（STAIR_822/6615，minor）。
+
+**诊断**（STAIR_822/6615 完整属性）：
+- `layer=merdiven`（土耳其语"楼梯"）、`point_count=3`（3 点三角形）、`area_m2=0.02`（0.02m²）、bbox 254.8×190.4mm；
+- `closed=True`（3 点三角形被当作闭合区域）、`_width_source=stair_bbox_long_edge`（254.8mm 长边）；
+- ACCESS-014 判它踏步宽 0.2548m < 0.28m——但这是**楼梯符号碎片**（0.02m² 三角形），不是真实踏步。
+
+**根因**：ACCESS-014 守卫（L2209-2214）允许 `stair_bbox_long_edge` 来源参与判定，且 `closed=True`（3 点三角形）绕过 DIM-001 的"非闭合 stair 不判"门禁（L989-994）。ACCESS-014 判**踏步宽**（≥0.28m），0.2548m 在踏步宽合理范围（200-300mm），不触发 DIM-001 的合理性下限（L1006 `val < 0.6` 跳过）。
+
+**实现**（`atomic_functions.py` L2215-2228，ACCESS-014 来源守卫后）：
+- 条件：`entity_type == "stair"` + （`area_m2 < 0.5` 或 `point_count < 4`）→ 跳过；
+- 与 DIM-001 楼梯碎片守卫（L989-994）同口径；真实楼梯间 ≥1m²，不受影响。
+
+**效果**：
+| 指标 | 前 | 后 |
+|---|---|---|
+| findings | 96 | **94** |
+| minor | 3 | **1** |
+| 严重度分布 | {major 28, critical 17, minor 3} | {major 28, critical 17, minor 1} |
+| ACCESS-014 | 2（villa STAIR_822/6615） | **0** |
+
+**验证**：
+- 新增 3 个测试（[test_pa_phase3_accessibility_dxf.py](file:///d:/OpenClawData/BAA/src/tests/test_pa_phase3_accessibility_dxf.py) `TestAccess014StairFragmentGuard`：小三角形跳过、小面积跳过、真实楼梯间保留）；
+- 全量 pytest：**4169 passed**（基线 4166 + 3），无回归；
+- fp_rate_audit：findings 96→94、minor 3→1，ACCESS-014 2→0。
+
+**结论**：ACCESS-014 楼梯符号碎片守卫已落地——villa-details 的 2 条误报（0.02m² 三角形被误判踏步宽不足）消除。
+
+**后续**：无（本轮产品力提升目标达成）。
