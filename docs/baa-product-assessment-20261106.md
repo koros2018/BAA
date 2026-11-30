@@ -3227,3 +3227,33 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 **结论**：P5 已落地。A23 P5_STAIR_007349（PUB_DIM 标注层假楼梯）被图层守卫拒绝，DIM-001 误报 13→12，findings 97→96、critical 18→17。
 
 **后续**：无（§21.36.3 规划的全部 P0-P3 + 007349 守卫均已落地）。
+
+### 21.41 P0' 落地：EXIST scope_hint 降噪 + P1' 复核（2026-11-30）
+
+**背景**：§21.36.3 后续——审计基线 findings 96 中，**48 条 low 全部是 `source=exist_scope`**（EXIST 作用域聚合 partial 低置信度区域级提示，非真实缺失构件），占 findings 的 50%，污染严重度分布。
+
+**P0' 实现**（`scripts/fp_rate_audit.py` L719-746）：
+- 严重度分布统计时，剔除 `source=exist_scope` 且 `severity=low` 的 scope_hint（标记 `_scope_hint=True`，保留在明细 JSON 供前端过滤）；
+- 真实 findings 严重度分布独立呈现（major/critical/minor），scope_hint 单独计数。
+
+**P0' 效果**：
+| 指标 | 前 | 后 |
+|---|---|---|
+| 严重度分布 | {low 48, minor 3, major 28, critical 17} | {minor 3, major 28, critical 17} |
+| EXIST scope_hint | 计入 low | 48 条单独计数（保留明细） |
+| findings 总数 | 96 | 96（不变，scope_hint 保留明细） |
+
+**P1' 复核**（A23 35 个不可靠来源 stair，验证性）：
+- A23 74 个 stair 中 35 个宽度来源不可靠（`stair_bbox_long_edge` 21 + `stair_bbox_span` 14），其中 **13 个宽度 < 1.1m**（潜在 DIM-001 误报源）；
+- 复核确认 DIM-001（L976-979）、DIM-020/025/026（L1664-1667、L2209-2211）**已有同口径守卫**过滤 `stair_bbox_long_edge`/`stair_bbox_span`，13 个 <1.1m 不可靠 stair 已被正确跳过，当前 0 条误报；
+- **P1' 结论**：守卫已完整生效，无需额外代码改动（验证性复核）。
+
+**验证**：
+- 全量 pytest：**4166 passed**（无回归，P0' 只改审计脚本）；
+- fp_rate_audit：严重度分布 {major 28, critical 17, minor 3}，EXIST scope_hint 48 条单独计数，findings 96 不变。
+
+**结论**：P0' 已落地——scope_hint 噪声不再污染严重度分布，真实判定（major 28 + critical 17 + minor 3 = 48）清晰呈现。P1' 复核确认 stair 宽度来源守卫已完整生效。
+
+**后续**：
+- P2'（A23 多楼层/多视图叠加，探索性）：P5 聚类关联楼层，避免跨楼层误聚；
+- P3'（东莞通 EVAC-002/003 真实违规确认，验证性）：ROOM_6717 55.6m > 30m 真实超距，保留，仅文档记录。

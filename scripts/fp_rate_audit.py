@@ -717,15 +717,32 @@ def main(argv: list[str]) -> int:
         final_findings.append(worst)
 
     all_findings_deduped = final_findings
+    # P0'：EXIST scope_hint 降噪——source=exist_scope 且 severity=low 的
+    # 区域级提示（目标类型全图存在但部分作用域未检出，分布不均非确证违规）
+    # 不计入 findings 严重度分布（占 findings 90% 的噪声），但保留在明细
+    # JSON 供前端过滤（标记 _scope_hint=True）。
+    # 背景：baa-file-e4a98405fd6c 32 条 + A23 24 条 + 东莞通 18 条 + 1号厂房
+    # 13 条等共 87 条 low 全部是 source=exist_scope，非真实缺失构件。
+    scope_hints = [
+        f for f in all_findings_deduped
+        if f.get("source") == "exist_scope" and f.get("severity") == "low"
+    ]
+    real_findings = [
+        f for f in all_findings_deduped
+        if not (f.get("source") == "exist_scope" and f.get("severity") == "low")
+    ]
+    for f in scope_hints:
+        f["_scope_hint"] = True
     print(f"\n=== 汇总（去重后）===")
     print(f"findings 总数: {len(all_findings_deduped)} (去重 {len(all_findings) - len(all_findings_deduped)} 条)", flush=True)
     print(
-        "严重度分布: "
-        + str(dict(Counter(f["severity"] for f in all_findings_deduped).most_common())),
+        f"严重度分布（剔除 {len(scope_hints)} 条 EXIST scope_hint 后）: "
+        + str(dict(Counter(f["severity"] for f in real_findings).most_common())),
         flush=True,
     )
-    print("\n函数 FAIL 排行（去重后）:", flush=True)
-    for fid, n in Counter(f["func_id"] for f in all_findings_deduped).most_common(15):
+    print(f"EXIST scope_hint（不计入严重度分布，保留明细）: {len(scope_hints)} 条", flush=True)
+    print("\n函数 FAIL 排行（去重后，剔除 scope_hint）:", flush=True)
+    for fid, n in Counter(f["func_id"] for f in real_findings).most_common(15):
         print(f"  {fid:<18} {n}", flush=True)
 
     print("\n合并详情:", flush=True)
