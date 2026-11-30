@@ -3410,3 +3410,41 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 **踩坑记录**：`SemanticEntity` 实体属性名是 `id` 而非 `entity_id`（构造参数是 `entity_id`），P2' 首版误用 `ent.entity_id` 被兜底 except 静默吞掉（A23 关联全为 None），修复后端到端验证通过。
 
 **后续**：P2' 探索性目标达成（findings 不变，报告层可说明「该图含 N 个楼层视图叠加」）。P3'（东莞通 EVAC-002/003 保留真实违规）为纯文档记录，已在基线文档完成。
+
+### 21.48 81 条结构缺口根因分类：「适用但未判定」= 2D 证据受限（2026-11-30）
+
+**背景**：`docs/next-round-plan-p0p5-20261130.md` P0'–P3' 已全部落地（§21.41–21.44/21.47）。本轮新开：对 7 张焦点图（东莞通/A23/villa-details/multiple-stadion/1号厂房/baa-file-5840029/baa-file-e4a98405）做「适用但未判定」规则探查与根因分类。**探查/评估轮，无代码改动**（最小修复面搜索结论见下）。
+
+**探查口径与数据**（临时脚本，未入库：`probe_missing_rules2.py` / `probe_global_missing.py` / `probe_structural_gap.py`）：
+- 7 图并集「applicable − evaluated」= **159 条**（dim 52 / dist 21 / count 20 / exist 20 / area 15 / thermal 8 / attr 7 / access 6 / evac 4 / light 3 / structural 3）；
+- 54 张有效图全局并集「从未在任何图上判定」= **81 条**（dim 26 / count 16 / dist 12 / area 10 / thermal 6 / access 4 / attr 3 / exist 2 / structural 2）。81 才是真实结构缺口，159 中其余 78 条是「在别的图已判、仅这 7 图缺证据」。
+
+**81 条根因分类（全部「证据不足→不判定」设计口径，无可强修缺陷）**：
+
+| 桶 | 规则 | 根因 |
+|---|---|---|
+| 热工/U 值 | THERM-008/010/011/012/013/014 | 需材料热工参数（k_value/保温层厚/热桥），2D 平面无载体 |
+| 储水/消防水 | DIM-046/051/059/060/063/064/076/089/090，COUNT-005/006/009 | 水池容积/流量/接合器距离需设备与水力数据；目标类型（water_tank/siamese_connection）7 图均不存在 |
+| 场地/室外 | DIM-030/031/083/086/106，DIST-021，ACCESS-011/013/018 | 消防车道/车道/室外楼梯/盲道/缘石坡为场地级构件，建筑平面不画 |
+| 防火分区计数 | COUNT-001/002/013/016/017/020/023/025/026，DIM-024 | 需 fire_zone 作用域 + 容器聚合（door_count/exit_count）；2D 平面不建模防火分区，门无疏散标注 |
+| 避难空间 | AREA-001/003/009/015/020，DIM-058 | refuge_floor/area/room 稀有，出现时亦缺面积/人口数据 |
+| 建筑围护 | DIM-097，THERM-011 | 幕墙/热桥非平面构件 |
+| 产品选型 | ATTR-003/006/013，EXIST-035/054，STR-012/013 | 耐火极限/结构参数无注入证据 |
+
+**关键结构事实**：项目已将 `unsupported_2d` **清零**（Phase 84–88「属性注入突破」哲学，`UNSUPPORTED_2D_REASONS` 现 0 条）。故 81 条并非被标记「2D 不可判定」而剔除分母，而是留在「适用」、因**真实图纸缺证据**未判定——属「证据不足→不判定」口径，**不应以编造值方式强修**。
+
+**候选 1–3 复核（维持不修）**：
+- **AREA-004/016/020/022**：`baa-file-e4a98405` 有 1 个 `control_room`（text=消防控制室），但为**文字标记**（layer=PUB_TEXT，无 area_m2/area，bbox=整图 506m×337m，x≈3.26e9 坐标异常）→ 命中 T3「文字标记无物理面积」门禁 → 不判定。修复需「文字标记→邻房多边形」关联，但此图坐标异常致空间关联不可靠，高风险。
+- **COUNT-026/016/019**：room 无 door_count/exit_count——语义层 `_inject_container_counts` 仅聚合**疏散门**（exit_door/evacuation_door 或 is_evacuation_door），真实图门几乎无疏散标注，故未注入（设计内，避免逐门误报）。
+- **DIST-015/017/020**：目标对（siamese+门窗 / water_tank+bedroom / parking_space+exit）在 7 图均不存在 → 无证据。
+- **数据质量观察**：文字标记房间 `properties.height` 被写成 bbox 高度（337588mm），但净高规则（DIM-011/016/085/098/099/108）均受 `_attribute_source` 守卫，该值不被消费，无实际影响。
+
+**findings 侧（基线复核）**：审计 findings 94（major 28 / critical 17 / minor 1 + 48 EXIST scope_hints）；7 图 local 15 条（major 11 / critical 3 / minor 1）均为历轮已确认的真实违规 / 降级项，无误报削减目标。
+
+**结论**：81 条缺口以「2D 证据受限」为主，根子在**语义层证据生产上限**（分类层 `other` 39.4% / stair≥6 需拓扑聚类，见 §21.10–21.11）。本轮不改动判定语义，避免引入误报。
+
+**后续候选（本轮不执行，高风险）**：
+1. **语义层功能房间面积生产**：文字标记（control_room/fire_control_room/alarm_center）关联邻房多边形补 area_m2，使 AREA-004/016/022 在真实图可判定。需先做坐标异常门禁，否则关联误差大。
+2. **疏散门语义标注提升**：提高门疏散标注率使 COUNT-016/020/026 容器聚合在真实图生效（分类层工作，关联 T5 上限）。
+
+**验证**：无代码改动，基线保持——pytest **4175 passed**；审计 findings **94**（major 28 / critical 17 / minor 1 + 48 scope_hints）；规则可达性适用 **294/422=69.7%**、判定 **213/294=72.4%**。
