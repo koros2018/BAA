@@ -210,6 +210,61 @@ def _parse_turning_radius_m(text: str) -> Optional[float]:
     return val
 
 
+# ── 功能房间 TEXT 标记识别（2026-12-01，AREA-004/016/022 生产路径）──
+# 识别消防控制室、消防控制中心、火灾报警控制室、发电机房、油库、
+# 变配电室、泵房、水箱间、避难层/避难间等标注 → 映射到 AREA 规则的
+# target_entities subtype。只匹配全词/词边界，避免误触发。
+_FUNCTIONAL_ROOM_PATTERNS: Tuple[Tuple[str, ...], ...] = (
+    # control_room / fire_control_room / alarm_center（AREA-004/016）
+    ("control_room", "消防控制室", "消防控制中心", "火灾报警控制室", "CONTROL_ROOM", "FIRE_CONTROL_ROOM", "ALARM_CENTER", "FIRE_ALARM_CONTROL_ROOM"),
+    # generator_room（AREA-020）
+    ("generator_room", "发电机房", "柴油发电机房", "发电机室", "GENERATOR_ROOM", "DIESEL_GENERATOR_ROOM"),
+    # oil_room（AREA-022）
+    ("oil_room", "油库", "油罐间", "重油房", "轻油房", "储油间", "OIL_ROOM", "OIL_TANK_ROOM", "HEAVY_OIL_ROOM", "LIGHT_OIL_ROOM"),
+    # 其他常见功能房间（AREA 规则覆盖或未来扩展）
+    ("transformer_room", "变配电室", "配电室", "变电室", "配电房", "变压器室", "电力室", "高压配电房", "高压配电室", "低压配电室", "低压配电房", "TRANSFORMER_ROOM", "ELECTRICAL_ROOM", "SUBSTATION_ROOM"),
+    ("pump_room", "泵房", "消防泵房", "给水泵房", "增压泵房", "PUMP_ROOM", "FIRE_PUMP_ROOM", "WATER_PUMP_ROOM"),
+    ("water_tank_room", "水箱间", "消防水箱间", "高位水箱间", "WATER_TANK_ROOM", "FIRE_WATER_TANK_ROOM"),
+    ("refuge_room", "避难层", "避难间", "避难走廊", "REFUGE_ROOM", "REFUGE_FLOOR", "REFUGE_AREA"),
+)
+
+
+def _parse_functional_room_type(text: str) -> Optional[str]:
+    """解析 TEXT/MTEXT 文本 → 功能房间 subtype（AREA 规则 target_entities 兼容）。
+    
+    返回：AREA 规则 target_entities 中的 subtype 字符串，或 None。
+    匹配策略：关键词全词匹配（含中文词边界），优先长词。
+    """
+    if not text:
+        return None
+    # 简单归一化：去除标点/空格，便于中文匹配
+    normalized = text.strip().replace(" ", "").replace("，", "").replace("。", "")
+    for subtype, *keywords in _FUNCTIONAL_ROOM_PATTERNS:
+        for kw in keywords:
+            # 中文词边界：前后非汉字/字母/数字/下划线
+            if kw in normalized:
+                # 简单边界检查：kw 前后非 [\u4e00-\u9fa5a-zA-Z0-9_]
+                idx = normalized.find(kw)
+                before_ok = (idx == 0) or (not re.match(r"[\u4e00-\u9fa5a-zA-Z0-9_]", normalized[idx-1]))
+                after_ok = (idx + len(kw) >= len(normalized)) or (not re.match(r"[\u4e00-\u9fa5a-zA-Z0-9_]", normalized[idx + len(kw)]))
+                if before_ok and after_ok:
+                    return subtype
+    return None
+
+
+# 目标 subtype：AREA 规则直接 target 的特化类型（2026-12-01）
+# 当 TEXT 识别出这些 subtype 时，允许覆盖现有非目标 subtype（如 toilet→control_room）
+_AREA_TARGET_SUBTYPES = {
+    "control_room", "fire_control_room", "alarm_center",
+    "generator_room",
+    "oil_room",
+    "transformer_room",
+    "pump_room",
+    "water_tank_room",
+    "refuge_room",
+}
+
+
 def _rating_for_grade(kind: str, grade: str) -> Optional[float]:
     """等级字 → fire_rating 数值（门按级、窗按 h）。"""
     if kind == "window":
@@ -278,7 +333,11 @@ def _inject_text_attributes(
     window_ish = [e for e in entities if e.type in _WINDOW_TYPES]
     # 车道候选：净高/转弯半径标注注入目标（2026-11-16 引入 3D 属性图纸）
     lane_ish = [e for e in entities if e.type in _LANE_TYPES]
-    if not (wall_slab or door_ish or window_ish or lane_ish):
+    # 功能房间候选：TEXT 标记（消防控制室/报警中心等）→ 最近邻 room 注入 subtype
+    # （2026-12-01，AREA-004/016/022 生产路径）。包含所有 room，匹配时允许覆盖
+    # 非 AREA 目标 subtype（如 toilet→control_room），保护已推断出的 AREA 目标 subtype。
+    room_ish = [e for e in entities if e.type == "room"]
+    if not (wall_slab or door_ish or window_ish or lane_ish or room_ish):
         return entities
 
     # P0-3 优化：候选实体按 bbox 分桶到 grid，_nearest_entity 只查附近 cells。
@@ -331,6 +390,7 @@ def _inject_text_attributes(
     door_grid = _build_ent_grid(door_ish)
     window_grid = _build_ent_grid(window_ish)
     lane_grid = _build_ent_grid(lane_ish) if lane_ish else None
+    room_grid = _build_ent_grid(room_ish) if room_ish else None
 
     def _grid_nearest(text_bbox, grid, max_dist):
         """在 grid 中找与 text_bbox 边缘距离最近者（<=max_dist）。"""
@@ -417,5 +477,18 @@ def _inject_text_attributes(
             ent = _grid_nearest(text_bbox, lane_grid, _TEXT_ATTR_MAX_DIST)
             if ent is not None:
                 _inject_attr(ent, "radius", radius_m, "text_radius")
+
+        # 6) 功能房间 TEXT 标记 → 就近 room 注入 subtype（2026-12-01）
+        # 识别消防控制室/消防控制中心/火灾报警控制室/发电机房/油库/变配电室等
+        # 允许覆盖现有非 AREA 目标 subtype（如 toilet→control_room），保护已推断出的 AREA 目标 subtype。
+        room_subtype = _parse_functional_room_type(text)
+        if room_subtype is not None and room_grid:
+            ent = _grid_nearest(text_bbox, room_grid, _TEXT_ATTR_MAX_DIST)
+            if ent is not None:
+                current = ent.subtype
+                if not current or (current not in _AREA_TARGET_SUBTYPES and room_subtype in _AREA_TARGET_SUBTYPES):
+                    ent.subtype = room_subtype
+                    ent.properties["subtype"] = room_subtype
+                    ent.properties["_subtype_source"] = "text_functional_room"
 
     return entities

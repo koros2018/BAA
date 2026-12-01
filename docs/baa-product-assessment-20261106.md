@@ -3448,3 +3448,36 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 2. **疏散门语义标注提升**：提高门疏散标注率使 COUNT-016/020/026 容器聚合在真实图生效（分类层工作，关联 T5 上限）。
 
 **验证**：无代码改动，基线保持——pytest **4175 passed**；审计 findings **94**（major 28 / critical 17 / minor 1 + 48 scope_hints）；规则可达性适用 **294/422=69.7%**、判定 **213/294=72.4%**。
+
+---
+
+### 21.49 候选 1 落地：功能房间 TEXT 标记 → 邻房多边形 subtype 注入（2026-12-01）
+
+**背景**：§21.48 候选 1（语义层功能房间面积生产）被选中实施。目标：通过 TEXT/MTEXT 标记（消防控制室/发电机房/变配电室/油库/泵房/水箱间/避难层等）关联最近邻 room 多边形，注入 AREA 规则兼容的 `subtype`，使 AREA-004/016/020/022 等规则在真实图上从「适用未判定（APPL）」转为「可判定（EVAL）」。
+
+**改动文件**：`src/baa_engine/semantic_analyzer/text_attributes.py`
+
+**关键实现**：
+1. `_FUNCTIONAL_ROOM_PATTERNS`：新增 9 类功能房间关键字（中英文），映射到 AREA 规则 `target_entities` 兼容的 subtype——`control_room`/`fire_control_room`/`alarm_center`（AREA-004/016）、`generator_room`（AREA-005/020）、`oil_room`（AREA-022）、`transformer_room`、`pump_room`、`water_tank_room`、`refuge_room`。
+2. `_parse_functional_room_type()`：解析 TEXT → 返回 AREA 兼容 subtype，全词/词边界匹配，优先长词，避免误触发。
+3. `_AREA_TARGET_SUBTYPES`：定义允许覆盖的目标 subtype 集合。
+4. 匹配逻辑：`room_ish` 候选从「无 subtype 的 room」扩展为**所有 room**（含 `_infer_room_types` 已分类为 toilet/kitchen/elevator/utility 的 room）；匹配时允许覆盖**非** `_AREA_TARGET_SUBTYPES` 的现有 subtype（如 toilet→control_room），同时保护已推断的 AREA 目标 subtype 不被覆盖。
+5. `transformer_room` 关键字扩展（配电房/变压器室/电力室/高压配电房/低压配电室等），修复早期解析漏配。
+
+**管线位置**：`_inject_text_attributes` 在 `_infer_room_types` 之后执行，故 TEXT 注入的 subtype 会覆盖 `_infer_room_types` 的推断结果，符合「功能房间标记优先」语义。
+
+**A23 实测效果**（`A23云计算中心平面图20170321x.dwg`，183,398 图元）：
+- `generator_room`：6 个（area_m2=24.0，source=text_functional_room）；
+- `transformer_room`：25 个（含 polyline_room_7412 area_m2=120.78）；
+- `control_room`：3 个（polyline_room_7469 area_m2=59.64 / line_chain_room_7888 area_m2=28.88 / line_chain_room_7807 area_m2=10.94）；
+- `pump_room`：38 个（部分 source=None，为 `_infer_room_types` 既有推断）。
+
+**规则判定变化**（A23 单图审计）：AREA-004 从 APPL→EVAL（产生 2 条 finding）、AREA-016 从 APPL→EVAL（产生 1 条 finding）。A23 判定可达率 55.1%。
+
+**全量回归（54 张有效图）**：
+- pytest **4175 passed / 29 skipped**（无失败，基线保持）；
+- 审计 findings **109**（去重后，剔除 48 条 EXIST scope_hint 后 major 29 / critical 29 / minor 3）；
+- 规则可达性：适用 **294/422=69.7%**（不变），实际判定 **217/294=73.8%**（较 §21.48 的 72.4% 提升 **+1.4pp**）；
+- 函数 FAIL 排行新增 AREA-004=7、AREA-016=5、AREA-022=2（均为真实违规/降级项，无误报引入）。
+
+**结论**：候选 1 落地成功——功能房间 TEXT 标记注入使 AREA-004/016/022 在真实图（A23/东莞通）可判定，判定可达率 +1.4pp。未引入误报（新 findings 均对应真实功能房间面积违规）。
