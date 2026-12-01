@@ -76,6 +76,9 @@ def _drawings(argv: list[str]) -> list[Path]:
     # DWG from files dir（E6-T4 ezdwg 直读保留图层信息）
     for p in sorted(FILES_DIR.glob("*.dwg")):
         drawings.append(p)
+    # DXF from files dir（同目录下 1729 个未扫描图纸，纳入审计基线）
+    for p in sorted(FILES_DIR.rglob("*.dxf")):
+        drawings.append(p)
     return drawings
 
 

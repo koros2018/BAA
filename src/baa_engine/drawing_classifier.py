@@ -112,7 +112,6 @@ _LAYER_RULES: Dict[str, list] = {
         "EL",
         "ELEC",
         "POWER",
-        "LIGHT",
         "配电",
         "照明",
         "电气",
