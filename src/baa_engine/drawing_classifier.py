@@ -43,19 +43,29 @@ def _kw_match(keyword: str, text_lower: str, force_boundary: bool = False) -> bo
     if not kw:
         return False
     if (
-        not force_boundary
-        and len(kw) > _SHORT_TOKEN_MAX_LEN
-    ) or (
-        not kw.isascii()
-        or not (_is_ascii_alpha(kw[0]) or kw[0].isdigit())
-        or not (_is_ascii_alpha(kw[-1]) or kw[-1].isdigit())
+        not kw.isascii()  # CJK 保持子串（中文无需分词）
+        or (
+            not force_boundary
+            and len(kw) > _SHORT_TOKEN_MAX_LEN
+            and (_is_ascii_alpha(kw[0]) or kw[0].isdigit())
+            and (_is_ascii_alpha(kw[-1]) or kw[-1].isdigit())
+        )
     ):
+        # 长英文词元（首尾字母数字，如 LIGHT/VENT/electric）保持子串（T5 决策）；
+        # CJK 保持子串。带分隔符收尾的 ASCII 词元（EL_/FE_/STR_/DWG_/WALL_STR/
+        # STR_LAYER）落入下方边界匹配——修复 HOTEL_ROOM 含 EL_、master_ 含 STR_
+        # 的子串误判（2026-12-01 候选 6）。
         return kw in text_lower
     pos = text_lower.find(kw)
+    # 带分隔符收尾的词元（EL_/FE_/STR_/DWG_/WALL_STR/STR_LAYER）语义是「前缀」：
+    # EL_ 应匹配 EL_power/EL_1/EL_LIGHT（EL_ 后任意字符），但不得命中
+    # HOTEL_ROOM（EL_ 前是字母 T）。故对这类词元 right_ok 放宽（_ 已分隔），
+    # left_ok 仍要求非字母（2026-12-01 候选 6）。
+    _trailing_sep = kw[-1] in ("_", "-", ".", "/", "\\")
     while pos >= 0:
         end = pos + len(kw)
         left_ok = pos == 0 or not _is_ascii_alpha(text_lower[pos - 1])
-        right_ok = end >= len(text_lower) or not _is_ascii_alpha(text_lower[end])
+        right_ok = _trailing_sep or end >= len(text_lower) or not _is_ascii_alpha(text_lower[end])
         if left_ok and right_ok:
             return True
         pos = text_lower.find(kw, pos + 1)
