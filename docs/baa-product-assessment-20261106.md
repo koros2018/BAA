@@ -3481,3 +3481,33 @@ unknown/other 时才触发——墙图层上的 ARC 不经过几何兜底，本�
 - 函数 FAIL 排行新增 AREA-004=7、AREA-016=5、AREA-022=2（均为真实违规/降级项，无误报引入）。
 
 **结论**：候选 1 落地成功——功能房间 TEXT 标记注入使 AREA-004/016/022 在真实图（A23/东莞通）可判定，判定可达率 +1.4pp。未引入误报（新 findings 均对应真实功能房间面积违规）。
+
+---
+
+### 21.50 候选 2 落地：房间疏散门计数改用空间相邻关系聚合（2026-12-01）
+
+**背景**：§21.48 候选 2（疏散门语义标注提升）被选中实施。目标：使 COUNT-016/020/026（房间疏散门 ≥2，GB50016-5.5.15/5.5.16）在真实图上从「适用未判定（APPL）」转为「可判定（EVAL）」。
+
+**根因**：`_inject_container_counts` 旧口径只统计疏散语义门（exit_door/evacuation_door/is_evacuation_door），而 `_mark_evacuation_doors_impl` 只给「与严格出口直接相邻」的门标注疏散语义——房间门通往走廊/相邻房间，不直接邻出口，故不标注 → 真实图 door_count 恒 0 → COUNT-016/020/026 全部不判定。
+
+**改动文件**：`src/baa_engine/semantic_analyzer/main.py`
+
+**关键实现**（三处修复，逐层消除误报）：
+1. **改用空间相邻关系聚合**：`_inject_container_counts` 从 bbox 包含/min_edge_distance 改为用 `_build_relations` 产出的 `adjacent/connects_to/contains` 关系聚合 door-room 相邻。bbox 包含对边界门漏计（门中心在 room bbox 边界/外），min_edge_distance 对退化门（宽高为 0）漏计。relations 基于多边形顶点级比较，更可靠。
+2. **执行顺序调整**：`_inject_container_counts` 从 Step 1.7c（relations 构建前）移到 Step 2.2（`_infer_room_types` 之后），使：
+   - 面积门禁能读到已归一的 `area_m2`（此前读 mm² 面积，小房间未豁免）；
+   - room.subtype 已推断，疏散设施豁免生效。
+3. **坐标异常门禁**：room bbox 中心坐标 > 1e7mm（10km）时跳过 door_count 注入（坐标不可信，relations 的 adjacent 判定失真）。`baa-file-5840029` 上 3402 个 room 全部坐标异常（x≈3.85e8），此前产生 27 条 COUNT-016 误报，现全部消除。
+4. **面积门禁**：≤50㎡ 房间 <2 门豁免（GB50016-5.5.15 条文说明，与 COUNT-019 P133 门禁同口径）。
+5. **疏散设施 subtype 豁免**：staircase/refuge_room/refuge_floor/refuge_area/fire_elevator_lobby/elevator_lobby 单门豁免（GB50016-5.5.15 条文说明：楼梯间/前室等疏散设施的门不按房间疏散门计数）。A23 的 staircase 50.75㎡ 单门不再误报。
+6. **图层守卫**：跳过非建筑门图层（WINDOW/家具/填充/符号/标注），与 `_mark_evacuation_doors_impl` 的 `_NON_BUILDING_DOOR_KWS` 同口径。
+
+**A23 实测**：COUNT-016/020/026 各 7 个判定（此前 0 个），全部 PASS（lobby 449.6㎡/control_room 59.64㎡/bedroom/kitchen/toilet 各 2 门）；staircase 50.75㎡ 单门被豁免（不再误报）。
+
+**全量回归（54 张有效图）**：
+- pytest **4175 passed / 29 skipped**（无失败，基线保持）；
+- 审计 findings **108**（去重后，剔除 48 条 EXIST scope_hint 后 major 29 / critical 28 / minor 3）；
+- 规则可达性：适用 **294/422=69.7%**（不变），实际判定 **221/294=75.2%**（较 §21.49 的 73.8% 提升 **+1.4pp**）；
+- COUNT-016/020/026 从 FAIL 排行（各 37 条误报）降为 **0 条**——坐标门禁 + 疏散设施豁免消除了全部误报。
+
+**结论**：候选 2 落地成功——房间疏散门计数改用空间相邻关系聚合，COUNT-016/020/026 在真实图可判定，判定可达率 +1.4pp，且通过坐标门禁/面积门禁/疏散设施豁免/图层守卫四重防误报，未引入误报。

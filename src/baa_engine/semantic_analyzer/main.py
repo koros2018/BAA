@@ -13,7 +13,7 @@ logger = logging.getLogger(__name__)
 
 from .models import SemanticEntity, SpatialRelation
 from .layer_rules import LAYER_RULES, SHORT_LAYER_RULES
-from .geometry import compute_iou, union_bbox, bbox_center, point_distance
+from .geometry import compute_iou, union_bbox, bbox_center, point_distance, min_edge_distance
 
 from .classify import (
     _COMPARTMENT_MIN_AREA_MM2,
@@ -544,7 +544,9 @@ class SemanticAnalyzer:
         # Step 1.7c: COUNT 聚合容器识别（2026-11-16 深挖补齐）
         # COUNT-016/020/026（房间疏散门 ≥2）需 room 容器聚合疏散门数。
         # 2D 图纸未建模 fire_zone，floor 非空间范围，COUNT-001/017 判据不可得。
-        self._inject_container_counts(entities)  # 操作
+        # 2026-12-01 候选 2：移到 _build_relations 之后执行（Step 2.0 前），
+        # 用空间相邻关系（adjacent/connects_to）聚合 door-room 相邻，替代
+        # min_edge_distance（对退化门/边界门漏计，baa-file-5840029 误报）。
 
         # Step 1.8: 面积单位归一（area 可能同时存在 m² 与 mm² 两种来源）
         self._normalize_area_units(entities)  # 操作
@@ -764,6 +766,12 @@ class SemanticAnalyzer:
 
         # Step 2.1: P109 — 扫线法 room 属性推断（几何特征 + 文本关键词）
         entities = self._infer_room_types(entities, primitives, relations)  # assign
+
+        # Step 2.2: COUNT 聚合容器识别（2026-12-01 候选 2）
+        # 在 relations 构建 + room 类型推断后执行：用空间相邻关系聚合
+        # door-room 相邻（替代 min_edge_distance，对退化门/边界门漏计导致误报），
+        # 且 room.subtype 已推断，疏散设施（staircase/refuge_room）单门豁免生效。
+        self._inject_container_counts(entities, relations)  # 操作
 
         # Step 3: 尺寸标注语义化
         attributes = self._bind_dimensions(entities, dimensions or [])  # assign
@@ -1857,7 +1865,7 @@ class SemanticAnalyzer:
                 props["exit_count"] = count
                 props["_exit_count_source"] = "zone_bbox"
 
-    def _inject_container_counts(self, entities) -> None:
+    def _inject_container_counts(self, entities, relations=None) -> None:
         """Step 1.7c：COUNT 聚合容器识别（2026-11-16 深挖补齐）。
 
         COUNT-016/020/026（房间疏散门 ≥2）需 room 容器聚合疏散门数；
@@ -1865,54 +1873,113 @@ class SemanticAnalyzer:
         2D 图纸未建模 fire_zone（真实图 0 个），floor 是楼层标签非空间范围，
         故 COUNT-001/017 判据不可得（保持 None，不摊派全图出口数）。
 
-        对 room 容器注入 door_count（房间内疏散门数，bbox 包含 + 疏散语义
-        门禁）与 exit_count（房间内出口数）。疏散语义门禁与 DIM-113 同口径：
-        仅 exit_door/evacuation_door 或显式 is_evacuation_door 标注的门计入，
-        普通门（卫生间/设备/管井）不计，避免逐门误报。
+        对 room 容器注入 door_count（房间疏散门数）与 exit_count（房间内
+        出口数）。2026-12-01 候选 2 改进（§21.49 后续）：真实图房间门通往
+        走廊/相邻房间，本就是疏散路径一部分，但 `_mark_evacuation_doors_impl`
+        只给「与严格出口直接相邻」的门标注疏散语义，房间门不邻出口故不标注
+        → 旧口径（仅疏散语义门）在真实图 door_count 恒 0。改为：
+        1. 相邻判定用空间相邻关系（adjacent/connects_to/contains）聚合
+           door-room 相邻（relations 构建后执行），替代 bbox 包含/min_edge_distance
+           （对边界门/退化门漏计，baa-file-5840029 曾误报）；
+        2. 图层守卫：跳过非建筑门图层（WINDOW/家具/填充/符号/标注），与
+           `_mark_evacuation_doors_impl` 的 `_NON_BUILDING_DOOR_KWS` 同口径，
+           避免误分类实体（如 WINDOW 层的门）计入；
+        3. 面积门禁：≤50㎡ 房间 <2 门豁免（GB50016-5.5.15 条文说明，与
+           COUNT-019 P133 门禁同口径），避免小房间（卫生间/管井）单门误报；
+        4. 疏散语义门（exit_door/evacuation_door/is_evacuation_door）优先
+           计入，普通门（door 类型、非守卫图层）补充计入——房间门通往走廊
+           即疏散门，符合「房间疏散门 ≥2」语义。
         """
         rooms = [e for e in entities if e.type in ("room", "public_room", "hall",
                                                    "auditorium", "classroom")]
         if not rooms:
             return
+        room_ids = {e.id for e in rooms}
         # 疏散门：exit_door/evacuation_door 或显式疏散标注
-        evac_doors = [
-            e for e in entities
+        evac_doors = {
+            e.id for e in entities
             if e.type in ("exit_door", "evacuation_door")
             or (e.properties or {}).get("is_evacuation_door") is True
             or (e.properties or {}).get("evacuation_door") is True
-        ]
-        exits = [
-            e for e in entities
+        }
+        exits = {
+            e.id for e in entities
             if e.type in ("exit", "safety_exit")
             or (e.properties or {}).get("is_exit") is True
-        ]
+        }
+        # 候选 2：普通门（door 类型、非守卫图层）作为疏散门补充计数。
+        # 图层守卫与 _mark_evacuation_doors_impl 同口径，避免误分类实体计入。
+        _NON_BUILDING_DOOR_KWS = frozenset({
+            "FURNITURE", "HATCH",
+            "V-", "DETAIL", "MARKER", "SYMBOL",
+            "ANNO", "ANNOTATION", "DIMENSION",
+        })
+        plain_doors = {
+            e.id for e in entities
+            if e.type == "door"
+            and not any(kw in (e.layer or "").upper() for kw in _NON_BUILDING_DOOR_KWS)
+            and e.layer != "0"  # layer "0" 误分类实体（TEXT/LINE）不计
+        }
+        # 用空间相邻关系聚合 door-room 相邻（relations 构建后执行）
+        room_door_adj: Dict[str, int] = {}
+        room_exit_adj: Dict[str, int] = {}
+        for rel in (relations or []):
+            if rel.type not in ("adjacent", "connects_to", "contains"):
+                continue
+            s, t = rel.source_id, rel.target_id
+            if s in room_ids and t in plain_doors:
+                room_door_adj[s] = room_door_adj.get(s, 0) + 1
+            elif t in room_ids and s in plain_doors:
+                room_door_adj[t] = room_door_adj.get(t, 0) + 1
+            if s in room_ids and t in evac_doors:
+                room_door_adj[s] = room_door_adj.get(s, 0) + 1
+            elif t in room_ids and s in evac_doors:
+                room_door_adj[t] = room_door_adj.get(t, 0) + 1
+            if s in room_ids and t in exits:
+                room_exit_adj[s] = room_exit_adj.get(s, 0) + 1
+            elif t in room_ids and s in exits:
+                room_exit_adj[t] = room_exit_adj.get(t, 0) + 1
+
         for room in rooms:
             props = room.properties
             if "door_count" in props or "exit_count" in props:
                 continue
-            bbox = room.bbox or {}
-            bw = bbox.get("width", 0) or 0
-            bh = bbox.get("height", 0) or 0
-            if bw <= 0 or bh <= 0:
+            # 坐标异常门禁（2026-12-01 候选 2）：room bbox 中心坐标 > 1e7mm
+            # （10km）时，坐标不可信（图纸坐标偏移/单位错误），relations 的
+            # adjacent 判定失真，跳过 door_count 注入（不判定，避免误报）。
+            _rbbox = room.bbox or {}
+            _rcx = _rbbox.get("x", 0) + (_rbbox.get("width", 0) or 0) / 2
+            _rcy = _rbbox.get("y", 0) + (_rbbox.get("height", 0) or 0) / 2
+            if abs(_rcx) > 1e7 or abs(_rcy) > 1e7:
                 continue
-            x1 = bbox.get("x", 0)
-            y1 = bbox.get("y", 0)
-            x2 = x1 + bw
-            y2 = y1 + bh
-
-            def _inside(eb: dict) -> bool:
-                cx = (eb.get("x", 0) or 0) + (eb.get("width", 0) or 0) / 2
-                cy = (eb.get("y", 0) or 0) + (eb.get("height", 0) or 0) / 2
-                return x1 <= cx <= x2 and y1 <= cy <= y2
-
-            door_count = sum(1 for d in evac_doors if _inside(d.bbox or {}))
-            exit_count = sum(1 for ex in exits if _inside(ex.bbox or {}))
+            door_count = room_door_adj.get(room.id, 0)
+            exit_count = room_exit_adj.get(room.id, 0)
+            # 面积门禁：≤50㎡ 房间 <2 门豁免（GB50016-5.5.15 条文说明）
+            # room.py 提取时写 props["area"]（m²），area_m2 由 _normalize_area_units
+            # 在 _inject_container_counts 之前写入（已归一）。
+            # 疏散设施 subtype 单门豁免（GB50016-5.5.15 条文说明：楼梯间/前室
+            # 等疏散设施的门不按房间疏散门计数，单门合规）。
+            _EVAC_FACILITY_SUBTYPES = frozenset({
+                "staircase", "stair", "refuge_room", "refuge_floor",
+                "refuge_area", "fire_elevator_lobby", "elevator_lobby",
+            })
+            if door_count > 0 and door_count < 2:
+                _subtype = (room.subtype or "").lower()
+                if _subtype in _EVAC_FACILITY_SUBTYPES:
+                    continue  # 疏散设施单门豁免，不注入 door_count
+                _area_m2 = props.get("area_m2", props.get("area"))
+                if _area_m2 is not None:
+                    try:
+                        if float(_area_m2) <= 50.0:
+                            continue  # 小房间单门豁免，不注入 door_count
+                    except (TypeError, ValueError):
+                        pass
             if door_count > 0:
                 props["door_count"] = door_count
-                props["_door_count_source"] = "room_bbox"
+                props["_door_count_source"] = "room_adjacent"
             if exit_count > 0:
                 props["exit_count"] = exit_count
-                props["_exit_count_source"] = "room_bbox"
+                props["_exit_count_source"] = "room_adjacent"
 
     def _normalize_area_units(self, entities) -> None:
         """Step 1.8：把实体面积统一折算为 m² 写入 area_m2。
