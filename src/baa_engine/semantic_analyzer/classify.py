@@ -73,6 +73,11 @@ _NON_BUILDING_DOOR_LAYER_KEYWORDS = frozenset({
     # （图例板桩）/TEL_*（电话）层文本符号误标 fire_door → DIM-033/034
     # 尺寸不足假 FAIL（baa-file-288573eb: 86/86 条）。
     "E-S-", "WIRE", "EQPT", "桥架", "TEL_", "监控", "设计说明", "DQBZ",
+    # 候选 7b（2026-12-05）: 电气/IT 布线与照明文字层。baa-file-26538347
+    # 剩余 30 条 EVAC-004 瓶颈 100% 来自 E-LINE-MODBUS（Modbus 总线）与
+    # IBM-SYS 层的 18 个假门（宽 0.59–0.71m=符号长度）；E-LITE-TEXT 照明
+    # 文字层同因。词元均为电气/IT 语义，不可能命中真实建筑门图层。
+    "E-LINE", "E-LITE", "IBM", "MODBUS",
 })
 
 
