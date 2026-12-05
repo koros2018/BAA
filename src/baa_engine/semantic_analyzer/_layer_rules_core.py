@@ -35,6 +35,12 @@ LAYER_RULES_CORE = {
     "安全出口": "exit",  # 字段
     "FIRE_DOOR": "fire_door",
     "防火门": "fire_door",  # 字段
+    # 候选 7（2026-12-05）: 「防火门监控器」= 火灾报警控制器面板（宽 0.5m 设备），
+    # 非门构件。baa-file-288573eb 实测 96 个 fire_door 中 82 个来自该层，
+    # 「防火门」子串命中 → DIM-033/034 尺寸不足假 FAIL。
+    # 长表按关键字长度降序匹配，"防火门监控器"(5) 先于 "防火门"(3) 命中。
+    "防火门监控器": "equipment",
+    "监控器": "equipment",  # 消防监控器/控制器面板类设备层
     "FIRE_ELEV": "fire_elevator",
     "消防电梯": "fire_elevator",  # 字段
     "电-": "equipment",  # 电气设备图层（real: 电-系统-设备）

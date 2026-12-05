@@ -66,6 +66,13 @@ _NON_BUILDING_DOOR_LAYER_KEYWORDS = frozenset({
     # 其中 DOOR_6175（599.8mm 尺寸线）触发 DIM-033/034 critical/major。
     # "DIM" 子串覆盖 PUB_DIM/PUB_DIMX/DIM/DIMENSION（DIMENSION 已列，保留）。
     "DIM",
+    # 候选 7（2026-12-05）: 电气/消防控制/图例说明类图层不是建筑门构件。
+    # data/files 新基线归因：E-S-EQPT（电气设备）/E-S-WIRE（布线）层的
+    # 890+416 个几何被误标 door（宽度=符号长度 0.5-0.74m）→ EVAC-004 瓶颈
+    # 假 FAIL；「防火门监控器」（报警控制器面板）/「设计说明」/「DQBZ」
+    # （图例板桩）/TEL_*（电话）层文本符号误标 fire_door → DIM-033/034
+    # 尺寸不足假 FAIL（baa-file-288573eb: 86/86 条）。
+    "E-S-", "WIRE", "EQPT", "桥架", "TEL_", "监控", "设计说明", "DQBZ",
 })
 
 
@@ -1211,8 +1218,11 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
         if "楼梯" in text or "STAIR" in text_upper:  # check: membership test
             return "stair"
         # "防火" 关键词需配合 "门" 或 "窗" 才能归类，避免文本描述被误标
-        if "防火门" in text or (
-            "FIRE" in text_upper and "DOOR" in text_upper
+        # 候选 7：非建筑构件层（监控器/设计说明/图例板桩等）上的「防火门」
+        # 文本是设备标注/图例说明，不是门构件，保持 TEXT 不触发 fire_door。
+        if (
+            ("防火门" in text or ("FIRE" in text_upper and "DOOR" in text_upper))
+            and not _is_non_building_door_layer(prim.layer)
         ):  # check: membership test
             return "fire_door"
         if "防火窗" in text or (
