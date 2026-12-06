@@ -485,6 +485,21 @@ def _inject_text_attributes(
         if room_subtype is not None and room_grid:
             ent = _grid_nearest(text_bbox, room_grid, _TEXT_ATTR_MAX_DIST)
             if ent is not None:
+                # 面积合理性门禁（候选 9b，2026-12-06）：消防控制室/消防控制
+                # 中心是大型功能房间（ROOM_TYPE_RULES 面积带 15~200m²），设计
+                # 说明/图例文本中的「控制室」提到词会经就近匹配误注入小房间
+                # （东莞通 ROOM_8243 1.0m² / ROOM_1922 3.12m² / ROOM_7881
+                # 14.57m² → AREA-004/016 三条 critical 误报）。面积 <15m² 的
+                # 房间不接受控制室标注（面积未知时放行，保持兼容）。
+                if room_subtype in ("control_room", "fire_control_room"):
+                    props_e = ent.properties or {}
+                    area_m2 = props_e.get("area_m2")
+                    if area_m2 is None:
+                        _a = props_e.get("area")
+                        if isinstance(_a, (int, float)) and _a > 0:
+                            area_m2 = _a / 1e6 if _a >= 1e6 else _a
+                    if area_m2 is not None and float(area_m2) < 15.0:
+                        continue
                 current = ent.subtype
                 if not current or (current not in _AREA_TARGET_SUBTYPES and room_subtype in _AREA_TARGET_SUBTYPES):
                     ent.subtype = room_subtype

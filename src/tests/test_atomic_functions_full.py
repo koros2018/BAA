@@ -314,11 +314,16 @@ class TestAreaGuards:
 
     def test_area_with_area_m2_bypasses_bbox_check(self):
         """有 area_m2 权威口径时，不受 bbox 合理性检查影响"""
-        # 即使 area_m2=0.3 m²（小），也不应被 bbox 守卫拦截
-        # 因为 area_m2 是权威数据
-        ent = self._entity("room", subtype="control_room", area_m2=0.3)
+        # area_m2=30 m²（控制室合理面积）→ 权威数据直接返回
+        ent = self._entity("room", subtype="control_room", area_m2=30.0)
         val = self._val("AREA-004", ent)
-        assert val == pytest.approx(0.3)  # 权威数据直接返回
+        assert val == pytest.approx(30.0)  # 权威数据直接返回
+
+    def test_area_control_room_plausibility_floor(self):
+        """候选 9b：控制室面积 <15m² 不判（小房间被误注入 control_room subtype）"""
+        ent = self._entity("room", subtype="control_room", area_m2=0.3)
+        assert self._val("AREA-004", ent) is None
+        assert self._val("AREA-016", ent) is None
 
 
 # ── 通用 DIMENSION 宽度提取守卫（P0-1 可达性补齐）─────────────

@@ -977,18 +977,17 @@ class AtomicFunction:  # class definition
                 width_source = props.get("_width_source", "")
                 if width_source in ("stair_bbox_long_edge", "stair_bbox_span"):
                     return None
-                # 楼梯碎片守卫（2026-11-27）：villa-details 的 merdiven 图层踏步线
-                # 被图层关键词直接识别为 type=stair 碎片（STAIR_1782 1300×394mm、
-                # STAIR_6103 400×400mm、STAIR_8029 1.07×3120mm），closed=None（非
-                # 闭合空间），宽度来自 geometry_bbox 短边（踏步尺寸）而非梯段净宽。
-                # 与 ACCESS-014（L810-815）同口径：非闭合 stair 不判净宽。仅对
-                # type=stair 且宽度来源为几何 bbox 的碎片生效（真实 staircase 房间
-                # 由扫线面遍历产生，closed=True 或宽度来自 CAD 标注，不受影响；
-                # 合成用例 STAIRCASE_* 为 type=staircase，亦不受影响）。
+                # 楼梯碎片守卫（2026-11-27 引入，候选 9a 扩展 2026-12-06）：
+                # 楼梯 width 来自 geometry_bbox 时是 bbox 短边投影，非梯段净宽
+                # （2026-10 口径：仅 CAD 标注/YOLO 等带来源宽度参与判定）。
+                # 初版仅拦 closed≠True 的 stair 碎片；族 E（16 张变体）暴露
+                # closed=True 的 STAIR_223（0.6847m、4 点、1.57㎡）与
+                # type=staircase 的 STAIRCASE_2096（0.38m、设计说明 TEXT 误分类）
+                # 漏网，synth 夹具 0.9m×4 同因。扩展为 stair/staircase 的
+                # geometry_bbox 宽度一律不参与净宽判定（closed 无关）。
                 ent_type = entity.get("type", "")
                 if (
-                    ent_type == "stair"
-                    and props.get("closed") is not True
+                    ent_type in ("stair", "staircase")
                     and props.get("_attribute_source") == "geometry_bbox"
                 ):
                     return None
@@ -1665,17 +1664,13 @@ class AtomicFunction:  # class definition
                 width_source = props.get("_width_source", "")
                 if width_source in ("stair_bbox_long_edge", "stair_bbox_span"):
                     return None
-                # 楼梯碎片守卫（2026-11-27）：villa-details 的 merdiven 图层踏步线
-                # 被图层关键词直接识别为 type=stair 碎片（STAIR_1782 1300×394mm、
-                # STAIR_6103 400×400mm），closed=None（非闭合空间），宽度来自
-                # geometry_bbox 短边（踏步尺寸）而非梯段净宽。与 ACCESS-014
-                # （L810-815）同口径：非闭合 stair 不判净宽。仅对 type=stair 且
-                # 宽度来源为几何 bbox 的碎片生效（真实 staircase 房间由扫线面遍历
-                # 产生，closed=True 或宽度来自 CAD 标注，不受影响；合成用例
-                # STAIRCASE_* 为 type=staircase，亦不受影响）。
+                # 楼梯碎片守卫（2026-11-27 引入，候选 9a 扩展 2026-12-06）：
+                # 同 DIM-001 口径——stair/staircase 的 geometry_bbox 宽度是 bbox
+                # 短边投影而非梯段净宽，一律不参与判定（closed 无关）。族 E 的
+                # STAIR_223（0.6847m）/STAIRCASE_2096（0.38m）与 synth 0.9m 夹具
+                # 即由此漏网（初版守卫仅拦 closed≠True 的 stair）。
                 if (
-                    etype == "stair"
-                    and props.get("closed") is not True
+                    etype in ("stair", "staircase")
                     and props.get("_attribute_source") == "geometry_bbox"
                 ):
                     return None
@@ -2419,6 +2414,21 @@ class AtomicFunction:  # class definition
                 specialty_subtypes = _specialty[func_id]
                 if entity_type == "room" and entity_subtype not in specialty_subtypes:
                     return None  # 普通 room 不适用特化 AREA 规则
+            # 控制室面积合理性门禁（候选 9b，2026-12-06）：AREA-004/016 目标是
+            # 消防控制室（大型功能房间，ROOM_TYPE_RULES 面积带 15~200m²）。
+            # 设计说明文本/P109 推断会把 control_room subtype 误注入小房间
+            # （东莞通 ROOM_8243 1.0m² / ROOM_1922 3.12m²、288573eb ROOM_5522
+            # 7.61m² → critical 误报）。面积 <15m² 不判控制室；synth 夹具
+            # （16m² 违规用例）与大房间真阳性不受影响。与 text_attributes
+            # 文本注入的 15m² 面积门禁同口径。
+            if func_id in ("AREA-004", "AREA-016"):
+                area_m2 = props.get("area_m2")
+                if area_m2 is None:
+                    raw_area = props.get("area")
+                    if isinstance(raw_area, (int, float)) and raw_area > 0:
+                        area_m2 = raw_area / 1e6 if raw_area >= 1e6 else raw_area
+                if area_m2 is not None and float(area_m2) < 15.0:
+                    return None
 
             # 4) target_entities 语义修正：atomic 子包声明式注册的覆盖误差
             #    AREA-019 包含 fire_elevator，但它是电梯标记而非前室 → 跳过
