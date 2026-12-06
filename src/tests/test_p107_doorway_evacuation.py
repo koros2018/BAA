@@ -273,6 +273,59 @@ class TestDoorwayInEvacuation:
             pytest.fail("r1 未在 connectivity results 中")
 
 
+class TestDoorWidthUncertaintyBottleneck:
+    """候选 11b：叶宽近似测量不确定度守卫（EVAC-004 门瓶颈边界）"""
+
+    def _check(self, analyzer, door_props: dict) -> bool:
+        room = _ent("r1", "room", bbox={"x": 0, "y": 0, "width": 3000, "height": 3000})
+        door = _ent(
+            "d1",
+            "door",
+            dict(door_props),
+            bbox={"x": 3050, "y": 1200, "width": 50, "height": 600},
+        )
+        exit_ent = _ent("x1", "exit", bbox={"x": 7500, "y": 0, "width": 500, "height": 3000})
+        entities = [room, door, exit_ent]
+        relations = [
+            _rel("r1", "d1", "connects_to", 100.0),
+            _rel("d1", "x1", "adjacent", 2000.0),
+        ]
+        routes = _analyze_evacuation_routes_impl(analyzer, entities, relations)
+        results = _verify_evacuation_connectivity_impl(analyzer, entities, relations, routes)
+        for res in results:
+            if res["room_id"] == "r1":
+                return res["bottleneck"]
+        pytest.fail("r1 未在 connectivity results 中")
+
+    def test_uncertain_075m_door_not_bottleneck(self, analyzer):
+        """0.75±0.05m 上界 0.80m 触阈值 → 窄性不可确认，不判瓶颈（331b B10 小隔间）"""
+        assert self._check(
+            analyzer,
+            {
+                "width": 0.75,
+                "width_basis": "leaf",
+                "approximate": True,
+                "_width_uncertainty_m": 0.05,
+            },
+        ) is False
+
+    def test_uncertain_07m_door_still_bottleneck(self, analyzer):
+        """0.70±0.05m 上界 0.75m < 0.8m → 仍判瓶颈（不漏报真实窄门）"""
+        assert self._check(
+            analyzer,
+            {
+                "width": 0.7,
+                "width_basis": "leaf",
+                "approximate": True,
+                "_width_uncertainty_m": 0.05,
+            },
+        ) is True
+
+    def test_exact_06m_door_bottleneck(self, analyzer):
+        """无不确定度属性（精确测量）0.6m → 保持原判定"""
+        assert self._check(analyzer, {"width": 0.6, "width_basis": "leaf"}) is True
+
+
 class TestDoorwayAsExitFallback:
     """无明确 exit/stair 时 doorway 可作为出口兜底"""
 

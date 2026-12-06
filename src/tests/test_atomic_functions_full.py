@@ -415,6 +415,34 @@ class TestDimWidthExtraction:
         ent = self._entity("fire_door", clear_width=0.9)
         assert self._val("DIM-034", ent) == pytest.approx(900.0)
 
+    # ── 候选 11c：叶宽近似测量不确定度边界守卫 ────────────────────
+
+    def test_dim033_uncertain_leaf_width_boundary_skipped(self):
+        """候选 11c：door 875.52±50mm 上界 925.5mm 越过 900 阈值 → DIM-033 不判
+        （villa 族 DOOR_670/681，width_basis=leaf approximate 测量）"""
+        ent = self._entity(
+            "door",
+            clear_width=0.87552,
+            width=0.87552,
+            width_basis="leaf",
+            approximate=True,
+            _width_uncertainty_m=0.05,
+            is_evacuation_door=True,
+        )
+        assert self._val("DIM-033", ent) is None
+        # 787.04±50mm 上界 837mm 仍低于 850/900 → 保留判定（不漏报真实窄门）
+        ent = self._entity(
+            "door",
+            clear_width=0.787042,
+            width=0.787042,
+            width_basis="leaf",
+            approximate=True,
+            _width_uncertainty_m=0.05,
+            is_evacuation_door=True,
+        )
+        assert self._val("DIM-033", ent) == pytest.approx(787.042, rel=1e-3)
+        assert self._val("DIM-034", ent) == pytest.approx(787.042, rel=1e-3)
+
     # ── 候选 10a：DIST-005/008 出口间距 <1000mm 不可判定 ──────────
 
     def test_dist005_008_exit_pair_too_close_skipped(self):

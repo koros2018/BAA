@@ -449,7 +449,14 @@ def _verify_evacuation_connectivity_impl(
                 layer = ent.layer  # assign
                 if layer == "0":  # condition: layer 0 = misclassified entity
                     continue  # skip layer-0 doors (almost always misclassified LINE/TEXT)
-                if width >= 0.5 and width < 0.79:  # 容差：>=0.79m（含浮点0.80≈0.7999）不判瓶颈
+                # 候选 11b：叶宽近似测量（width_basis=leaf，approximate=True）带
+                # ±_width_uncertainty_m（0.05m）表示误差。331b 图 B10 小隔间
+                # DOOR_214/223/230（0.75m）上界 0.80m 恰触 0.8m 阈值 → 窄性
+                # 不可确认，不判瓶颈（同候选 7/10 的符号宽不判定口径）。
+                unc = float(
+                    ent.properties.get("_width_uncertainty_m") or 0.0
+                )  # assign
+                if width >= 0.5 and width + unc < 0.79:  # 容差：>=0.79m（含浮点0.80≈0.7999）不判瓶颈
                     bottleneck = True  # assign
                     bottleneck_details = {  # assign
                         "type": "door_too_narrow",  # code

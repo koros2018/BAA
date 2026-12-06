@@ -1083,6 +1083,23 @@ class AtomicFunction:  # class definition
             val = props.get("door_count")
             if val is None:
                 return None  # 无房间疏散门数属性，跳过判定
+            # 候选 11a：设备空间排除（GB50016-5.5.15：设备、管道房间的门不计入
+            # 疏散门数量）。0c688 设备层 equipment_room（泵房/配电间，inferred
+            # conf 0.57/0.74）door_count=1 被三函数判 critical 属口径错配——
+            # 设备间非公共功能房间，不适用「房间疏散门 ≥2」。与 EVAC 设备空间
+            # 排除（2026-11-02 根因 2）同口径。synth_generator_room_violation
+            # 夹具 subtype=generator_room 不在排除集，TP 保留。
+            _st = entity.get("subtype") or props.get("subtype") or props.get(
+                "inferred_type"
+            ) or ""
+            if _st in (
+                "equipment_room",
+                "pump_room",
+                "utility",
+                "elevator",
+                "shaft",
+            ):
+                return None  # 设备空间不适用房间疏散门数量条款
             return float(val)
 
         # COUNT-019：防火分区安全出口数量判定（2026-11-16 深挖补齐）
@@ -1648,6 +1665,17 @@ class AtomicFunction:  # class definition
             # 288573eb 设备符号块（450/350mm）被 DIM-033/034 判 critical 即此类。
             if etype == "fire_door" and val < 500.0:
                 return None
+            # 候选 11c：叶宽近似测量不确定度边界守卫（width_basis=leaf，
+            # approximate=True，±_width_uncertainty_m 0.05m）。villa 族
+            # DOOR_670/681（875.52±50mm）上界 925.5mm 越过 900 阈值 → 窄性
+            # 不可确认不判定；DOOR_1066/1072/1075（787.04±50mm）上界 837mm
+            # 仍低于 850/900 → 保留判定（不漏报真实窄门）。
+            if func_id in ("DIM-033", "DIM-034") and props.get(
+                "approximate"
+            ) and props.get("width_basis") == "leaf":
+                unc_mm = float(props.get("_width_uncertainty_m") or 0.05) * 1000.0
+                if val + unc_mm >= self.threshold:
+                    return None  # 不确定度上界越过阈值，边界不可判定
             # 走道类下限：<0.5m 必为线元/填充误分类（同 DIM-012）
             if func_id in ("DIM-078", "DIM-080", "DIM-095", "DIM-103", "DIM-104"):
                 val_m = val / 1000.0

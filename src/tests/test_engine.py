@@ -688,6 +688,47 @@ class TestFuncExecute:  # class definition
         )
         assert r is None
 
+    def test_count016_equipment_room_skip(self, registry):
+        # 候选 11a：设备空间（equipment_room，inferred）不适用房间疏散门 ≥2
+        # 条款（GB50016-5.5.15 设备管道房间门不计入）→ 不判定
+        r = registry.get("COUNT-016").execute(
+            {
+                "id": "R4",
+                "type": "room",
+                "properties": {
+                    "door_count": 1.0,
+                    "inferred_type": "equipment_room",
+                    "subtype_confidence": 0.571,
+                },
+            }
+        )
+        assert r is None  # 设备间排除，不误报
+
+    def test_count016_pump_room_skip(self, registry):
+        # 候选 11a：泵房（subtype=pump_room）同属设备空间 → 不判定
+        r = registry.get("COUNT-020").execute(
+            {
+                "id": "R5",
+                "type": "room",
+                "subtype": "pump_room",
+                "properties": {"door_count": 1.0},
+            }
+        )
+        assert r is None
+
+    def test_count016_generator_room_still_fail(self, registry):
+        # 候选 11a：发电机房（generator_room）不在设备空间排除集——
+        # synth_generator_room_violation 夹具 TP 保留
+        r = registry.get("COUNT-026").execute(
+            {
+                "id": "R6",
+                "type": "room",
+                "subtype": "generator_room",
+                "properties": {"door_count": 1.0},
+            }
+        )
+        assert r is not None and r.result == "FAIL"  # 1 < 2 仍判定
+
     def test_count020_room_door_pass(self, registry):
         # COUNT-020 面积>50㎡房间疏散门 ≥2
         r = registry.get("COUNT-020").execute(
