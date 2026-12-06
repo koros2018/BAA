@@ -395,6 +395,41 @@ class TestDimWidthExtraction:
         ent = self._entity("door", width=1.5)
         assert self._val("DIM-022", ent) is None
 
+    # ── 候选 10b：fire_door 净宽 <500mm 不可判定 ───────────────────
+
+    def test_dim021_fire_door_symbol_skipped(self):
+        """候选 10b：fire_door 450mm（设备符号块 bbox）→ DIM-021 不判"""
+        ent = self._entity("fire_door", width=0.45, floor="F1")
+        assert self._val("DIM-021", ent) is None
+        # 正常防火门 900mm 保留判定
+        ent = self._entity("fire_door", width=0.9, floor="F1")
+        assert self._val("DIM-021", ent) == pytest.approx(900.0)
+
+    def test_dim033_034_fire_door_symbol_skipped(self):
+        """候选 10b：fire_door clear_width 350/450mm（符号块）→ DIM-033/034 不判"""
+        for w in (0.35, 0.45):
+            ent = self._entity("fire_door", clear_width=w)
+            assert self._val("DIM-033", ent) is None
+            assert self._val("DIM-034", ent) is None
+        # 850mm 及以上保留判定
+        ent = self._entity("fire_door", clear_width=0.9)
+        assert self._val("DIM-034", ent) == pytest.approx(900.0)
+
+    # ── 候选 10a：DIST-005/008 出口间距 <1000mm 不可判定 ──────────
+
+    def test_dist005_008_exit_pair_too_close_skipped(self):
+        """候选 10a：出口间距 206.2mm（图例符号簇）→ DIST-005/008 不判"""
+        ent = self._entity("exit", nearest_exit_mm=206.2)
+        assert self._val("DIST-005", ent) is None
+        assert self._val("DIST-008", ent) is None
+        # 46.4mm（2178c0）同样拦截
+        ent = self._entity("exit", nearest_exit_mm=46.4)
+        assert self._val("DIST-005", ent) is None
+        # 2538.3mm（7853b1，≥1m）保留判定
+        ent = self._entity("exit", nearest_exit_mm=2538.3)
+        assert self._val("DIST-005", ent) == pytest.approx(2538.3)
+        assert self._val("DIST-008", ent) == pytest.approx(2538.3)
+
     # ── DIM-016 净高不误入宽度分支 ────────────────────────
 
     def test_dim016_no_height(self):

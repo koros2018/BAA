@@ -33,6 +33,12 @@ from src.baa_engine.drawing_parser import RawPrimitive
         ("HATCH", True),
         ("V-", True),
         ("v-", True),
+        # 候选 10c：villa v 层（矢量/描线层）裸单字符精确匹配；
+        # "VIEW" 等合法子串层名不得误伤。
+        ("v", True),
+        ("V", True),
+        ("VIEW", False),
+        ("EVAL", False),
         ("DETAIL", True),
         ("MARKER", True),
         ("SYMBOL", True),

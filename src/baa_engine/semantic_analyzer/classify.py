@@ -86,6 +86,12 @@ def _is_non_building_door_layer(layer: str) -> bool:
     if not layer:
         return False
     u = layer.upper()
+    # 候选 10c：villa-details 的 v 层（矢量/描线层，P6 注释即 62 条误报源层之一）
+    # 裸单字符 "V" 不被 "V-" 子串关键词覆盖（"V-" 只命中 V-xxx 前缀式命名），
+    # LINE 门兜底分支漏过 → DOOR_1428/5791（760mm 描线）触发 DIM-033/034。
+    # 精确匹配单字符（不做子串，避免误伤 VIEW/EVAL 等合法层名）。
+    if u == "V":
+        return True
     return any(kw in u for kw in _NON_BUILDING_DOOR_LAYER_KEYWORDS)
 
 

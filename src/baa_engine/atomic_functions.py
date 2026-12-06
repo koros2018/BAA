@@ -1344,6 +1344,11 @@ class AtomicFunction:  # class definition
             # 真实图纸 2644 个 door 中大量 bbox 宽度 1.4~1.8m 是门洞投影，
             # 逐门判 DIM-021/022 会产生 800+ 条误报（跨图纸复测 2026-11）。
             if func_id in ("DIM-021", "DIM-022"):
+                # 候选 10b：fire_door 净宽 <500mm 不可判定。288573eb 的
+                # FIRE_DOOR_5168/7152（实测 450/350mm）是设备符号块 bbox 而非
+                # 真实门洞（真实防火门最小宽约 600mm），符号块不得按门宽判。
+                if etype == "fire_door" and val_m < 0.5:
+                    return None
                 if etype in ("door", "doorway") and not props.get("is_evacuation_door"):
                     return None
                 # T4: 前置证据门禁（缺证据不判定，见模块头注释）
@@ -1639,6 +1644,10 @@ class AtomicFunction:  # class definition
             # 直接跳过不判定（不误判为 PASS，仅静默丢弃极端小值）。
             if prop_key == "clear_width" and val < 300.0:
                 return None
+            # 候选 10b：fire_door 净宽 <500mm 不可判定（同 DIM-021 分支口径）。
+            # 288573eb 设备符号块（450/350mm）被 DIM-033/034 判 critical 即此类。
+            if etype == "fire_door" and val < 500.0:
+                return None
             # 走道类下限：<0.5m 必为线元/填充误分类（同 DIM-012）
             if func_id in ("DIM-078", "DIM-080", "DIM-095", "DIM-103", "DIM-104"):
                 val_m = val / 1000.0
@@ -1763,6 +1772,12 @@ class AtomicFunction:  # class definition
             _MM_TO_M_RULES = {"DIST-004", "DIST-015", "DIST-017", "DIST-018", "DIST-019"}
             if func_id in _MM_TO_M_RULES:
                 return float(val) / 1000.0  # mm→m
+            # 候选 10a：安全出口间距物理下限守卫。两个独立安全出口间距 <1000mm
+            # 必为图例/符号簇（出口符号本身宽 300~1000mm，真实出口之间有墙体
+            # 分隔），非真实出口间距。00877f（206.2mm）/2178c0（46.4mm）即
+            # 此类符号簇（13~63 实体退化图）；7853b1（2538.3mm）≥1m 保留判定。
+            if func_id in ("DIST-005", "DIST-008") and float(val) < 1000.0:
+                return None
             return float(val)  # mm 原值
 
         # Phase 67: DIST-014 无障碍卫生间距最近出入口 ≤30m（mm→m 转换）
