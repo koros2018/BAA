@@ -2101,6 +2101,16 @@ class SemanticAnalyzer:
             props = ent.properties or {}
             if "count" in props:
                 continue
+            # 候选 8a（2026-12-06）: COUNT-007 是消防水泵数量判定（GB50974-5.1.6），
+            # 通用 pump（空调冷冻/冷却/生活水泵）不属于消防水系统。归因：
+            # 68 条误报全部来自空调水系统泵标签（「一次冷冻泵」「冷却泵」「冷冻水
+            # 二次泵」，TEL_TEXT/E-LITE-TEXT 层）。仅消防语境泵计入，通用泵不注入
+            # count → COUNT-007 对其降级为「证据不足」而非误报 FAIL。
+            if ent.type == "pump":
+                text = props.get("text") or ""
+                layer = (ent.layer or "").upper()
+                if "消防" not in text and "FIRE" not in layer:
+                    continue
             props["count"] = 1
 
     def _inject_fire_resistance(self, entities) -> None:

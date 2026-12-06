@@ -1341,6 +1341,25 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
             and "消防泵" not in text
             and "喷淋泵" not in text
             and "消火栓泵" not in text
+            # 候选 8b（2026-12-06）: 监控/控制柜/通讯接口等描述句与设备位号说明
+            # 不是泵符号。COUNT-007×68 归因（26538 设计说明句、H-ACPI-CHWR
+            # 通讯接口、E-LITE-TEXT 位号控制说明、0877bb TEL_TEXT 变频控制柜）。
+            and not any(
+                kw in text
+                for kw in (
+                    "控制",
+                    "状态",
+                    "故障",
+                    "通讯",
+                    "手自动",
+                    "启停",
+                    "启动",
+                    "关机",
+                    "监测",
+                    "包括",
+                    "包含",
+                )
+            )
         ):
             return "pump"
         if "避难层" in text or "REFUGE_FLOOR" in text_upper:
