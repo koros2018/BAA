@@ -276,6 +276,41 @@ def _is_assembly_occupancy(props: Dict[str, Any]) -> bool:
     return False
 
 
+# ── C12: 疏散距离限值业态前提（GB50016-5.5.13/5.5.17）─────────────
+# EVAC-002/003 生产口径使用固定限值 30m（袋形走道 20m），这是单多层
+# 公共建筑的取值；大型公建/厂房/仓库的限值按业态取 45~100m。
+# 因此限值仅在图纸给出业态证据（occupancy/use_type 等字段非空）时
+# 才成立。缺业态证据时，超限（d>limit）判定不可判定——真实限值可能
+# 大于 30m（如工业建筑 100m），沿用 T4「缺证据不判定」先例返回 None；
+# 限值内（d≤limit）仍产出 PASS（保守口径），保留规则可达性。
+_EVAC_OCCUPANCY_EVIDENCE_KEYS = (
+    "occupancy",
+    "occupancy_type",
+    "use_type",
+    "building_use",
+    "place_type",
+    "function_type",
+)
+
+
+def _has_occupancy_class_evidence(props: Dict[str, Any]) -> bool:
+    """判断是否有建筑业态/功能分类证据（任一业态字段非空即成立）。"""
+    if props.get("is_assembly_occupancy") or props.get("crowded_place"):
+        return True
+    for key in _EVAC_OCCUPANCY_EVIDENCE_KEYS:
+        value = props.get(key)
+        if value is None:
+            continue
+        if str(value).strip():
+            return True
+    return False
+
+
+def _evacuation_distance_limit(props: Dict[str, Any]) -> float:
+    """疏散距离限值（m）：袋形走道 20，其他 30（单多层公共建筑取值）。"""
+    return 20.0 if props.get("is_dead_end") else 30.0
+
+
 @dataclass  # code
 class AtomicFunction:  # class definition
     """原子函数定义"""
@@ -2139,6 +2174,18 @@ class AtomicFunction:  # class definition
         }
         if (self.category in (FuncCategory.ATTR, FuncCategory.STRUCTURAL, FuncCategory.ELECTRICAL)) and func_id in _ATTR_KEY_MAP:
             keys = _ATTR_KEY_MAP[func_id]
+            # C12: ATTR-010 门禁（防烟楼梯间/前室形式前提）。GB50016-6.4.3
+            # 「B 类防烟楼梯间前室有效面积 ≥4.5㎡」针对防烟楼梯间及其前室
+            # （围合空间）。几何识别的楼梯梯段（type=stair，平行线/填充
+            # 检测）无围合形式证据，其 bbox 面积是梯段投影而非楼梯间/前室
+            # 面积（villa STAIR_224=3.13㎡ 误判）→ 跳过判定（与 P10 楼梯
+            # 碎片守卫、P130 前室极小面积守卫同族：几何碎片不代替功能证据）。
+            if func_id == "ATTR-010" and (entity.get("type") or "") == "stair":
+                sub = entity.get("subtype") or props.get("inferred_type") or ""
+                if not sub and not any(
+                    props.get(k) for k in ("is_smoke_proof", "stair_type", "fire_type")
+                ):
+                    return None
             for key in keys:
                 val = props.get(key)
                 if val is not None:
@@ -2698,9 +2745,15 @@ class AtomicFunction:  # class definition
             dist_m = props.get("evacuation_distance_m")
             if dist_m is not None:
                 try:
-                    return float(dist_m)
+                    d = float(dist_m)
                 except (TypeError, ValueError):
                     return None
+                # C12: 超限且无业态证据 → 不可判定（限值随业态 30~100m）
+                if d > _evacuation_distance_limit(props) and not _has_occupancy_class_evidence(
+                    props
+                ):  # check: limit exceeded without occupancy-class evidence
+                    return None
+                return d
             if (
                 "evacuation_path_length" not in props and "travel_distance" not in props
             ):  # check: membership test
@@ -2727,7 +2780,10 @@ class AtomicFunction:  # class definition
             if dist_m is not None:
                 try:
                     d = float(dist_m)
-                    limit = 20.0 if props.get("is_dead_end", False) else 30.0
+                    limit = _evacuation_distance_limit(props)
+                    # C12: 超限且无业态证据 → 不可判定（限值随业态 30~100m）
+                    if d > limit and not _has_occupancy_class_evidence(props):  # check
+                        return None
                     return 0.0 if d > limit else 1.0
                 except (TypeError, ValueError):
                     return None

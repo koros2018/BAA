@@ -3740,9 +3740,11 @@ class TestPhase32RescueWindowDimension:
         assert reg.get("ATTR-010").execute(ent) is None
 
     def test_attr010_judges_real_stair(self, reg):
-        """ATTR-010 对真实楼梯间（area_m2≥2㎡）仍判定。"""
+        """ATTR-010 C12：无围合形式证据的几何梯段不判定；带防烟证据仍判定。"""
         ent = {"type": "stair", "properties": {"area_m2": 8.0}, "bbox": {}}
-        r = reg.get("ATTR-010").execute(ent)
+        assert reg.get("ATTR-010").execute(ent) is None
+        ent2 = {"type": "stair", "properties": {"area_m2": 8.0, "is_smoke_proof": True}, "bbox": {}}
+        r = reg.get("ATTR-010").execute(ent2)
         assert r is not None and r.result == "PASS"
 
     # ── UNSUPPORTED_2D_REASONS 数量（Phase 34 DIM-087 突破后为 129）──
@@ -8393,9 +8395,9 @@ class TestPhase90EvacDistanceBreakthrough:
         )
 
     def test_evac002_fails_with_long_distance(self):
-        """EVAC-002：evacuation_distance_m=35.0 > 30m → FAIL。"""
+        """EVAC-002：evacuation_distance_m=35.0 > 30m 且有业态证据 → FAIL。"""
         from src.baa_engine.atomic_functions import FuncRegistry
-        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 35.0}, "bbox": {}}
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 35.0, "occupancy": "office"}, "bbox": {}}
         result = FuncRegistry().get("EVAC-002").execute(entity)
         assert result is not None and result.result == "FAIL", (
             f"EVAC-002 期望 FAIL（35m > 30m），实际: {result.result if result else 'None'}"
@@ -8411,21 +8413,104 @@ class TestPhase90EvacDistanceBreakthrough:
         )
 
     def test_evac003_fails_exceeding_limit(self):
-        """EVAC-003：evacuation_distance_m=45.0 > 30m → 违规（0.0）。"""
+        """EVAC-003：evacuation_distance_m=45.0 > 30m 且有业态证据 → 违规（0.0）。"""
         from src.baa_engine.atomic_functions import FuncRegistry
-        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 45.0}, "bbox": {}}
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 45.0, "occupancy": "office"}, "bbox": {}}
         result = FuncRegistry().get("EVAC-003").execute(entity)
         assert result is not None and result.result == "FAIL", (
             f"EVAC-003 期望 FAIL（45m > 30m），实际: {result.result if result else 'None'}"
         )
 
     def test_evac003_dead_end_uses_20m_limit(self):
-        """EVAC-003：袋形走道（is_dead_end）用 20m 阈值，22m > 20m → FAIL。"""
+        """EVAC-003：袋形走道（is_dead_end）用 20m 阈值，22m > 20m 且有业态证据 → FAIL。"""
         from src.baa_engine.atomic_functions import FuncRegistry
-        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 22.0, "is_dead_end": True}, "bbox": {}}
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 22.0, "is_dead_end": True, "occupancy": "office"}, "bbox": {}}
         result = FuncRegistry().get("EVAC-003").execute(entity)
         assert result is not None and result.result == "FAIL", (
             f"EVAC-003 袋形走道 22m > 20m 期望 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    # ── C12: EVAC-002/003 业态证据门禁（限值 30m/20m 为单多层公共建筑取值，
+    #    大型公建/工业按业态 45~100m；无业态证据时超限不可判定，T4 先例）──
+
+    def test_evac002_skipped_when_over_limit_without_occupancy_evidence(self):
+        """EVAC-002：35m 超限但无业态证据 → 不可判定（None）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 35.0}, "bbox": {}}
+        result = FuncRegistry().get("EVAC-002").execute(entity)
+        assert result is None, f"无业态证据超限应不判定，实际: {result}"
+
+    def test_evac003_skipped_when_over_limit_without_occupancy_evidence(self):
+        """EVAC-003：45m 超限但无业态证据 → 不可判定（None）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 45.0}, "bbox": {}}
+        result = FuncRegistry().get("EVAC-003").execute(entity)
+        assert result is None, f"无业态证据超限应不判定，实际: {result}"
+
+    def test_evac002_within_limit_judged_without_evidence(self):
+        """EVAC-002：8m 限值内、无业态证据 → 仍判定 PASS（保留可达性）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 8.0}, "bbox": {}}
+        result = FuncRegistry().get("EVAC-002").execute(entity)
+        assert result is not None and result.result == "PASS", (
+            f"限值内应仍判定 PASS，实际: {result.result if result else 'None'}"
+        )
+
+    def test_evac003_dead_end_over_limit_without_evidence_skipped(self):
+        """EVAC-003：袋形走道 22m > 20m 但无业态证据 → 不可判定（None）。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 22.0, "is_dead_end": True}, "bbox": {}}
+        result = FuncRegistry().get("EVAC-003").execute(entity)
+        assert result is None, f"袋形走道超限且无业态证据应不判定，实际: {result}"
+
+    def test_evac002_occupancy_evidence_any_key(self):
+        """EVAC-002：use_type 等任一业态字段非空即视为有证据，超限判 FAIL。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "E1", "type": "room", "properties": {"evacuation_distance_m": 35.0, "use_type": "工业建筑"}, "bbox": {}}
+        result = FuncRegistry().get("EVAC-002").execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"use_type 证据下 35m 超限应 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    # ── C12: ATTR-010 楼梯间围合形式门禁（GB50016-6.4.3 4.5㎡ 针对
+    #    防烟楼梯间/前室围合空间；几何梯段无围合形式证据不判定）──
+
+    def test_attr010_skipped_for_bare_stair_flight(self):
+        """ATTR-010：type=stair 无 subtype/防烟证据、area 3.13㎡ → 不判定。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "STAIR_224", "type": "stair", "subtype": "",
+                  "properties": {"area_m2": 3.13}, "bbox": {}}
+        result = FuncRegistry().get("ATTR-010").execute(entity)
+        assert result is None, f"无围合形式证据的几何梯段应不判定，实际: {result}"
+
+    def test_attr010_judged_for_smoke_proof_stair(self):
+        """ATTR-010：smoke_proof_stair（类型即防烟证据）area 3.13㎡ → 判 FAIL。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "SPS_1", "type": "smoke_proof_stair", "subtype": "",
+                  "properties": {"area_m2": 3.13}, "bbox": {}}
+        result = FuncRegistry().get("ATTR-010").execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"防烟楼梯间 3.13㎡ < 4.5㎡ 应 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_attr010_judged_for_staircase_subtyped_room(self):
+        """ATTR-010：room/subtype=staircase（楼梯间房间，synth 夹具 TP）→ 判 FAIL。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "ROOM_044", "type": "room", "subtype": "staircase",
+                  "properties": {"area_m2": 4.0, "inferred_type": "staircase"}, "bbox": {}}
+        result = FuncRegistry().get("ATTR-010").execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"楼梯间房间 4.0㎡ < 4.5㎡ 应 FAIL，实际: {result.result if result else 'None'}"
+        )
+
+    def test_attr010_smoke_proof_prop_evidence_judged(self):
+        """ATTR-010：stair 但带 is_smoke_proof 属性 → 有围合形式证据，判 FAIL。"""
+        from src.baa_engine.atomic_functions import FuncRegistry
+        entity = {"id": "STAIR_9", "type": "stair", "subtype": "",
+                  "properties": {"area_m2": 3.0, "is_smoke_proof": True}, "bbox": {}}
+        result = FuncRegistry().get("ATTR-010").execute(entity)
+        assert result is not None and result.result == "FAIL", (
+            f"is_smoke_proof 证据下 3.0㎡ < 4.5㎡ 应 FAIL，实际: {result.result if result else 'None'}"
         )
 
     def test_evac002_returns_none_without_distance(self):
