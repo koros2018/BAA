@@ -2524,6 +2524,13 @@ class AtomicFunction:  # class definition
                         area_m2 = raw_area / 1e6 if raw_area >= 1e6 else raw_area
                 if area_m2 is not None and float(area_m2) < 15.0:
                     return None
+                # 控制室置信度门禁（候选 18）：subtype=control_room 但
+                # subtype_confidence<0.5 的房间很可能是普通房间被误分类
+                #（如 inferred_type='bedroom'），不应套用控制室 30㎡ 特化阈值，
+                # 避免 AREA-004/016 对非控制室误判 minor/critical。
+                sc = props.get("subtype_confidence")
+                if sc is not None and float(sc) < 0.5:
+                    return None
 
             # 4) target_entities 语义修正：atomic 子包声明式注册的覆盖误差
             #    AREA-019 包含 fire_elevator，但它是电梯标记而非前室 → 跳过
