@@ -221,6 +221,19 @@ class TestAreaGuards:
         ent = self._entity("room", area_m2=100.0, people=200)
         assert self._val("AREA-020", ent) == pytest.approx(2.0)
 
+    def test_area020_room_no_longer_matches(self):
+        """候选 14：普通 room 不再匹配 AREA-020（target_entities 移除 room），避免 actual=0.0 误报"""
+        func = REGISTRY.get("AREA-020")
+        ent = self._entity("room", area_m2=100.0, people=200)
+        assert func.matches(ent) is False, "room 不应匹配 AREA-020"
+
+    def test_area020_refuge_floor_still_matches(self):
+        """候选 14：refuge_floor / refuge_area 仍可匹配 AREA-020（保留真阳性）"""
+        func = REGISTRY.get("AREA-020")
+        for rf_type in ("refuge_floor", "refuge_area"):
+            ent = self._entity(rf_type, area_m2=100.0, people=200)
+            assert func.matches(ent) is True, f"{rf_type} 应匹配 AREA-020"
+
     # ── 守卫 2：面积比 AREA-011/017 → 单窗实体无 floor_area → None ─
 
     def test_area011_window_returns_none(self):

@@ -217,7 +217,7 @@ MODULE_FUNCS = [
         description="避难层(间)面积按5.0人/m²计算（GB50016-5.5.23）",
         category=FuncCategory.AREA,
         clause_id="GB50016-5.5.23",
-        target_entities={"refuge_floor", "refuge_area", "room", "shelter"},
+        target_entities={"refuge_floor", "refuge_area", "shelter"},
         operator=">=",
         threshold=5.0,
         unit="人/m²",
