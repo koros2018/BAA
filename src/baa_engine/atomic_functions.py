@@ -1696,6 +1696,11 @@ class AtomicFunction:  # class definition
             # 直接跳过不判定（不误判为 PASS，仅静默丢弃极端小值）。
             if prop_key == "clear_width" and val < 300.0:
                 return None
+            # bbox 推断宽度不是门净宽的有效测量（与 DIM-001 口径一致）。
+            # synth_fire_lobby_relayout EXIT_024/025（width=350mm、geometry_bbox）
+            # 曾被 DIM-033/034 误判 critical，实际门宽需来自 CAD 标注/YOLO 等带来源。
+            if props.get("_attribute_source") == "geometry_bbox":
+                return None
             # 候选 10b：fire_door 净宽 <500mm 不可判定（同 DIM-021 分支口径）。
             # 288573eb 设备符号块（450/350mm）被 DIM-033/034 判 critical 即此类。
             if etype == "fire_door" and val < 500.0:
