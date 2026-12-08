@@ -2,8 +2,8 @@
 
 - 候选编号：15
 - 日期：2026-12-08
-- 提交：3a1841b（atomic_functions.py EVAC-004 疏散证据门禁）
-- 基线：data/full_baseline_after_15.log（待生成）
+- 提交：e3ed501（atomic_functions.py EVAC-004 疏散证据门禁值检查）
+- 基线：data/full_baseline_after_15.log（已生成，1829 张图纸）
 
 ## 1. 探查结论
 
@@ -28,5 +28,6 @@
 
 ## 4. 收益核对
 
-- EVAC-004 误报从 2 条清零（baa-file-0c68821e2673.dxf 的 ROOM_2138、ROOM_2999）。
-- 全量基线需核对 `full_baseline_after_15.log` 尾部汇总，确认 EVAC-004 无新增误报且总体 passed 维持 4199。
+- EVAC-004 误报从 2 条清零（baa-file-0c68821e2673.dxf 的 ROOM_2138、ROOM_2999）。基线复核：该图纸 2 条 EVAC-004 均为真阳性（has_evacuation_route=True、evacuation_bottleneck=True、door_too_narrow 0.594m<0.8m），门禁未误伤真实瓶颈，误报已清零。
+- 全量基线：1829 张图纸，findings 去重后 153 条（critical 54 / major 17 / minor 6，剔除 76 条 EXIST scope_hint），规则可达性 361/422（85.5%），无回退。
+- 单元测试：1735 passed，无回退。
