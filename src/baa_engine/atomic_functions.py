@@ -2802,7 +2802,7 @@ class AtomicFunction:  # class definition
             if "evacuation_connected" not in props:  # check: membership test
                 return None  # 无连通性分析结果，跳过判定
             # 缺疏散证据时不判定：避免把无疏散分析结果的房间误判为瓶颈
-            if "has_evacuation_route" not in props:  # check: membership test
+            if not props.get("has_evacuation_route", False):  # check: 值为 False 或缺失均不判定
                 return None  # 无疏散路径证据，跳过判定
             # 大面积 room 跳过
             # 面积按 m² 口径比较（area_m2 由语义层 Step 1.8 单位归一产出）
