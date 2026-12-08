@@ -2398,6 +2398,7 @@ class TestEvacuationConnectivity:  # class definition
         entity = {  # assignment
             "type": "room",  # code
             "properties": {  # code
+                "has_evacuation_route": True,  # 疏散证据门禁（候选 15）
                 "evacuation_connected": True,  # code
                 "evacuation_bottleneck": False,  # code
                 "area": 100.0,  # code
@@ -2414,6 +2415,7 @@ class TestEvacuationConnectivity:  # class definition
         entity = {  # assignment
             "type": "room",  # code
             "properties": {  # code
+                "has_evacuation_route": True,  # 疏散证据门禁（候选 15）
                 "evacuation_connected": False,  # code
                 "evacuation_bottleneck": False,  # code
                 "area": 100.0,  # code
@@ -2429,6 +2431,7 @@ class TestEvacuationConnectivity:  # class definition
         entity = {  # assignment
             "type": "room",  # code
             "properties": {  # code
+                "has_evacuation_route": True,  # 疏散证据门禁（候选 15）
                 "evacuation_connected": True,  # code
                 "evacuation_bottleneck": True,  # code
                 "area": 100.0,  # code

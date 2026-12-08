@@ -1010,7 +1010,7 @@ class AtomicFunction:  # class definition
             # 仅 CAD 标注 / YOLO 等带来源的宽度参与判定（DIM-006 同口径）。
             if func_id == "DIM-001":
                 width_source = props.get("_width_source", "")
-                if width_source in ("stair_bbox_long_edge", "stair_bbox_span"):
+                if width_source in ("stair_bbox_long_edge", "stair_bbox_span", "stair_tread_length"):
                     return None
                 # 楼梯碎片守卫（2026-11-27 引入，候选 9a 扩展 2026-12-06）：
                 # 楼梯 width 来自 geometry_bbox 时是 bbox 短边投影，非梯段净宽
