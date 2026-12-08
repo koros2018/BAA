@@ -252,7 +252,57 @@ def _parse_functional_room_type(text: str) -> Optional[str]:
     return None
 
 
-# 目标 subtype：AREA 规则直接 target 的特化类型（2026-12-01）
+# ── 业态/功能分类关键词 → EVAC/DIM 门禁接受的 occupancy 值 ──────────────
+# 任一命中写入 entity.properties["occupancy"]，使 _has_occupancy_class_evidence
+# 返回 True，解除 EVAC-002/003 与 DIM-021/022 的「缺证据不判定」门禁。
+_OCCUPANCY_KEYWORDS: Tuple[Tuple[str, Tuple[str, ...]], ...] = (
+    ("assembly", ("人员密集", "商场", "市场", "超市", "娱乐场所", "影剧院", "剧场", "体育馆", "展厅", "展览", "集会", "人员密集场所")),
+    ("office", ("办公", "写字楼", "办公室", "行政", "办公室")),
+    ("retail", ("商铺", "零售", "商店", "售货", "门市")),
+    ("residential", ("住宅", "公寓", "宿舍", "居住", "住宅楼")),
+    ("storage", ("仓库", "储藏", "库房", "丙类仓库", "甲类", "乙类")),
+    ("hospital", ("医院", "医疗", "病房", "诊所")),
+    ("school", ("学校", "教室", "教学", "幼儿园")),
+    ("hotel", ("宾馆", "酒店", "旅馆", "客房")),
+)
+
+
+def _parse_occupancy_use(text: str) -> Optional[str]:
+    """从 TEXT/MTEXT 解析建筑业态/功能分类，返回 occupancy 值或 None。
+
+    策略：归一化后长词优先子串匹配；命中任一关键词即返回对应 occupancy。
+    """
+    if not text:
+        return None
+    normalized = text.strip().replace(" ", "").replace("，", "").replace("。", "").replace("、", "")
+    # 预过滤：无中文业态词直接跳过
+    if not any(kw in normalized for _, kws in _OCCUPANCY_KEYWORDS for kw in kws):
+        return None
+    # 长词优先：按关键词长度降序匹配
+    candidates: List[Tuple[int, str]] = []
+    for occ, kws in _OCCUPANCY_KEYWORDS:
+        for kw in kws:
+            if kw in normalized:
+                candidates.append((len(kw), occ))
+    if not candidates:
+        return None
+    candidates.sort(reverse=True)
+    return candidates[0][1]
+
+
+def _inject_occupancy_use(ent: SemanticEntity, value: str, source: str) -> bool:
+    """不覆盖既有非空 occupancy/use_type/building_use 地写入业态；成功返回 True。"""
+    if not value:
+        return False
+    props = ent.properties or {}
+    if props.get("occupancy") or props.get("use_type") or props.get("building_use"):
+        return False
+    ent.properties["occupancy"] = value
+    ent.properties["use_type"] = value
+    ent.properties["building_use"] = value
+    ent.properties["_occupancy_source"] = source
+    return True
+
 # 当 TEXT 识别出这些 subtype 时，允许覆盖现有非目标 subtype（如 toilet→control_room）
 _AREA_TARGET_SUBTYPES = {
     "control_room", "fire_control_room", "alarm_center",
@@ -504,6 +554,13 @@ def _inject_text_attributes(
                 if not current or (current not in _AREA_TARGET_SUBTYPES and room_subtype in _AREA_TARGET_SUBTYPES):
                     ent.subtype = room_subtype
                     ent.properties["subtype"] = room_subtype
-                    ent.properties["_subtype_source"] = "text_functional_room"
+            # 7) 业态/功能分类 TEXT 标记 → 就近 room 注入 occupancy/use_type/building_use
+        # （Candidate 13，2026-12-07）。解除 EVAC-002/003 与 DIM-021/022 的
+        # 「缺证据不判定」门禁。不覆盖已有非空值；仅 room 实体。
+        occ = _parse_occupancy_use(text)
+        if occ is not None and room_grid:
+            ent = _grid_nearest(text_bbox, room_grid, _TEXT_ATTR_MAX_DIST)
+            if ent is not None:
+                _inject_occupancy_use(ent, occ, "text_occupancy")
 
     return entities
