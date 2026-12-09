@@ -2881,6 +2881,32 @@ class AtomicFunction:  # class definition
                 )
                 if not is_residential:
                     return None
+            # COUNT-022 18层以上住宅安全出口 ≥2：需 18层以上住宅证据（楼层数 ≥18 且 residential）。
+            # 独立 exit 实体（如 2178c0dec99d EXIT_047/048）无楼层/住宅证据，不判定。
+            if func_id == "COUNT-022":
+                residential_keys = ("occupancy", "occupancy_type", "use_type", "building_use", "place_type")
+                is_residential = any(
+                    props.get(k) and str(props.get(k)).strip().lower() in (
+                        "residential", "residential_building", "dwelling", "apartment",
+                        "housing", "居住", "住宅", "住宅建筑"
+                    )
+                    for k in residential_keys
+                )
+                if not is_residential:
+                    return None
+                # 楼层证据：floor/level/num_floors/stories
+                high_rise = False
+                for k in ("num_floors", "floors", "stories", "building_height", "height_floors", "floor_count"):
+                    v = props.get(k)
+                    if v is not None:
+                        try:
+                            if float(v) >= 18:
+                                high_rise = True
+                                break
+                        except (TypeError, ValueError):
+                            pass
+                if not high_rise:
+                    return None
             val = props.get("count", props.get("exit_count", props.get("door_count")))
             if val is None:
                 return None
