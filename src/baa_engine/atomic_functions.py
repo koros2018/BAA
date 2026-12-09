@@ -2853,7 +2853,7 @@ class AtomicFunction:  # class definition
         if self.category == FuncCategory.COUNT:
             # DIM-024 观众厅疏散门数量：需人员密集场所证据（occupancy=assembly），
             # 缺证据不判定（与 DIM-022 口径一致）。EXIT_047/048 无 assembly 证据。
-            if func_id == "DIM-024" and not _is_assembly_occupancy(props):
+            if func_id in ("DIM-024", "COUNT-019") and not _is_assembly_occupancy(props):
                 return None
             # COUNT-013 汽车库疏散出口数量：仅 garage 实体或含 garage 语境证据适用。
             # 非 garage 的 exit/door/fire_door 会被误判（如 2178c0dec99d EXIT_047/048）。
