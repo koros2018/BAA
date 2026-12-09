@@ -2538,6 +2538,12 @@ class AtomicFunction:  # class definition
             #    （window 来自 CIRCLE，bbox=2mm²；rescue_window 是规范文字）→ 跳过
             if func_id == "AREA-019" and entity_type == "fire_elevator":
                 return None  # 电梯 ≠ 消防电梯前室
+            # AREA-015 避难层/间 ≥50㎡：跳过扫描派生房间（polyline_room_*/line_chain_*），
+            # 非真实避难空间。与 EVAC-001 line 2729 口径一致。
+            if func_id == "AREA-015":
+                entity_id = entity.get("id", "")
+                if entity_id.startswith(("line_chain_", "polyline_room")):
+                    return None  # 扫描法派生房间，不参与避难层面积判定
             # AREA-019 消防电梯前室证据门禁（2026-11-17）：泛化 elevator_lobby
             # （普通电梯厅）无消防电梯证据时不得判「消防电梯前室」。A1 平面图
             # polyline_room_7568（elevator_lobby，subtype_confidence=0.495，
