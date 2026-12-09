@@ -2544,6 +2544,12 @@ class AtomicFunction:  # class definition
                 entity_id = entity.get("id", "")
                 if entity_id.startswith(("line_chain_", "polyline_room")):
                     return None  # 扫描法派生房间，不参与避难层面积判定
+            # DIM-058 高层病房楼避难间面积 ≥25㎡：同理跳过扫描派生房间，
+            # 非真实避难间（category 为 AREA 但 ID 前缀为 DIM-058）。
+            if func_id == "DIM-058":
+                entity_id = entity.get("id", "")
+                if entity_id.startswith(("line_chain_", "polyline_room")):
+                    return None  # 扫描法派生房间，不参与避难间面积判定
             # AREA-019 消防电梯前室证据门禁（2026-11-17）：泛化 elevator_lobby
             # （普通电梯厅）无消防电梯证据时不得判「消防电梯前室」。A1 平面图
             # polyline_room_7568（elevator_lobby，subtype_confidence=0.495，
