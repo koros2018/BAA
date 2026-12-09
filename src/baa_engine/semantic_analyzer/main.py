@@ -566,6 +566,14 @@ class SemanticAnalyzer:
         # 对 fire_pump/pump 实体注入 count=1，使 COUNT-007 可判定。
         self._inject_pump_counts(entities)
 
+        # Step 1.8c2: 消防设备聚合计数（COUNT-006/009/014/018/029 判定率短板）
+        # 对 siamese_connection/fire_elevator/fire_hydrant 等设备实体注入
+        # 聚合计数（同图纸同类型设备总数），使 COUNT 类规则可读出总量而非
+        # 逐实例 count=1（逐实例会误判合规场景）。仅计入有明确语义证据的
+        # 实体（图层/text 含设备关键词），避免误分类实体（图层 0/PUB_TEXT）
+        # 计入导致高估。
+        self._inject_device_counts(entities)
+
         # Step 1.8d: 防火墙耐火极限注入（ATTR-004 GB50016-6.1.1，Phase 27）
         # 对 wall 类型实体注入 fire_resistance=3.0，激活生产路径实测。
         self._inject_fire_resistance(entities)
@@ -2112,6 +2120,53 @@ class SemanticAnalyzer:
                 if "消防" not in text and "FIRE" not in layer:
                     continue
             props["count"] = 1
+
+    def _inject_device_counts(self, entities) -> None:
+        """Step 1.8c2：消防设备聚合计数（COUNT-006/009/014/018/029 判定率短板）。
+
+        对 siamese_connection/fire_department_connection（COUNT-006/009）、
+        fire_elevator（COUNT-014）、fire_hydrant/indoor_hydrant（COUNT-018）
+        注入聚合计数（同图纸同类型设备总数），使 COUNT 类规则可读出总量。
+
+        逐实例 count=1 会误判合规场景（如 3 个接合器 ≥2 却判 FAIL）；
+        聚合计数让合规场景 PASS、不足场景 FAIL（真实违规）。
+
+        仅计入有明确语义证据的实体（图层/text 含设备关键词），避免误分类
+        实体（图层 0/PUB_TEXT 的管线段/文字）计入导致高估。
+        """
+        # 设备类型 → 语义关键词（图层或 text 命中任一即视为真实设备）
+        _DEVICE_SEMANTICS = {
+            "siamese_connection": ("SIAMESE", "水泵接合器", "接合器"),
+            "fire_department_connection": ("SIAMESE", "水泵接合器", "接合器"),
+            "fire_elevator": ("消防电梯", "FIRE_ELEV", "ELEVATOR"),
+            "fire_hydrant": ("消火栓", "HYDRANT", "FIRE_HYDRANT"),
+            "indoor_hydrant": ("消火栓", "HYDRANT", "INDOOR_HYDRANT"),
+        }
+        # 第一遍：统计各设备类型中有明确语义证据的实体数
+        type_total: Dict[str, int] = {}
+        for ent in entities:
+            etype = ent.type
+            if etype not in _DEVICE_SEMANTICS:
+                continue
+            props = ent.properties or {}
+            text = str(props.get("text") or "")
+            layer = str(ent.layer or "").upper()
+            keywords = _DEVICE_SEMANTICS[etype]
+            if any(kw.upper() in layer or kw in text for kw in keywords):
+                type_total[etype] = type_total.get(etype, 0) + 1
+        # 第二遍：为有语义证据的实体注入聚合计数
+        for ent in entities:
+            etype = ent.type
+            if etype not in _DEVICE_SEMANTICS:
+                continue
+            props = ent.properties or {}
+            if "count" in props:
+                continue
+            text = str(props.get("text") or "")
+            layer = str(ent.layer or "").upper()
+            keywords = _DEVICE_SEMANTICS[etype]
+            if any(kw.upper() in layer or kw in text for kw in keywords):
+                props["count"] = type_total.get(etype, 0)
 
     def _inject_fire_resistance(self, entities) -> None:
         """Step 1.8d：防火墙耐火极限注入（GB50016-6.1.1 ATTR-004，Phase 27）。
