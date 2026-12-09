@@ -2868,6 +2868,19 @@ class AtomicFunction:  # class definition
             if func_id == "COUNT-015":
                 if not props.get("fire_compartment") and entity.get("type") != "fire_compartment":
                     return None
+            # COUNT-021 住宅单元每层安全出口 ≥2：需住宅语境证据（occupancy=residential 等）。
+            # 非住宅建筑的 exit 实体（如 2178c0dec99d EXIT_047/048）不判定。
+            if func_id == "COUNT-021":
+                residential_keys = ("occupancy", "occupancy_type", "use_type", "building_use", "place_type")
+                is_residential = any(
+                    props.get(k) and str(props.get(k)).strip().lower() in (
+                        "residential", "residential_building", "dwelling", "apartment",
+                        "housing", "居住", "住宅", "住宅建筑"
+                    )
+                    for k in residential_keys
+                )
+                if not is_residential:
+                    return None
             val = props.get("count", props.get("exit_count", props.get("door_count")))
             if val is None:
                 return None
