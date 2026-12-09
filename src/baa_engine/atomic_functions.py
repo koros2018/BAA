@@ -2862,6 +2862,12 @@ class AtomicFunction:  # class definition
                 if etype != "garage":
                     # 无 garage 上下文证据，跳过
                     return None
+            # COUNT-015 疏散楼梯数量（每个防火分区安全出口 ≥2）：需防火分区证据。
+            # 只有 fire_compartment 容器或显式 fire_compartment 属性的实体适用。
+            # 独立 exit 实体（如 2178c0dec99d EXIT_047/048）无分区上下文，不判定。
+            if func_id == "COUNT-015":
+                if not props.get("fire_compartment") and entity.get("type") != "fire_compartment":
+                    return None
             val = props.get("count", props.get("exit_count", props.get("door_count")))
             if val is None:
                 return None
