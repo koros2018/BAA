@@ -2135,6 +2135,9 @@ class SemanticAnalyzer:
         实体（图层 0/PUB_TEXT 的管线段/文字）计入导致高估。
         """
         # 设备类型 → 语义关键词（图层或 text 命中任一即视为真实设备）
+        # 注意：fire_hydrant/indoor_hydrant 属同一语义类别「消火栓」
+        # （COUNT-018 目标含两者），需共享聚合组，避免分类不一致导致
+        # 单独聚合（如 1 indoor + 2 fire 分开计为 1 和 2，indoor 误判 FAIL）。
         _DEVICE_SEMANTICS = {
             "siamese_connection": ("SIAMESE", "水泵接合器", "接合器"),
             "fire_department_connection": ("SIAMESE", "水泵接合器", "接合器"),
@@ -2142,8 +2145,16 @@ class SemanticAnalyzer:
             "fire_hydrant": ("消火栓", "HYDRANT", "FIRE_HYDRANT"),
             "indoor_hydrant": ("消火栓", "HYDRANT", "INDOOR_HYDRANT"),
         }
-        # 第一遍：统计各设备类型中有明确语义证据的实体数
-        type_total: Dict[str, int] = {}
+        # 聚合组：同一语义类别的设备类型共享计数（消火栓 = fire+indoor）
+        _AGG_GROUPS = {
+            "siamese_connection": "siamese",
+            "fire_department_connection": "siamese",
+            "fire_elevator": "fire_elevator",
+            "fire_hydrant": "hydrant",
+            "indoor_hydrant": "hydrant",
+        }
+        # 第一遍：统计各聚合组中有明确语义证据的实体数
+        group_total: Dict[str, int] = {}
         for ent in entities:
             etype = ent.type
             if etype not in _DEVICE_SEMANTICS:
@@ -2153,7 +2164,8 @@ class SemanticAnalyzer:
             layer = str(ent.layer or "").upper()
             keywords = _DEVICE_SEMANTICS[etype]
             if any(kw.upper() in layer or kw in text for kw in keywords):
-                type_total[etype] = type_total.get(etype, 0) + 1
+                g = _AGG_GROUPS[etype]
+                group_total[g] = group_total.get(g, 0) + 1
         # 第二遍：为有语义证据的实体注入聚合计数
         for ent in entities:
             etype = ent.type
@@ -2166,7 +2178,7 @@ class SemanticAnalyzer:
             layer = str(ent.layer or "").upper()
             keywords = _DEVICE_SEMANTICS[etype]
             if any(kw.upper() in layer or kw in text for kw in keywords):
-                props["count"] = type_total.get(etype, 0)
+                props["count"] = group_total.get(_AGG_GROUPS[etype], 0)
 
     def _inject_fire_resistance(self, entities) -> None:
         """Step 1.8d：防火墙耐火极限注入（GB50016-6.1.1 ATTR-004，Phase 27）。
