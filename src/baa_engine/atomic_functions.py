@@ -2855,6 +2855,13 @@ class AtomicFunction:  # class definition
             # 缺证据不判定（与 DIM-022 口径一致）。EXIT_047/048 无 assembly 证据。
             if func_id == "DIM-024" and not _is_assembly_occupancy(props):
                 return None
+            # COUNT-013 汽车库疏散出口数量：仅 garage 实体或含 garage 语境证据适用。
+            # 非 garage 的 exit/door/fire_door 会被误判（如 2178c0dec99d EXIT_047/048）。
+            if func_id == "COUNT-013":
+                etype = entity.get("type", "")
+                if etype != "garage":
+                    # 无 garage 上下文证据，跳过
+                    return None
             val = props.get("count", props.get("exit_count", props.get("door_count")))
             if val is None:
                 return None
