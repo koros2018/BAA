@@ -2851,6 +2851,10 @@ class AtomicFunction:  # class definition
         # ── 通用 COUNT 类别兜底（COUNT-007、COUNT-027/028 等无专属 handler）──
         # 读 count / exit_count / door_count 属性；缺失则返回 None 表达「证据不足」。
         if self.category == FuncCategory.COUNT:
+            # DIM-024 观众厅疏散门数量：需人员密集场所证据（occupancy=assembly），
+            # 缺证据不判定（与 DIM-022 口径一致）。EXIT_047/048 无 assembly 证据。
+            if func_id == "DIM-024" and not _is_assembly_occupancy(props):
+                return None
             val = props.get("count", props.get("exit_count", props.get("door_count")))
             if val is None:
                 return None
