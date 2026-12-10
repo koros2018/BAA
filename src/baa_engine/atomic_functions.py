@@ -1653,6 +1653,16 @@ class AtomicFunction:  # class definition
             if val < 0 or val > 5:
                 return None  # K值合理性门禁
             return val
+        if func_id == "THERM-013":  # 外窗存在判定（GB50016-6.3.2）
+            # 存在性规则：读 exists/count，与 EXIST 类一致。
+            # 2026-12-10 修复：原走默认路径读 distance/length，
+            # window 实体无此属性 → 不判定（thermal 判定率 50% 根因之一）。
+            val = props.get("exists")
+            if val is None:
+                val = props.get("count", 0)
+            if not val:
+                return None
+            return 1.0
         if func_id in _GENERIC_DIM_RULES:
             prop_key, req_unit, req_types = _GENERIC_DIM_RULES[func_id]
             # 宽度属性优先级：clear_width > width（语义层可能分别存储）

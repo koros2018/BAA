@@ -3030,14 +3030,26 @@ class SemanticAnalyzer:
         for ent in entities:
             props = ent.properties or {}
             etype = ent.type
-            # EXIST-* 电气规则通用门禁：空 properties 导致不存在判定 → 注入 exists=True
+            # EXIST-* 电气规则通用门禁：电气实体存在即满足存在性判定。
+            # 2026-12-10 修复：原条件 `and not props` 只在空 properties 时注入
+            # exists=True，但真实图纸电气实体（power_supply/cable 等）带
+            # text/height/switch_time_s 等语义属性（非空），导致门禁失效，
+            # EXIST-024/026/042/077/108/117/121 读 exists=None → 不判定
+            # （electrical 判定率 13.3% 根因）。改为仅当无 exists 属性时注入
+            # True（不覆盖已有显式值），非空 properties 同样注入。
             if etype in (
                 "power_supply", "emergency_power", "generator", "battery", "ups",
                 "cable", "conduit", "wiring", "trunking", "electrical",
                 "distribution_box", "panel", "switchboard", "distribution_panel",
                 "grounding", "earth", "ground_bus",
                 "breaker", "lightning_protection",
-            ) and not props:
+            ) and not props.get("exists"):
+                props["exists"] = True
+            # THERM-013（外窗存在判定）：window/exterior_window 存在即满足
+            # 「建筑外墙应设置外窗」。2026-12-10 修复：原走默认路径读
+            # distance/length，window 无此属性 → 不判定。注入 exists=True
+            # 仅影响 THERM-013（读 exists），不影响其他规则。
+            if etype in ("window", "exterior_window") and not props.get("exists"):
                 props["exists"] = True
             # DIM-112: 消防电源切换时间（power_supply 已带 switch_time_s，此处兜底）
             if etype in ("power_supply", "emergency_power", "generator") and "switch_time_s" not in props:
