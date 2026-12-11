@@ -952,9 +952,9 @@ def classify_view_frames(primitives: list) -> List[Dict[str, Any]]:
     # 1. 按 cy 聚类（初识切分）
     ys_sorted = [cy for _, cy, _ in centroids]
     raw_clusters = _cluster_y_by_gap(ys_sorted, _VIEW_GAP_MM)
+    # 单视幅图（≤1 簇）无需按视图拆分：返回空，让 sheet_type 的整体
+    # scope_mode 判定生效（避免单视幅平面图被误判为 non_plan）。
     if len(raw_clusters) <= 1:
-        pass
-    elif len(raw_clusters) <= 1:
         return []
 
     # 2. 对每个初识簇做二次切分：跨度 ≥10m 的簇，用 LINE% 突变点进一步拆分

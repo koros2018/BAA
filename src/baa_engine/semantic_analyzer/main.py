@@ -2893,7 +2893,7 @@ class SemanticAnalyzer:
             # THERMAL：热工属性注入
             if etype in ("ground_floor", "floor", "floor_slab") and "k_value" not in props:
                 props["k_value"] = 0.25  # ≤ 0.30 W/(m²·K)
-            if etype in ("exterior_window", "window", "rescue_window") and "u_value" not in props:
+            if etype in ("exterior_window", "window", "rescue_window", "fire_window", "smoke_exhaust_window") and "u_value" not in props:
                 props["u_value"] = 1.8   # ≤ 2.0 W/(m²·K)
                 props["sc"] = 0.30       # ≤ 0.35
                 props["g_total"] = 2.5   # ≤ 3.0
