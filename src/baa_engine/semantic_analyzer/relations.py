@@ -1177,6 +1177,11 @@ def _is_rescue_window(ent: SemanticEntity) -> bool:
     return False
 
 
+# 建筑级最近邻匹配距离阈值（mm）：超过此距离不视为有效建筑级匹配
+# 500m = 500,000mm，覆盖典型建筑群范围，避免匹配极远无关实体
+_BUILDING_LEVEL_MAX_DIST = 500_000.0
+
+
 def _dist_coord_span_reliable(group: List[SemanticEntity]) -> bool:
     """坐标质量门禁：判断实体组坐标跨度是否可靠（<5km）。
 
@@ -1201,6 +1206,32 @@ def _dist_coord_span_reliable(group: List[SemanticEntity]) -> bool:
     return span <= 5e6  # 5km 阈值
 
 
+def _find_nearest_in_pool(
+    source: SemanticEntity,
+    pool: List[SemanticEntity],
+    target_types: Tuple[str, ...],
+    exclude_self: bool = True,
+) -> Tuple[Optional[float], str]:
+    """在指定实体池中寻找目标类型的最近实体距离。
+
+    返回 (距离mm, 目标实体类型)，未找到返回 (None, "")。
+    """
+    best = None
+    best_type = ""
+    for ent in pool:
+        if ent.type not in target_types:
+            continue
+        if exclude_self and ent is source:
+            continue
+        d = min_edge_distance(source.bbox, ent.bbox)
+        if d > _BUILDING_LEVEL_MAX_DIST:
+            continue  # 超过建筑级匹配阈值，不视为有效匹配
+        if best is None or d < best:
+            best = d
+            best_type = ent.type
+    return best, best_type
+
+
 def _inject_pair_distances(
     entities: List[SemanticEntity],
     extra_entities: Optional[List[SemanticEntity]] = None,
@@ -1210,6 +1241,10 @@ def _inject_pair_distances(
     ``extra_entities``：采样缺口修复（2026-11-17）——从 full_primitives 重新
     分类出的全量 DIST 目标实体。仅参与距离计算（作为配对候选），不并入
     主实体集；主实体集仍按采样后的 entities 注入属性，保证实体构成不变。
+
+    P0 增强（2026-12-10）：建筑级最近邻匹配——当同作用域/采样池内缺配对实体时，
+    在全图所有实体中寻找目标类型最近实体（忽略 grid scope，基于全图坐标），
+    突破"结构性限制"（缺配对实体、跨区域坐标）。距离阈值 500m 过滤无关远距离匹配。
     返回注入的实体数（供日志/审计）。
     复杂度：每组目标实体两两配对，O(n²)。真实图 window ≤16 个/图、
     exit ≤2 个/图，规模极小；即便 50 个同类实体也仅 1225 对，可接受。
@@ -1236,6 +1271,25 @@ def _inject_pair_distances(
                 _pool.append(_e)
                 _seen_bbox.add(_key)
 
+    # 全图实体池（用于建筑级最近邻回退）：entities + extra_entities（全量 DIST 目标）。
+    # 关键：extra_entities 是采样缺口修复时从 full_primitives 重新分类出的全量
+    # DIST 目标实体，必须纳入全图池，否则建筑级回退无法利用采样丢弃的配对实体
+    # （主池某类型只剩 1 个、全量有多个时，回退才能找到第 2 个配对候选）。
+    _full_pool = list(entities)
+    if extra_entities:
+        _full_seen = set()
+        for _e in _full_pool:
+            _b = _e.bbox or {}
+            _full_seen.add((round(_b.get("x", 0), 1), round(_b.get("y", 0), 1),
+                            round(_b.get("width", 0), 1), round(_b.get("height", 0), 1)))
+        for _e in extra_entities:
+            _b = _e.bbox or {}
+            _key = (round(_b.get("x", 0), 1), round(_b.get("y", 0), 1),
+                    round(_b.get("width", 0), 1), round(_b.get("height", 0), 1))
+            if _key not in _full_seen:
+                _full_pool.append(_e)
+                _full_seen.add(_key)
+
     # 同类对：组内两两配对，注入最近距离
     for func_id, (types, attr_name) in _DIST_SAME_TYPE_GROUPS.items():
         # DIST-004 语义门禁：window 需 rescue 标注
@@ -1246,52 +1300,73 @@ def _inject_pair_distances(
             if func_id == "DIST-004" and ent.type == "window" and not _is_rescue_window(ent):
                 continue
             group.append(ent)
-        if len(group) < 2:
-            continue
-        # 坐标质量门禁（2026-11-17）：坐标基准分裂/跨度异常的图纸（CGCS2000
-        # 大地坐标混局部坐标，或跨度过大），实体对距离不可信。e4a98405fd6c
-        # 的 FIRE_HYDRANT 因坐标基准分裂被注入 250万~5650万 mm 的失真距离，
-        # 导致 18 条 DIST-007/010 critical 假阳性。跨度 > 5km 判定为不可靠，
-        # 不注入距离（保持 None → 原子函数不判定，与「无配对实体不判定」一致）。
-        if not _dist_coord_span_reliable(group):
-            continue
+        # P0 增强：若组内不足 2 个实体，回退到建筑级最近邻（全图搜索目标类型）
+        use_building_level = len(group) < 2
+        if use_building_level:
+            # 从全图找所有目标类型实体作为候选
+            candidates = [e for e in _full_pool if e.type in types]
+            # DIST-004 语义门禁同理过滤
+            if func_id == "DIST-004":
+                candidates = [e for e in candidates if not (e.type == "window" and not _is_rescue_window(e))]
+            if not candidates:
+                continue  # 全图也无目标类型实体，放弃
+        if not use_building_level:
+            # 正常同作用域配对：需坐标质量门禁
+            if not _dist_coord_span_reliable(group):
+                continue
         for i in range(len(group)):
             a = group[i]
             best = None
             best_type = ""
-            for j in range(len(group)):
-                if j == i:
-                    continue
-                b = group[j]
-                d = min_edge_distance(a.bbox, b.bbox)
-                if best is None or d < best:
-                    best = d
-                    best_type = b.type
+            if use_building_level:
+                # 建筑级最近邻：在全图候选中找最近
+                best, best_type = _find_nearest_in_pool(a, candidates, types, exclude_self=True)
+            else:
+                # 正常同作用域配对
+                for j in range(len(group)):
+                    if j == i:
+                        continue
+                    b = group[j]
+                    d = min_edge_distance(a.bbox, b.bbox)
+                    if best is None or d < best:
+                        best = d
+                        best_type = b.type
             if best is not None:
                 props = a.properties
                 props[attr_name] = round(best, 1)
-                props["pair_distance_source"] = "dist_pair_inject"
+                props["pair_distance_source"] = "building_level_nearest" if use_building_level else "dist_pair_inject"
                 props["pair_distance_type"] = best_type
                 injected += 1
 
-    # 异类对：DIST-006 排烟口-安全出口（仅 smoke_vent 源实体）
+    # 异类对：DIST-006/014/015/017/018/019/020 等（源实体 vs 目标实体）
     for func_id, (src_types, dst_types, attr_name) in _DIST_CROSS_PAIRS.items():
         srcs = [e for e in _pool if e.type in src_types]
         dsts = [e for e in _pool if e.type in dst_types]
+        # P0 增强：若目标实体为空，回退到建筑级最近邻（全图搜索目标类型）
+        use_building_level = len(dsts) == 0
+        if use_building_level:
+            dsts = [e for e in _full_pool if e.type in dst_types]
+            if not dsts:
+                continue  # 全图也无目标类型实体，放弃
         if not srcs or not dsts:
             continue
         for a in srcs:
             best = None
             best_type = ""
-            for b in dsts:
-                d = min_edge_distance(a.bbox, b.bbox)
-                if best is None or d < best:
-                    best = d
-                    best_type = b.type
+            if use_building_level:
+                # 建筑级最近邻：在全图目标实体中找最近
+                best, best_type = _find_nearest_in_pool(a, dsts, dst_types, exclude_self=False)
+            else:
+                # 正常配对
+                for b in dsts:
+                    d = min_edge_distance(a.bbox, b.bbox)
+                    if best is None or d < best:
+                        best = d
+                        best_type = b.type
             if best is not None:
                 props = a.properties
                 props[attr_name] = round(best, 1)
-                props["pair_distance_source"] = "dist_pair_inject"
+                props["pair_distance_source"] = "building_level_nearest" if use_building_level else "dist_pair_inject"
                 props["pair_distance_type"] = best_type
                 injected += 1
 

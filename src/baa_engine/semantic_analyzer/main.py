@@ -54,12 +54,19 @@ def _layer_fire_rating(layer: str) -> Optional[Tuple[float, str]]:
 
 # DIST-004~010 目标实体类型（与 relations.py 的 _DIST_SAME_TYPE_GROUPS /
 # _DIST_CROSS_PAIRS 目标并集一致）。仅这些类型参与实体对距离注入。
+# Phase 84 扩展：加入 DIST-015~019 的目标类型（siamese_connection/water_tank/
+# pump_room/water_reservoir/building/bedroom/assembly_hall），使采样缺口修复的
+# 全量分类能补充这些实体，建筑级回退才能突破"缺配对实体"限制。
 _DIST_TARGET_TYPES: Set[str] = {
     "rescue_window", "fire_window", "window",
     "exit", "fire_door", "safety_exit",
     "hydrant", "fire_hydrant",
     "smoke_vent", "smoke_exhaust", "natural_vent",
     "rescue_area", "road", "driveway",
+    # Phase 84: DIST-015~019 目标类型
+    "siamese_connection", "fire_department_connection",
+    "water_tank", "pump_room", "water_reservoir",
+    "building", "bedroom", "assembly_hall",
 }
 
 
