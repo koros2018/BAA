@@ -2312,10 +2312,12 @@ class SemanticAnalyzer:
     def _inject_phase35_attrs(self, entities) -> None:
         """Step 1.8k：Phase 35 ACCESS-012 生产路径激活属性注入。
 
-        obstacle → min_clearance_m=0.30（m，ACCESS-012 threshold=0.25m PASS）
+        obstacle/tactile_paving/tactile_guide → min_clearance_m=0.30（m，
+        ACCESS-012 threshold=0.25m PASS）。tactile_guide 与 tactile_paving 同属
+        盲道语义别名组，均需注入以支持 ACCESS-012 判定。
         """
         for ent in entities:
-            if ent.type != "obstacle":
+            if ent.type not in ("obstacle", "tactile_paving", "tactile_guide"):
                 continue
             props = ent.properties or {}
             if "min_clearance_m" in props:

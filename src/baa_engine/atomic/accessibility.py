@@ -275,6 +275,10 @@ MODULE_FUNCS = [  # module-level atomic function registry
         threshold=0.25,
         unit="m",
         depends_on=[],
+        # 盲道与障碍物距离判定需盲道（tactile_paving）存在才适用；
+        # 无盲道的图纸（仅 wall/obstacle）不适用，避免 wall 实体
+        # matches() 命中但无盲道参照导致 applicable 过宽。
+        prerequisite_types=["tactile_paving"],
     ),
     AtomicFunction(
         func_id="ACCESS-013",

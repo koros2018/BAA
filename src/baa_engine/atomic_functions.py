@@ -122,6 +122,13 @@ _TYPE_ALIAS_GROUPS: Tuple[Tuple[str, ...], ...] = (
     # ACCESS/DIM 规则中混用 handrail / railing / stair_handrail / guardrail，
     # 需统一别名组避免只命中其中一个变体。
     ("handrail", "railing", "stair_handrail", "guardrail"),
+    # Group 7: 盲道系列（语义等价，可互相归并）
+    # 分类器对盲道/导盲砖产出 tactile_guide（TEXT 识别、TACTILE_GUIDE/导盲砖/
+    # TACTILE/盲道 图层），而 ACCESS-011/012 的 target 用 tactile_paving，
+    # 图层规则 TACTILE_PAVING/盲道砖 也映射到 tactile_paving。同一语义被拆成
+    # 两种类型导致规则只命中其中一个变体（ACCESS-012 全库 0 判定）。
+    # 归并后 matches() 与 prerequisite 校验均能跨变体命中。
+    ("tactile_guide", "tactile_paving"),
 )
 
 

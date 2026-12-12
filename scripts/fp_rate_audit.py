@@ -28,7 +28,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.baa_engine.atomic_functions import FuncRegistry
+from src.baa_engine.atomic_functions import FuncRegistry, _type_group_of
 from src.api.review._shared import _dedupe_lobby_area_findings
 from src.baa_engine.drawing_parser import DrawingParser
 from src.baa_engine.evac_width import WidthContext
@@ -62,6 +62,22 @@ REPORT_PATH = PROJECT_ROOT / "data" / "fp_rate_audit_report.json"
 FIXTURE_PREFIXES = ("test_",)
 # 归档目录：历史变体已被修复版本替代，不参与审计基线（但仍在磁盘上保留）
 _BACKUP_DIR_STEM = "_backup_old_variants"
+
+
+def _prereq_present(prereqs: set[str], entity_type_set: set[str]) -> bool:
+    """判断 prerequisite_types 是否在图纸实体类型集中出现（含别名归并）。
+
+    与 matches() 的 P0-1 口径一致：tactile_guide 与 tactile_paving 同属
+    盲道语义别名组，任一存在即满足前置。避免 prerequisite 用裸类型
+    intersection 导致跨变体前置永远不满足（ACCESS-012 全库 0 判定）。
+    """
+    for pr in prereqs:
+        if pr in entity_type_set:
+            return True
+        group = _type_group_of(pr)
+        if group and (set(group) & entity_type_set):
+            return True
+    return False
 
 
 def _drawings(argv: list[str]) -> list[Path]:
@@ -405,10 +421,14 @@ def run_review(dxf_path: Path) -> dict:
             continue
         # T1: EXIST 条件规则的前置实体类型缺失 → 本图不适用，不计入分母
         # （执行侧在作用域聚合前就跳过这类规则）
-        if f.category.value == "exist":
-            prereqs = set(getattr(f, "prerequisite_types", []) or [])
-            if prereqs and not prereqs.intersection(entity_type_set):
-                continue
+        # 扩展：非 EXIST 类别规则（如 ACCESS-012 需 tactile_paving 存在）
+        # 同样校验 prerequisite_types，避免 target 命中但缺前置实体的
+        # 规则计入 applicable 分母（判定率被结构性拉低）。
+        prereqs = set(getattr(f, "prerequisite_types", []) or [])
+        # prerequisite 校验走别名归并：tactile_guide 与 tactile_paving 同属
+        # 盲道语义，任一存在即满足前置（与 matches() 的 P0-1 口径一致）。
+        if prereqs and not _prereq_present(prereqs, entity_type_set):
+            continue
         targets = set(f.target_entities or [])
         if targets:
             referenced_types.update(targets)
