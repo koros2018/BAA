@@ -197,13 +197,15 @@ def test_area001_refuge_floor_area(registry):
 
 
 def test_count001_exit_count(registry):
-    """安全出口 ≥2：COUNT-001 按 楼层/防火分区 实体判定
-    （target_entities=[floor, fire_zone]），注入 count=2 → PASS；count=1 → FAIL。"""
+    """安全出口 ≥2：COUNT-001 按 防火分区 实体判定
+    （target_entities=[fire_zone]），注入 count=2 → PASS；count=1 → FAIL。"""
     func = registry._funcs["COUNT-001"]
-    ok = func.execute(_ent("floor", 0, 0, 0, 0, {"count": 2}))
+    ok = func.execute(_ent("fire_zone", 0, 0, 0, 0, {"count": 2}))
     assert ok is not None and ok.result == "PASS"
     bad = func.execute(_ent("fire_zone", 0, 0, 0, 0, {"count": 1}))
     assert bad is not None and bad.result == "FAIL"
+    # floor 类型不是 COUNT-001 的判定对象（floor 标签不携带出口计数）
+    assert func.execute(_ent("floor", 0, 0, 0, 0, {"count": 2})) is None
     # exit 类型不是 COUNT-001 的判定对象（是 COUNT-015/019/021 等的）
     assert func.execute(_ent("exit", 0, 0, 0, 0, {"count": 2})) is None
 

@@ -432,13 +432,13 @@ class TestFuncExecute:  # class definition
     # COUNT-001: 安全出口数量
     def test_count001_pass(self, registry):  # function: def test_count001_pass(self, registry):
         r = registry.get("COUNT-001").execute(
-            {"id": "F1", "type": "floor", "properties": {"exit_count": 3}}
+            {"id": "Z1", "type": "fire_zone", "properties": {"exit_count": 3}}
         )  # function call
         assert r.result == "PASS"  # 断言
 
     def test_count001_fail(self, registry):  # function: def test_count001_fail(self, registry):
         r = registry.get("COUNT-001").execute(
-            {"id": "F2", "type": "floor", "properties": {"exit_count": 1}}
+            {"id": "Z2", "type": "fire_zone", "properties": {"exit_count": 1}}
         )  # function call
         assert r.result == "FAIL"  # 断言
 
