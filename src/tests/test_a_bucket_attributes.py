@@ -123,6 +123,65 @@ def test_small_zone_not_a_scope():
     assert zone.properties.get("exit_count") is None
 
 
+def test_meta_zone_exit_count_meters():
+    """META 合成实体 bbox 为米：32.7×20.3m 分区（663.81㎡）应通过作用域门禁。
+
+    回归 baa-file-11e4504ed29b：mm² 门禁误杀米制分区 → COUNT-001 恒不判定。
+    """
+    zone = SemanticEntity(
+        "FIRE_ZONE_032", "fire_zone",
+        {"x": 0.0, "y": 0.0, "width": 32.7, "height": 20.3},
+        layer="META",
+    )
+    exits = [
+        SemanticEntity("EXIT_029", "exit", {"x": 0.5, "y": 0.5, "width": 1.0, "height": 0.5}, layer="META"),
+        SemanticEntity("EXIT_030", "exit", {"x": 31.2, "y": 0.5, "width": 1.0, "height": 0.5}, layer="META"),
+    ]
+    SemanticAnalyzer()._inject_zone_exit_counts([zone] + exits)
+    assert zone.properties.get("exit_count") == 2
+    assert zone.properties.get("_exit_count_source") == "zone_bbox"
+
+
+def test_meta_small_zone_not_a_scope():
+    """META 米制小分区（4×5m=20㎡ < 25㎡）仍不是作用域。"""
+    zone = SemanticEntity(
+        "Z_META_SMALL", "fire_zone",
+        {"x": 0.0, "y": 0.0, "width": 4.0, "height": 5.0},
+        layer="META",
+    )
+    exits = [
+        SemanticEntity("E1", "exit", {"x": 1.0, "y": 1.0, "width": 1.0, "height": 0.5}, layer="META"),
+    ]
+    SemanticAnalyzer()._inject_zone_exit_counts([zone] + exits)
+    assert zone.properties.get("exit_count") is None
+
+
+def test_normalize_meta_area_units():
+    """META 实体 area 即 m²（与米制 bbox 同口径），不得被比值法误 /1e6 写成 0。"""
+    room = SemanticEntity(
+        "ROOM_003", "room",
+        {"x": 0.5, "y": 0.5, "width": 14.85, "height": 3.56},
+        layer="META",
+        properties={"area": 52.866},
+    )
+    SemanticAnalyzer()._normalize_area_units([room])
+    assert room.properties.get("area_m2") == pytest.approx(52.87, abs=0.01)
+
+
+def test_count017_requires_residential_evidence():
+    """COUNT-017 无住宅证据不判定（与 COUNT-021 同口径）；有证据才判定。"""
+    from src.baa_engine.atomic_functions import FuncRegistry
+
+    func = FuncRegistry().get("COUNT-017")
+    r = func.execute({"id": "Z1", "type": "fire_zone", "properties": {"exit_count": 1}})
+    assert r is None
+    r2 = func.execute(
+        {"id": "Z2", "type": "fire_zone",
+         "properties": {"exit_count": 1, "occupancy": "residential"}}
+    )
+    assert r2 is not None and r2.result == "FAIL"
+
+
 def _room(entity_id, w, h, props=None):
     e = SemanticEntity(entity_id, "room", {"x": 0, "y": 0, "width": w, "height": h})
     if props:

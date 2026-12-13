@@ -1863,7 +1863,16 @@ class SemanticAnalyzer:
             bbox = zone.bbox or {}
             bw = bbox.get("width", 0) or 0
             bh = bbox.get("height", 0) or 0
-            if bw * bh < _COMPARTMENT_MIN_AREA_MM2:
+            bbox_area = bw * bh
+            # 作用域门禁（25㎡）：几何路径 bbox 为 mm（解析层已统一到毫米）；
+            # META 合成实体 bbox 为米（meta.py 按文本米制建模，如 w:32.70），
+            # 单一 mm² 门禁会把数百 m² 的真实分区误杀（COUNT-001 在 META
+            # 图纸上恒不判定）。按来源分口径：META 且边长为米量级时以 m² 计。
+            if bbox_area >= _COMPARTMENT_MIN_AREA_MM2:
+                pass
+            elif (zone.layer or "").upper() == "META" and bbox_area >= 25.0 and max(bw, bh) < 1000:
+                pass
+            else:
                 continue
             x1 = bbox.get("x", 0)
             y1 = bbox.get("y", 0)
@@ -2007,6 +2016,11 @@ class SemanticAnalyzer:
         for ent in entities:  # 循环
             area = ent.properties.get("area", 0) or 0  # assign
             if area <= 0:  # check
+                continue  # 继续循环
+            # META 合成实体 bbox 与 area 同为米制（area 即 m²）：比值法
+            # area/(bw*bh)≈1 与 mm 口径不可区分，会误走 /1e6 把 area_m2 写成 0。
+            if (ent.layer or "").upper() == "META":
+                ent.properties["area_m2"] = round(area, 2)  # 操作
                 continue  # 继续循环
             bbox = ent.bbox or {}  # assign
             bw = bbox.get("width", 0) or 0  # assign
