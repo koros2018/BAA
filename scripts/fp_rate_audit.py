@@ -135,6 +135,38 @@ def run_review(dxf_path: Path) -> dict:
             "classification": {"counts": {}, "method": "invalid"},
         }
 
+    # ── 坐标损坏门禁 ──
+    # 解析器归一化（mm）后判定坐标尺度爆炸（corrupt.geometry）时，几何不可
+    # 审查：继续走语义+判定会因假分区/假作用域批量误报（1号厂房 13 条 EXIST
+    # 区域提示）。与 P2-6 空壳同口径剔除出基线并保留诊断。仅按几何证据拦截：
+    # 文件头 corrupt 对 DWG 二进制必然误报（既有解析器行为），若一并镜像生产
+    # CORRUPT_FILE 门禁会误杀全部 DWG 覆盖样本，故文件头口径维持既有审计行为。
+    corrupt = getattr(result, "corrupt", {}) or {}
+    if corrupt.get("geometry"):
+        return {
+            "file": dxf_path.name,
+            "success": True,
+            "valid": False,
+            "content_validity": "corrupt_geometry",
+            "corrupt": corrupt,
+            "file_size": dxf_path.stat().st_size if dxf_path.exists() else 0,
+            "primitive_count": primitive_count,
+            "entity_count": 0,
+            "scope_count": 0,
+            "scope_mode": "invalid",
+            "findings": [],
+            "entity_types": {},
+            "coverage": {
+                "evaluated_rules": 0,
+                "applicable_rules": 0,
+                "ratio": 0.0,
+                "unrecognized_types": [],
+                "evaluated_func_ids": [],
+                "applicable_func_ids": [],
+            },
+            "classification": {"counts": {}, "method": "invalid"},
+        }
+
     # P130 图纸类型过滤：结构/电气/暖通图跳过原子函数（无疏散语义）
     drawing_type = getattr(result, "drawing_type", {})
     sheet_type = getattr(result, "sheet_type", {}) or {}

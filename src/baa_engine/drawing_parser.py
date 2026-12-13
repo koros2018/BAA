@@ -128,14 +128,9 @@ class DrawingResult:  # class definition
 # 不参与判定，仅作审计参考。
 
 
-def _detect_source_unit(primitives) -> Dict[str, Any]:
-    """按 LINE 长度中位数推断源单位（与 _area_unit_scale 同一判据来源）。
-
-    返回 coordinate_scale：源单位 → 毫米的倍数（mm=1.0，m=1000.0）。
-    """
-    from src.baa_engine.drawing_classifier import _area_unit_scale
-
-    line_lengths = []
+def _line_lengths(primitives) -> List[float]:
+    """LINE 图元长度列表（只取正值）：properties.length 优先，缺失时用 bbox 最长边。"""
+    lengths = []
     for p in primitives or []:
         if getattr(p, "dxf_type", "") != "LINE":
             continue
@@ -149,7 +144,18 @@ def _detect_source_unit(primitives) -> Dict[str, Any]:
         except (TypeError, ValueError):
             length = 0.0
         if length > 0:
-            line_lengths.append(length)
+            lengths.append(length)
+    return lengths
+
+
+def _detect_source_unit(primitives) -> Dict[str, Any]:
+    """按 LINE 长度中位数推断源单位（与 _area_unit_scale 同一判据来源）。
+
+    返回 coordinate_scale：源单位 → 毫米的倍数（mm=1.0，m=1000.0）。
+    """
+    from src.baa_engine.drawing_classifier import _area_unit_scale
+
+    line_lengths = _line_lengths(primitives)
 
     method = "_area_unit_scale(LINE length median)"
     if not line_lengths:
@@ -172,6 +178,80 @@ def _detect_source_unit(primitives) -> Dict[str, Any]:
         "coordinate_scale": 1000.0,
         "line_median": round(line_median, 5),
         "method": method,
+    }
+
+
+# ── 坐标尺度爆炸检测 ─────────────────────────────────────
+# 一类 DWG 经转换链后坐标被随机放大（无固定缩放因子，不可恢复）：如样本
+# 「1号厂房平面图」LINE 中位数 31m、整体跨度 9.3e9mm（9300km），语义层产出
+# 55 个假防火分区，EXIST 作用域聚合产出 13 条误报。全量 1829 张真实图纸
+# 扫描（1776 张解析成功）呈双峰间隙：损坏族 15 张不同图纸（116 条记录，
+# 含重复上传）跨度 ≥5.49e8mm、>100m 长线占比 ≥3.5%、LINE 中位数 >4.5m；
+# 合法侧中位数 >4m 的图纸长线占比恒为 0 且跨度 ≤1.03e7mm，远距离多视图
+# 图纸（跨度达 7.47e9mm）LINE 中位数仅 504mm。故四条件合取识别（阈值取
+# 间隙中保守值），任一单条件均不足以拦截合法图纸。
+_GEOM_CORRUPT_MIN_LINES = 50
+_GEOM_CORRUPT_LINE_MEDIAN_MM = 4000.0
+_GEOM_CORRUPT_LONG_LINE_MM = 100000.0
+_GEOM_CORRUPT_LONG_FRACTION = 0.03
+_GEOM_CORRUPT_SPAN_MM = 100_000_000.0
+
+
+def _geometry_span_mm(primitives) -> float:
+    """全部图元 bbox 的最大横/纵跨度（mm，归一化后口径）。"""
+    min_x = min_y = float("inf")
+    max_x = max_y = float("-inf")
+    for p in primitives or []:
+        bbox = getattr(p, "bbox", {}) or {}
+        try:
+            x = float(bbox.get("x", 0) or 0)
+            y = float(bbox.get("y", 0) or 0)
+            w = float(bbox.get("width", 0) or 0)
+            h = float(bbox.get("height", 0) or 0)
+        except (TypeError, ValueError):
+            continue
+        min_x, min_y = min(min_x, x), min(min_y, y)
+        max_x = max(max_x, x + w)
+        max_y = max(max_y, y + h)
+    if max_x == float("-inf"):
+        return 0.0
+    return max(max_x - min_x, max_y - min_y)
+
+
+def _detect_geometry_corruption(primitives) -> Optional[Dict[str, Any]]:
+    """检测归一化（mm）后是否呈坐标尺度爆炸（四条件合取，定标见常量注）。
+
+    调用前提：primitives 已统一到毫米（源单位已归一化）。返回 corrupt
+    字典（与 is_likely_corrupt 同构，另带 geometry 指标）或 None。
+    """
+    lengths = _line_lengths(primitives)
+    if len(lengths) < _GEOM_CORRUPT_MIN_LINES:
+        return None
+    median = statistics.median(lengths)
+    if median <= _GEOM_CORRUPT_LINE_MEDIAN_MM:
+        return None
+    long_fraction = (
+        sum(1 for v in lengths if v > _GEOM_CORRUPT_LONG_LINE_MM) / len(lengths)
+    )
+    if long_fraction < _GEOM_CORRUPT_LONG_FRACTION:
+        return None
+    span = _geometry_span_mm(primitives)
+    if span <= _GEOM_CORRUPT_SPAN_MM:
+        return None
+    return {
+        "corrupt": True,
+        "reason": (
+            f"坐标尺度异常：LINE 长度中位数 {median:.0f}mm、超过 100m 的长线占"
+            f" {long_fraction:.1%}、整体跨度 {span:.3g}mm，疑似图纸坐标损坏，"
+            f"几何不可审查"
+        ),
+        "recoverable": False,
+        "geometry": {
+            "line_count": len(lengths),
+            "line_median_mm": round(float(median), 1),
+            "long_line_fraction": round(float(long_fraction), 4),
+            "span_mm": round(float(span), 1),
+        },
     }
 
 
@@ -578,6 +658,19 @@ class DrawingParser:
                 type(unit_err).__name__,
                 unit_err,
             )
+
+        # ── 坐标尺度爆炸检测（单位归一化到 mm 之后）──
+        # 非平面图幅不归一化且下游本就跳过审查，不在此拦截。命中时以几何指标
+        # 覆盖 corrupt 诊断：文件头检查对 DWG 二进制必然误报「缺少 DXF 标准
+        # 头」（既有行为，不在本处修正），几何证据存在时以其为准、供入口层
+        # （生产 CORRUPT_FILE / 审计基线剔除）按几何损坏拦截。图元保留。
+        try:
+            if primitives and (sheet_type or {}).get("scope_mode") != "non_plan":
+                geom_corrupt = _detect_geometry_corruption(primitives)
+                if geom_corrupt:
+                    corrupt = geom_corrupt
+        except Exception:
+            pass  # 检测失败不影响解析结果
 
         # ── P121-V: 视图级 scope_mode（混合图集子视框聚类）──
         # 必须在单位归一化之后调用：聚类阈值（_VIEW_GAP_MM=5000mm）按毫米设计，

@@ -2121,6 +2121,21 @@ async def review_multi_sheet(
                 "file_id": file_id,
             }
 
+        # 坐标尺度爆炸门禁：几何损坏（归一化后 LINE 分布异常）不可审查。
+        # 本路径此前不查 corrupt；仅按几何证据拦截，文件头 corrupt 对 DWG
+        # 二进制的既有误报不在此路径扩大（与另一审查路径 :498 口径并存）。
+        _geom_corrupt = getattr(result, "corrupt", {}) or {}
+        if isinstance(_geom_corrupt, dict) and _geom_corrupt.get("geometry"):
+            _reason = _geom_corrupt.get("reason", "坐标尺度异常，图纸疑似损坏")
+            _get_rq().fail(task_id, _reason)
+            return {
+                "status": "error",
+                "error_code": "CORRUPT_FILE",
+                "message": _reason,
+                "corrupt": _geom_corrupt,
+                "file_id": file_id,
+            }
+
         _effective_types = building_types if building_types else [building_type]
 
         # Step 2: 主图（ModelSpace）审查
