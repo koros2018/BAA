@@ -600,6 +600,34 @@ class TestCorruptDetection:
         assert r["corrupt"] is True
         assert "SECTION" in r["reason"] or "HEADER" in r["reason"]
 
+    def test_valid_dwg_magic_not_corrupt(self, tmp_path):
+        """回归：DWG 二进制容器以 AC10xx 版本码开头、无 DXF 文本头，
+        不应因「缺少 SECTION/HEADER」被判损坏（≥10KB DWG 曾全部误判，
+        生产第一审查路径 any-corrupt 门禁因此拒绝全部 DWG）。"""
+        for magic in (b"AC1009", b"AC1012", b"AC1014", b"AC1015",
+                      b"AC1018", b"AC1021", b"AC1024", b"AC1027", b"AC1032"):
+            dwg = tmp_path / f"valid_{magic.decode()}.dwg"
+            dwg.write_bytes(magic + b"\x00" * 20000)
+            r = is_likely_corrupt(str(dwg))
+            assert r["corrupt"] is False, magic
+            assert r["recoverable"] is True
+
+    def test_dwg_magic_small_file_not_corrupt(self, tmp_path):
+        """魔数合法的小体积 DWG 同样放行（占位判定只针对文本 DXF）。"""
+        dwg = tmp_path / "tiny.dwg"
+        dwg.write_bytes(b"AC1018" + b"\x00" * 100)
+        r = is_likely_corrupt(str(dwg))
+        assert r["corrupt"] is False
+
+    def test_fake_dwg_magic_text_still_needs_parse(self, tmp_path):
+        """仅文本以 AC10xx 开头但无二进制结构的 ≥10KB 纯文本：
+        魔数模式按二进制容器放行文件头检查，真实性由解析层兜底
+        （零图元时 parse() 报错），不在此层判定。"""
+        dwg = tmp_path / "fake.dwg"
+        dwg.write_bytes(b"AC1015\n" + b"not really a dwg\n" * 2000)
+        r = is_likely_corrupt(str(dwg))
+        assert r["corrupt"] is False
+
     def test_placeholder_file(self, tmp_path):
         # 模拟 15267 字节的占位文件（无 SECTION）
         dxf = tmp_path / "placeholder.dxf"

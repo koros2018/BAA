@@ -661,9 +661,9 @@ class DrawingParser:
 
         # ── 坐标尺度爆炸检测（单位归一化到 mm 之后）──
         # 非平面图幅不归一化且下游本就跳过审查，不在此拦截。命中时以几何指标
-        # 覆盖 corrupt 诊断：文件头检查对 DWG 二进制必然误报「缺少 DXF 标准
-        # 头」（既有行为，不在本处修正），几何证据存在时以其为准、供入口层
+        # 覆盖 corrupt 诊断（几何证据比文件头检查更具体），供入口层
         # （生产 CORRUPT_FILE / 审计基线剔除）按几何损坏拦截。图元保留。
+        # 注：DWG 文件头误判已在 is_likely_corrupt 魔数分支修复（2026-12-13）。
         try:
             if primitives and (sheet_type or {}).get("scope_mode") != "non_plan":
                 geom_corrupt = _detect_geometry_corruption(primitives)

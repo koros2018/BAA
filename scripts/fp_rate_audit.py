@@ -139,8 +139,8 @@ def run_review(dxf_path: Path) -> dict:
     # 解析器归一化（mm）后判定坐标尺度爆炸（corrupt.geometry）时，几何不可
     # 审查：继续走语义+判定会因假分区/假作用域批量误报（1号厂房 13 条 EXIST
     # 区域提示）。与 P2-6 空壳同口径剔除出基线并保留诊断。仅按几何证据拦截：
-    # 文件头 corrupt 对 DWG 二进制必然误报（既有解析器行为），若一并镜像生产
-    # CORRUPT_FILE 门禁会误杀全部 DWG 覆盖样本，故文件头口径维持既有审计行为。
+    # 文件头 corrupt 口径（含解析层 DWG 魔数放行修复后的残余 DXF 文本判定）
+    # 不镜像到审计基线，维持既有审计行为不变——审计只剔除几何不可审查者。
     corrupt = getattr(result, "corrupt", {}) or {}
     if corrupt.get("geometry"):
         return {

@@ -818,10 +818,28 @@ def is_likely_corrupt(filepath: str, min_size_bytes: int = 10000) -> Dict[str, A
     path = Path(filepath)
     size = path.stat().st_size
 
-    # 先检查 DXF 文件头（可能文件大但无有效结构）
+    # 先检查文件头（可能文件大但无有效结构）
     try:
         with open(filepath, "rb") as f:
             header = f.read(1024)
+    except Exception:
+        return {"corrupt": True, "reason": "无法读取文件头", "recoverable": False}
+
+    # DWG 二进制容器以 AC10xx 版本码开头（AC1009/1012/1014/1015/1018/1021/
+    # 1024/1027/1032…），天然没有 DXF 文本头 SECTION/HEADER。魔数合法即视为
+    # 有效容器放行（不再按大小追加占位判定）：内容能否解析由解析层负责，
+    # 解析失败且零图元时 parse() 仍会报错。此前无魔数分支时 ≥10KB 的 DWG
+    # 全部被误判 corrupt，生产第一审查路径（any-corrupt 门禁）因此拒绝全部 DWG。
+    sig = header[:6]
+    if (
+        len(sig) == 6
+        and sig[:2] == b"AC"
+        and sig[2:4] == b"10"
+        and sig[4:6].isdigit()
+    ):
+        return {"corrupt": False, "reason": "", "recoverable": True}
+
+    try:
         if b"SECTION" not in header and b"HEADER" not in header:
             if size >= min_size_bytes:
                 return {
