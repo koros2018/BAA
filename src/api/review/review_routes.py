@@ -236,13 +236,13 @@ def _build_structured_summary(details: list[dict]) -> dict:
 
 
 def _is_prereq_missing(func, entity_types) -> bool:
-    """T1: EXIST 条件规则的前置实体类型在本图完全缺失 → 该图不适用。
+    """条件规则的前置实体类型在本图完全缺失 → 该图不适用。
 
-    执行侧（作用域聚合前）会跳过这类规则，但旧 applicable 口径仍把它们计入
-    分母，造成可达率被结构性低估（东莞通 8/185）。
+    T1 原为 EXIST 条件规则专用；候选 9（2026-12-14）扩展到 COUNT 类：
+    COUNT-013/015/017 加 prerequisite_types（车库/楼梯/防火分区场景实体），
+    无场景实体的图纸不适用（剔除假适用分母）。执行侧（作用域聚合前）会跳过
+    这类规则，但旧 applicable 口径仍把它们计入分母，造成可达率被结构性低估。
     """
-    if func.category.value != "exist":
-        return False
     prereqs = set(getattr(func, "prerequisite_types", []) or [])
     if not prereqs:
         return False

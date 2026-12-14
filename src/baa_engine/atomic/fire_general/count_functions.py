@@ -67,6 +67,10 @@ MODULE_FUNCS = [
         threshold=2,
         unit="个",
         depends_on=[],
+        # 候选 9（2026-12-14）: 汽车库规则（GB50067-6.0.2）需车库场景。
+        # 此前无前置，target 含泛化 exit/door 导致 80 张无车库图纸假适用
+        # （适用但 0 判定，纯分母污染）。加 garage 前置剔除。
+        prerequisite_types={"garage"},
     ),
     AtomicFunction(
         func_id="COUNT-014",
@@ -91,6 +95,10 @@ MODULE_FUNCS = [
         threshold=2,
         unit="个",
         depends_on=[],
+        # 候选 9（2026-12-14）: 疏散楼梯数量判定需楼梯场景。此前无前置，
+        # target 含泛化 exit 导致 39 张无 staircase 图纸假适用（0 判定）。
+        # 加 staircase 前置剔除。
+        prerequisite_types={"staircase"},
     ),
     AtomicFunction(
         func_id="COUNT-016",
@@ -115,6 +123,10 @@ MODULE_FUNCS = [
         threshold=2.0,
         unit="个",
         depends_on=[],
+        # 候选 9（2026-12-14）: 住宅安全出口规则（GB50016-5.5.29）需住宅/防火
+        # 分区场景。此前无前置，target 含泛化 floor 导致 25 张无 fire_zone/
+        # residential_unit 图纸假适用（0 判定）。加场景前置剔除。
+        prerequisite_types={"fire_zone", "residential_unit"},
     ),
     AtomicFunction(
         func_id="COUNT-019",
