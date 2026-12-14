@@ -34,6 +34,10 @@ LAYER_RULES_CORE = {
     "出口": "exit",
     "安全出口": "exit",  # 字段
     "FIRE_DOOR": "fire_door",
+    "DOOR_FIRE": "fire_door",  # 候选 8（2026-12-14）: 图层名含 FIRE+DOOR 语义（天正门库
+    # $DorLib2D$ 块 + DOOR_FIRE 图层），此前被 "DOOR" 子串误判为普通 door。
+    # 实测 baa-file-074c9274af1a.dxf DOOR_FIRE 层 2 个 $DorLib2D$ 门块未识别为
+    # fire_door。子串匹配按长度降序，"DOOR_FIRE"(9) 优先于 "DOOR"(4) 命中。
     "防火门": "fire_door",  # 字段
     # 候选 7（2026-12-05）: 「防火门监控器」= 火灾报警控制器面板（宽 0.5m 设备），
     # 非门构件。baa-file-288573eb 实测 96 个 fire_door 中 82 个来自该层，
