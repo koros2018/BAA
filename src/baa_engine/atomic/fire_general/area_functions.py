@@ -66,6 +66,10 @@ MODULE_FUNCS = [
         threshold=400.0,
         unit="sqm",
         depends_on=[],
+        # 候选 12（2026-12-15）: 发电机房面积规则（GB50016-5.4.15）需发电机房
+        # 场景。此前无前置，target 含泛化 room 导致 66 张无 generator_room
+        # 图纸假适用（0 判定）。执行侧守卫（_specialty）已拦截，加前置对齐。
+        prerequisite_types={"generator_room"},
     ),
     AtomicFunction(
         func_id="AREA-007",

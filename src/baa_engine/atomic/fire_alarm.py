@@ -68,6 +68,10 @@ MODULE_FUNCS = [  # module-level atomic function registry
         threshold=4.5,
         unit="m²",
         depends_on=[],
+        # 候选 12（2026-12-15）: 消防控制室面积规则（GB50116-3.1.5）需控制室
+        # 场景。此前无前置，target 含泛化 room 导致 65 张无 control_room
+        # 图纸假适用（0 判定）。执行侧守卫（_specialty）已拦截，加前置对齐。
+        prerequisite_types={"control_room", "fire_control_room", "alarm_center"},
     ),
     AtomicFunction(
         func_id="ATTR-020",

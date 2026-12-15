@@ -78,6 +78,10 @@ MODULE_FUNCS = [
         "m",
         # P108: 扫线法产出的 doorway 参与 DIM-006（疏散门宽度）判定
         target_entities=["exit_door", "door", "doorway"],
+        # 候选 12（2026-12-15）: 疏散门净宽规则（GB50016-5.5.19）需疏散门场景。
+        # 此前无前置，target 含泛化 door/doorway 导致 75 张无 exit_door 图纸
+        # 假适用（0 判定）。执行侧守卫（is_evacuation_door）已拦截，加前置对齐。
+        prerequisite_types={"exit_door", "evacuation_door"},
     ),
     AtomicFunction(
         "DIM-007",
@@ -258,6 +262,11 @@ MODULE_FUNCS = [
         threshold=1100.0,
         unit="mm",
         depends_on=[],
+        # 候选 12（2026-12-15）: 首层疏散外门规则（GB50016-5.5.19）需疏散出口
+        # 场景。此前无前置，target 含泛化 door 导致 72 张无 exit 图纸假适用
+        # （0 判定）。执行侧守卫（is_evacuation_door/ground_floor）已拦截，
+        # 加前置对齐。
+        prerequisite_types={"exit", "exit_door", "evacuation_door"},
     ),
     AtomicFunction(
         func_id="DIM-022",
@@ -270,6 +279,12 @@ MODULE_FUNCS = [
         threshold=1400.0,
         unit="mm",
         depends_on=[],
+        # 候选 12（2026-12-15）: 人员密集场所疏散门规则（GB50016-5.5.19）
+        # 需人员密集场所场景。此前无前置，target 含泛化 door 导致 77 张无
+        # assembly 图纸假适用（0 判定）。执行侧守卫（_is_assembly_occupancy）
+        # 已拦截，加前置对齐。
+        prerequisite_types={"assembly_hall", "auditorium", "theater", "cinema",
+                            "dance_hall", "ktv", "entertainment_venue"},
     ),
     AtomicFunction(
         func_id="DIM-023",
@@ -294,6 +309,12 @@ MODULE_FUNCS = [
         threshold=2.0,
         unit="个",
         depends_on=[],
+        # 候选 12（2026-12-15）: 观众厅疏散门规则（GB50016-5.5.16）需观众厅
+        # 场景。此前无前置，target 含泛化 door 导致 77 张无 assembly 图纸
+        # 假适用（0 判定）。执行侧守卫（_is_assembly_occupancy）已拦截，
+        # 加前置对齐。
+        prerequisite_types={"assembly_hall", "auditorium", "theater", "cinema",
+                            "dance_hall", "ktv", "entertainment_venue"},
     ),
     AtomicFunction(
         func_id="DIM-025",
@@ -342,6 +363,10 @@ MODULE_FUNCS = [
         threshold=1.0,
         unit="m3",
         depends_on=[],
+        # 候选 12（2026-12-15）: 储油间储油量规则（GB50016-5.4.15）需储油间
+        # 场景。此前无前置，target 含泛化 room 导致 68 张无 oil_room 图纸
+        # 假适用（0 判定）。执行侧守卫（oil_room 上下文）已拦截，加前置对齐。
+        prerequisite_types={"oil_room", "boiler_room", "generator_room"},
     ),
     AtomicFunction(
         func_id="DIM-029",
@@ -402,6 +427,11 @@ MODULE_FUNCS = [
         threshold=900.0,
         unit="mm",
         depends_on=[],
+        # 候选 12（2026-12-15）: 封闭楼梯间门规则（GB50016-5.5.18）需楼梯间
+        # 场景。此前无前置，target 含泛化 door 导致 70 张无 staircase_door
+        # 图纸假适用（0 判定）。执行侧守卫（clear_width 下限）已拦截，
+        # 加前置对齐。
+        prerequisite_types={"staircase_door", "staircase", "stair"},
     ),
     AtomicFunction(
         func_id="DIM-034",
@@ -414,6 +444,10 @@ MODULE_FUNCS = [
         threshold=850.0,
         unit="mm",
         depends_on=[],
+        # 候选 12（2026-12-15）: 疏散门开启净宽规则（GB50016-5.5.18）需疏散门
+        # 场景。此前无前置，target 含泛化 door 导致 70 张无 exit_door 图纸
+        # 假适用（0 判定）。执行侧守卫（clear_width 下限）已拦截，加前置对齐。
+        prerequisite_types={"exit_door", "evacuation_door"},
     ),
     AtomicFunction(
         func_id="DIM-056",
@@ -438,6 +472,10 @@ MODULE_FUNCS = [
         threshold=1.0,
         unit="m/百人",
         depends_on=[],
+        # 候选 12（2026-12-15）: 歌舞娱乐场所规则（GB50016-5.5.21-2）需
+        # 娱乐场所场景。此前无前置，target 含泛化 room 导致 70 张无
+        # dance_hall/ktv 图纸假适用（0 判定）。执行侧守卫已拦截，加前置对齐。
+        prerequisite_types={"dance_hall", "entertainment_venue", "ktv"},
     ),
     AtomicFunction(
         func_id="DIM-058",
@@ -546,6 +584,10 @@ MODULE_FUNCS = [
         threshold=0.9,
         unit="m",
         depends_on=[],
+        # 候选 12（2026-12-15）: 汽车库疏散出口规则（GB50067-6.0.3）需汽车库
+        # 场景。此前无前置，target 含泛化 door 导致 70 张无 garage 图纸
+        # 假适用（0 判定）。执行侧守卫（clear_width 下限）已拦截，加前置对齐。
+        prerequisite_types={"garage", "parking_lot"},
     ),
     AtomicFunction(
         func_id="DIM-073",
@@ -750,6 +792,10 @@ MODULE_FUNCS = [
         threshold=0.8,
         unit="m",
         depends_on=[],
+        # 候选 12（2026-12-15）: 疏散出口最小净宽规则（GB50016-5.5.18-3）需
+        # 疏散出口场景。此前无前置，target 含泛化 door 导致 70 张无 exit_door
+        # 图纸假适用（0 判定）。执行侧守卫（width 下限）已拦截，加前置对齐。
+        prerequisite_types={"exit", "exit_door", "evacuation_door"},
     ),
     AtomicFunction(
         func_id="DIM-097",
@@ -858,6 +904,10 @@ MODULE_FUNCS = [
         threshold=0.8,
         unit="m",
         depends_on=[],
+        # 候选 12（2026-12-15）: 住宅户门净宽规则（GB50016-5.5.30）需住宅场景。
+        # 此前无前置，target 含泛化 door 导致 73 张无 residential_door 图纸
+        # 假适用（0 判定）。执行侧守卫已拦截，加前置对齐。
+        prerequisite_types={"residential_door", "residential_unit", "apartment"},
     ),
     AtomicFunction(
         func_id="DIM-106",
@@ -954,6 +1004,10 @@ MODULE_FUNCS = [
         threshold=0.9,
         unit="m",
         depends_on=[],
+        # 候选 12（2026-12-15）: 房间疏散门规则（GB50016-5.5.21）需房间场景。
+        # 此前无前置，target 含泛化 door 导致 72 张无 room 图纸假适用
+        # （0 判定）。执行侧守卫（room 上下文）已拦截，加前置对齐。
+        prerequisite_types={"room", "public_room"},
     ),
     AtomicFunction(
         func_id="DIM-114",

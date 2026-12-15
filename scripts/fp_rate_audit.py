@@ -28,7 +28,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from src.baa_engine.atomic_functions import FuncRegistry, _type_group_of
+from src.baa_engine.atomic_functions import FuncRegistry
 from src.api.review._shared import _dedupe_lobby_area_findings
 from src.baa_engine.drawing_parser import DrawingParser
 from src.baa_engine.evac_width import WidthContext
@@ -65,19 +65,15 @@ _BACKUP_DIR_STEM = "_backup_old_variants"
 
 
 def _prereq_present(prereqs: set[str], entity_type_set: set[str]) -> bool:
-    """判断 prerequisite_types 是否在图纸实体类型集中出现（含别名归并）。
+    """判断 prerequisite_types 是否在图纸实体类型集中出现。
 
-    与 matches() 的 P0-1 口径一致：tactile_guide 与 tactile_paving 同属
-    盲道语义别名组，任一存在即满足前置。避免 prerequisite 用裸类型
-    intersection 导致跨变体前置永远不满足（ACCESS-012 全库 0 判定）。
+    与生产代码 ``_is_prereq_missing``（review_routes.py）同口径：裸类型
+    匹配。不用别名归并——Group 4 把 doorway 归并到 exit_door，若用别名
+    归并，任何有 doorway（墙洞）的图纸都会满足 exit_door 前置，导致
+    DIM-006/021/034/096 假适用（44 张适用但 0 判定，执行侧 doorway 门禁
+    已拦截）。裸类型匹配与生产执行侧语义一致。
     """
-    for pr in prereqs:
-        if pr in entity_type_set:
-            return True
-        group = _type_group_of(pr)
-        if group and (set(group) & entity_type_set):
-            return True
-    return False
+    return bool(prereqs & entity_type_set)
 
 
 def _drawings(argv: list[str]) -> list[Path]:
@@ -242,6 +238,9 @@ def run_review(dxf_path: Path) -> dict:
     # EVAC-002/003/004 不进入执行，也不产生 finding。
     _scope_mode = sheet_type.get("scope_mode")
     # P5-1: 执行链一并剔除 unsupported_2d 规则，不再产生 finding 与覆盖计数
+    # 候选 12: 执行侧同步 prereq 守卫（与 review_routes 同口径）——前置实体
+    # 类型缺失的规则不进入逐实体执行，避免无场景实体图纸中被执行并虚增 evaluated。
+    _entity_types_in_drawing = {e.get("type", "") for e in entities}
     local_ids = filter_plan_only_func_ids(
         [
             f.func_id
@@ -249,6 +248,13 @@ def run_review(dxf_path: Path) -> dict:
             if not getattr(f, "requires_global_context", False)
             and f.category.value != "exist"
             and f.func_id not in _UNSUPPORTED_2D
+            and not (
+                set(getattr(f, "prerequisite_types", []) or [])
+                and not _prereq_present(
+                    set(getattr(f, "prerequisite_types", []) or []),
+                    _entity_types_in_drawing,
+                )
+            )
         ],
         _scope_mode,
     )

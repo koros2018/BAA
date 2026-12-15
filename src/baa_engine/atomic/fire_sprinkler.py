@@ -249,6 +249,10 @@ MODULE_FUNCS = [  # module-level atomic function registry
         threshold=5.0,
         unit="℃",
         depends_on=[],
+        # 候选 12（2026-12-15）: 消防水箱间温度规则（GB50974-5.2.4）需水箱间
+        # 场景。此前无前置，target 含泛化 room 导致 69 张无 water_tank_room
+        # 图纸假适用（0 判定）。执行侧守卫已拦截，加前置对齐。
+        prerequisite_types={"water_tank_room", "pump_room", "water_tank"},
     ),
     AtomicFunction(
         func_id="COUNT-007",

@@ -646,11 +646,14 @@ async def review(  # code
         # 链式依赖执行
         # 排除 EXIST 类：缺失检查由下方 execute_missing_batch/作用域聚合单独处理，
         # 若在实体级循环执行会对每个匹配实体判 FAIL（如 stadium 看台楼梯逐条误报）。
+        # 候选 12: 执行侧同步 prereq 守卫（与 coverage 口径 _is_prereq_missing 一致）
+        _entity_types_in_drawing = set(e.get("type", "") for e in entities)
         func_ids = [
             f.func_id
             for f in registry_funcs
             if not getattr(f, "requires_global_context", False)
             and f.category.value != "exist"
+            and not _is_prereq_missing(f, _entity_types_in_drawing)
         ]
         global_funcs = [
             f for f in registry_funcs if getattr(f, "requires_global_context", False)
@@ -855,6 +858,10 @@ async def review(  # code
                         worst_val, worst_unit, worst_op = v, u, o
                 return worst_val, worst_unit, worst_op
 
+            # 候选 12: 执行侧同步 prereq 守卫——前置实体类型缺失的规则
+            # 不进入逐实体执行（与 coverage 口径 _is_prereq_missing 一致），
+            # 避免无场景实体图纸中被执行并虚增 evaluated 计数。
+            _entity_types_in_drawing = set(e.get("type", "") for e in entities)
             func_ids = filter_plan_only_func_ids(
                 [
                     f.func_id
@@ -862,6 +869,7 @@ async def review(  # code
                     if not getattr(f, "requires_global_context", False)
                     and f.category.value != "exist"
                     and f.func_id not in _UNSUPPORTED_2D  # P5-1: unsupported_2d 规则不参与执行
+                    and not _is_prereq_missing(f, _entity_types_in_drawing)
                 ],
                 sheet_type.get("scope_mode"),
             )
@@ -1554,6 +1562,8 @@ async def review_from_data(  # code
                     )
                 return worst_val, worst_unit, worst_op
 
+            # 候选 12: 执行侧同步 prereq 守卫（与 _do_clustering_with_timeout 同口径）
+            _entity_types_in_drawing = set(e.get("type", "") for e in entities)
             func_ids = filter_plan_only_func_ids(
                 [
                     f.func_id
@@ -1561,6 +1571,7 @@ async def review_from_data(  # code
                     if not getattr(f, "requires_global_context", False)
                     and f.category.value != "exist"
                     and f.func_id not in _UNSUPPORTED_2D  # P5-1: unsupported_2d 规则不参与执行
+                    and not _is_prereq_missing(f, _entity_types_in_drawing)
                 ],
                 # 本接口直接接收实体，无图幅信息 → 缺省按 plan（保持历史行为）
                 None,

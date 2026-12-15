@@ -131,6 +131,10 @@ MODULE_FUNCS = [  # module-level atomic function registry
         threshold=0.9,
         unit="m",
         depends_on=[],
+        # 候选 12（2026-12-15）: 无障碍门洞宽度规则（GB50763-3.5.2）需无障碍
+        # 门场景。此前无前置，target 含泛化 door 导致 73 张无 accessible_door
+        # 图纸假适用（0 判定）。执行侧守卫已拦截，加前置对齐。
+        prerequisite_types={"accessible_door", "accessible_entrance"},
     ),
     AtomicFunction(
         func_id="DIM-049",
@@ -215,6 +219,10 @@ MODULE_FUNCS = [  # module-level atomic function registry
         threshold=35.0,
         unit="sqm",
         depends_on=[],
+        # 候选 12（2026-12-15）: 无障碍住房面积规则（GB50763-3.13.1）需无障碍
+        # 住房场景。此前无前置，target 含泛化 room 导致 70 张无 accessible_room
+        # 图纸假适用（0 判定）。执行侧守卫（_specialty）已拦截，加前置对齐。
+        prerequisite_types={"accessible_room", "apartment"},
     ),
     AtomicFunction(
         func_id="AREA-008",
@@ -387,6 +395,10 @@ MODULE_FUNCS = [  # module-level atomic function registry
         threshold=0.8,
         unit="m",
         depends_on=[],
+        # 候选 12（2026-12-15）: 无障碍通道门宽度规则（GB50763-3.8.3）需无障碍
+        # 门场景。此前无前置，target 含泛化 door 导致 73 张无 accessible_door
+        # 图纸假适用（0 判定）。执行侧守卫已拦截，加前置对齐。
+        prerequisite_types={"accessible_door", "accessible_entrance"},
     ),
     AtomicFunction(
         func_id="EXIST-066",
