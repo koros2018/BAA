@@ -139,6 +139,11 @@ MODULE_FUNCS = [
         threshold=2.0,
         unit="个",
         depends_on=[],
+        # 候选 10（2026-12-15）: 防火分区安全出口规则（GB50016-5.5.8）需防火
+        # 分区场景。此前无前置，target 含泛化 exit/room 导致 68 张无防火分区
+        # 图纸假适用（0 判定）。场景实体取 fire_compartment ∪ fire_zone（两种
+        # 命名），保留有 fire_zone 的 5 张判定图（11e4504ed29b 等）。
+        prerequisite_types={"fire_compartment", "fire_zone"},
     ),
     AtomicFunction(
         func_id="COUNT-020",
@@ -163,6 +168,10 @@ MODULE_FUNCS = [
         threshold=2.0,
         unit="个",
         depends_on=[],
+        # 候选 10（2026-12-15）: 住宅单元每层安全出口规则（GB50016-5.5.25）
+        # 需住宅/楼梯场景。此前无前置，target 含泛化 exit 导致 39 张无
+        # staircase/residential_unit 图纸假适用（0 判定）。加场景前置剔除。
+        prerequisite_types={"staircase", "residential_unit"},
     ),
     AtomicFunction(
         func_id="COUNT-022",
@@ -175,6 +184,10 @@ MODULE_FUNCS = [
         threshold=2.0,
         unit="个",
         depends_on=[],
+        # 候选 10（2026-12-15）: 18层以上住宅安全出口规则（GB50016-5.5.29）
+        # 需住宅/楼梯场景。此前无前置，target 含泛化 exit 导致 39 张无
+        # staircase/residential_unit 图纸假适用（0 判定）。加场景前置剔除。
+        prerequisite_types={"staircase", "residential_unit"},
     ),
     AtomicFunction(
         func_id="COUNT-023",
@@ -199,6 +212,10 @@ MODULE_FUNCS = [
         threshold=2.0,
         unit="个",
         depends_on=[],
+        # 候选 10（2026-12-15）: 高层住宅安全出口规则（GB50016-5.5.26）需
+        # 住宅/楼梯/防火分区场景。此前无前置，target 含泛化 exit/door 导致
+        # 72 张无场景图纸假适用（0 判定）。加场景前置剔除。
+        prerequisite_types={"fire_zone", "staircase", "residential_unit"},
     ),
     AtomicFunction(
         func_id="COUNT-025",
@@ -211,6 +228,10 @@ MODULE_FUNCS = [
         threshold=2.0,
         unit="个",
         depends_on=[],
+        # 候选 10（2026-12-15）: 公共建筑安全出口规则（GB50016-5.5.15）需
+        # 防火分区场景。此前无前置，target 含泛化 exit/door 导致 76 张无
+        # fire_zone 图纸假适用（0 判定）。加场景前置剔除。
+        prerequisite_types={"fire_zone"},
     ),
     AtomicFunction(
         func_id="COUNT-026",
@@ -227,5 +248,9 @@ MODULE_FUNCS = [
         threshold=2.0,
         unit="个",
         depends_on=[],
+        # 候选 10（2026-12-15）: 房间疏散门规则（GB50016-5.5.16）需房间场景。
+        # 此前无前置，target 含泛化 door 导致 10 张无 room 图纸假适用
+        # （0 判定）。加 room 前置剔除。
+        prerequisite_types={"room"},
     ),
 ]
