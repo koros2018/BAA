@@ -143,11 +143,15 @@ MODULE_FUNCS = [
         description="汽车库内最远点到疏散出口距离不应大于45m（GB50067-6.0.5）",
         category=FuncCategory.DISTANCE,
         clause_id="GB50067-6.0.5",
-        target_entities={"room", "parking_space", "car"},
+        target_entities={"room", "parking_space", "car", "garage"},
         operator="le",
         threshold=45.0,
         unit="m",
         depends_on=[],
+        # 候选 11（2026-12-15）: 汽车库疏散距离规则（GB50067-6.0.5）需汽车库场景。
+        # 此前无前置，target 含泛化 room/parking_space 导致 70 张无汽车库图纸假适用（0 判定）。
+        # 加场景前置剔除。
+        prerequisite_types={"garage", "parking_lot"},
     ),
     AtomicFunction(
         func_id="DIST-021",

@@ -393,6 +393,10 @@ MODULE_FUNCS = [  # module-level atomic function registry
         threshold=2.0,
         unit="m",
         depends_on=[],
+        # 候选 11（2026-12-15）: 水泵接合器规则（GB50974-5.4.5）需水泵接合器场景。
+        # 此前无前置，target 含泛化 window/door 导致 80 张无水泵接合器图纸假适用（0 判定）。
+        # 加场景前置剔除。
+        prerequisite_types={"siamese_connection", "fire_department_connection"},
     ),
     AtomicFunction(
         func_id="EXIST-030",
@@ -501,6 +505,10 @@ MODULE_FUNCS = [  # module-level atomic function registry
         threshold=0.0,
         unit="m",
         depends_on=[],
+        # 候选 11（2026-12-15）: 消防水箱间规则（GB50974-5.2.6）需水箱场景。
+        # 此前无前置，target 含泛化 bedroom/room 导致 72 张无水箱图纸假适用（0 判定）。
+        # 加场景前置剔除。
+        prerequisite_types={"water_tank", "fire_water_tank"},
     ),
     AtomicFunction(
         func_id="DIST-018",

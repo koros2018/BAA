@@ -20,6 +20,10 @@ MODULE_FUNCS = [
         0.45,
         "W/(m²·K)",
         target_entities=["exterior_wall", "wall"],
+        # 候选 11（2026-12-15）: 外墙传热系数规则（GB55015-3.2.2）需外墙场景。
+        # 此前无前置，target 含泛化 wall 导致 91 张无外墙图纸假适用（0 判定）。
+        # 加场景前置剔除。
+        prerequisite_types={"exterior_wall"},
     ),
     AtomicFunction(
         "THERM-002",
@@ -87,6 +91,10 @@ MODULE_FUNCS = [
         0.45,
         "",
         target_entities=["wall", "exterior_wall", "facade"],
+        # 候选 11（2026-12-15）: 窗墙面积比规则（GB55015-3.2.2）需外墙/幕墙场景。
+        # 此前无前置，target 含泛化 wall 导致 88 张无外墙/幕墙图纸假适用（0 判定）。
+        # 加场景前置剔除（exterior_wall ∪ facade）。
+        prerequisite_types={"exterior_wall", "facade"},
     ),
     # ── 保温层厚度（GB50176 / GB55015）───────────────────
     AtomicFunction(
