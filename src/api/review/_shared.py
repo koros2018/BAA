@@ -7,6 +7,34 @@ from datetime import datetime, timedelta
 from collections import Counter
 
 
+# ── 候选 12（2026-12-16）: 前置实体识别（含疏散门属性证据）────────
+# 疏散门前置（exit_door/evacuation_door）在真实图纸中类型从不产出：
+# 分类器把疏散门归类为普通 door（图层名无 EXIT_DOOR/疏散门），仅由
+# Step 5.7 在门与严格出口相邻时标注 is_evacuation_door=True。裸类型匹配
+# 会让 DIM-006/021/034/096、EXIST-021 的前置恒为缺失 → 规则不可达。
+# 此函数把「is_evacuation_door=True 的门」视为满足疏散门前置，与执行侧
+# 守卫（atomic_functions.matches / _extract_value 的 is_evacuation_door 分支）
+# 口径一致。entity_types 为实体类型集合，entities 为实体字典列表。
+def _prereq_types_present(prereqs, entity_types, entities=None) -> bool:
+    """判断 prerequisite_types 是否被图纸实体满足（裸类型 + 疏散门属性证据）。"""
+    prereq_set = set(prereqs or [])
+    if not prereq_set:
+        return True
+    if prereq_set.intersection(set(entity_types)):
+        return True
+    # 疏散门前置：存在 is_evacuation_door=True 的门即满足
+    if prereq_set.intersection({"exit_door", "evacuation_door"}):
+        for e in entities or []:
+            if not isinstance(e, dict):
+                continue
+            if e.get("type") not in ("door", "doorway"):
+                continue
+            props = e.get("properties") or {}
+            if props.get("is_evacuation_door"):
+                return True
+    return False
+
+
 class ConfidenceTier(str, Enum):
     """置信度语义分级（P61）"""
 

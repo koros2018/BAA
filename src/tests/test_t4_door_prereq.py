@@ -123,3 +123,47 @@ class TestDIM022AssemblyPrereq:
         r = registry.get("DIM-022").execute(ent)
         assert r is not None and r.result == "FAIL"
         assert registry.get("DIM-021").execute(ent) is None
+
+
+class TestPrereqTypesPresent:
+    """候选 12（2026-12-16）: 疏散门前置识别（is_evacuation_door 属性证据）。
+
+    真实图纸中 exit_door/evacuation_door 类型从不产出（分类器把疏散门
+    归类为普通 door），前置守卫若只做裸类型匹配会让 DIM-006/021/034/096、
+    EXIST-021 恒为不可达。此测试验证 _prereq_types_present 把带
+    is_evacuation_door=True 的门视为满足疏散门前置。
+    """
+
+    def _helper(self):
+        from src.api.review._shared import _prereq_types_present
+        return _prereq_types_present
+
+    def test_bare_type_match(self):
+        h = self._helper()
+        assert h({"exit_door"}, {"exit_door"}) is True
+        assert h({"exit_door"}, {"door"}) is False
+
+    def test_is_evacuation_door_door_satisfies(self):
+        h = self._helper()
+        ents = [
+            {"type": "door", "properties": {"is_evacuation_door": True}},
+            {"type": "door", "properties": {}},
+        ]
+        assert h({"exit_door"}, {"door"}, ents) is True
+        assert h({"evacuation_door"}, {"door"}, ents) is True
+
+    def test_non_evac_door_does_not_satisfy(self):
+        h = self._helper()
+        ents = [{"type": "door", "properties": {}}]
+        assert h({"exit_door"}, {"door"}, ents) is False
+
+    def test_empty_prereq_always_present(self):
+        h = self._helper()
+        assert h(set(), {"door"}) is True
+        assert h(None, {"door"}) is True
+
+    def test_no_entities_default(self):
+        h = self._helper()
+        # entities 缺省 None：无属性证据可查，仅裸类型匹配
+        assert h({"exit_door"}, {"door"}) is False
+        assert h({"exit_door"}, {"exit_door"}) is True

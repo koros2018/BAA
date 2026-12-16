@@ -29,7 +29,7 @@ if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
 from src.baa_engine.atomic_functions import FuncRegistry
-from src.api.review._shared import _dedupe_lobby_area_findings
+from src.api.review._shared import _dedupe_lobby_area_findings, _prereq_types_present
 from src.baa_engine.drawing_parser import DrawingParser
 from src.baa_engine.evac_width import WidthContext
 from src.baa_engine.review_scope import (
@@ -64,16 +64,17 @@ FIXTURE_PREFIXES = ("test_",)
 _BACKUP_DIR_STEM = "_backup_old_variants"
 
 
-def _prereq_present(prereqs: set[str], entity_type_set: set[str]) -> bool:
-    """判断 prerequisite_types 是否在图纸实体类型集中出现。
+def _prereq_present(prereqs: set[str], entity_type_set: set[str], entities=None) -> bool:
+    """判断 prerequisite_types 是否被图纸实体满足。
 
     与生产代码 ``_is_prereq_missing``（review_routes.py）同口径：裸类型
-    匹配。不用别名归并——Group 4 把 doorway 归并到 exit_door，若用别名
-    归并，任何有 doorway（墙洞）的图纸都会满足 exit_door 前置，导致
-    DIM-006/021/034/096 假适用（44 张适用但 0 判定，执行侧 doorway 门禁
-    已拦截）。裸类型匹配与生产执行侧语义一致。
+    匹配 + 疏散门属性证据（is_evacuation_door=True 的门满足 exit_door/
+    evacuation_door 前置）。不用别名归并——Group 4 把 doorway 归并到
+    exit_door，若用别名归并，任何有 doorway（墙洞）的图纸都会满足
+    exit_door 前置，导致 DIM-006/021/034/096 假适用（44 张适用但 0 判定，
+    执行侧 doorway 门禁已拦截）。裸类型匹配与生产执行侧语义一致。
     """
-    return bool(prereqs & entity_type_set)
+    return _prereq_types_present(prereqs, entity_type_set, entities)
 
 
 def _drawings(argv: list[str]) -> list[Path]:
@@ -253,6 +254,7 @@ def run_review(dxf_path: Path) -> dict:
                 and not _prereq_present(
                     set(getattr(f, "prerequisite_types", []) or []),
                     _entity_types_in_drawing,
+                    entities,
                 )
             )
         ],
@@ -367,7 +369,7 @@ def run_review(dxf_path: Path) -> dict:
             continue  # 目标类型在图中完全不存在 → 覆盖问题，不判违规
         # 条件性规则：前置实体类型缺失时跳过（如 EXIST-067 需 fire_wall 存在才判定）
         prereqs = set(getattr(func, "prerequisite_types", []) or [])
-        if prereqs and not prereqs.intersection(entity_types_in_drawing):
+        if prereqs and not _prereq_present(prereqs, entity_types_in_drawing, entities):
             continue
         severity = "critical"
         scope_info = ""
@@ -465,7 +467,7 @@ def run_review(dxf_path: Path) -> dict:
         prereqs = set(getattr(f, "prerequisite_types", []) or [])
         # prerequisite 校验走别名归并：tactile_guide 与 tactile_paving 同属
         # 盲道语义，任一存在即满足前置（与 matches() 的 P0-1 口径一致）。
-        if prereqs and not _prereq_present(prereqs, entity_type_set):
+        if prereqs and not _prereq_present(prereqs, entity_type_set, entities):
             continue
         targets = set(f.target_entities or [])
         if targets:

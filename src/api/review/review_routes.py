@@ -50,6 +50,7 @@ from ._shared import (
     _classify_priority,
     _derive_compliance_path,
     _dedupe_lobby_area_findings,
+    _prereq_types_present,
     _build_structured_summary,
     COMPLIANCE_GUIDE,
     THERMAL_MATERIALS,
@@ -235,18 +236,22 @@ def _build_structured_summary(details: list[dict]) -> dict:
 # ── End P62 ────────────────────────────────────────────────
 
 
-def _is_prereq_missing(func, entity_types) -> bool:
+def _is_prereq_missing(func, entity_types, entities=None) -> bool:
     """条件规则的前置实体类型在本图完全缺失 → 该图不适用。
 
     T1 原为 EXIST 条件规则专用；候选 9（2026-12-14）扩展到 COUNT 类：
     COUNT-013/015/017 加 prerequisite_types（车库/楼梯/防火分区场景实体），
     无场景实体的图纸不适用（剔除假适用分母）。执行侧（作用域聚合前）会跳过
     这类规则，但旧 applicable 口径仍把它们计入分母，造成可达率被结构性低估。
+
+    候选 12（2026-12-16）：疏散门前置（exit_door/evacuation_door）在真实
+    图纸中类型从不产出（分类器把疏散门归类为普通 door），由 Step 5.7 的
+    is_evacuation_door 属性证据兜底——与执行侧守卫口径一致。
     """
     prereqs = set(getattr(func, "prerequisite_types", []) or [])
     if not prereqs:
         return False
-    return not prereqs.intersection(set(entity_types))
+    return not _prereq_types_present(prereqs, entity_types, entities)
 
 
 def _build_scope_hint_detail(func, agg: dict) -> dict:
@@ -653,7 +658,7 @@ async def review(  # code
             for f in registry_funcs
             if not getattr(f, "requires_global_context", False)
             and f.category.value != "exist"
-            and not _is_prereq_missing(f, _entity_types_in_drawing)
+            and not _is_prereq_missing(f, _entity_types_in_drawing, entities)
         ]
         global_funcs = [
             f for f in registry_funcs if getattr(f, "requires_global_context", False)
@@ -757,7 +762,7 @@ async def review(  # code
                 continue
             # 条件性规则：前置实体类型缺失时跳过（如 EXIST-067 需 fire_wall 存在才判定）
             prereqs = set(getattr(func, "prerequisite_types", []) or [])
-            if prereqs and not prereqs.intersection(entity_types_in_drawing):
+            if prereqs and not _prereq_types_present(prereqs, entity_types_in_drawing, entities):
                 continue
             scope_info = ""
             severity = "critical"
@@ -869,7 +874,7 @@ async def review(  # code
                     if not getattr(f, "requires_global_context", False)
                     and f.category.value != "exist"
                     and f.func_id not in _UNSUPPORTED_2D  # P5-1: unsupported_2d 规则不参与执行
-                    and not _is_prereq_missing(f, _entity_types_in_drawing)
+                    and not _is_prereq_missing(f, _entity_types_in_drawing, entities)
                 ],
                 sheet_type.get("scope_mode"),
             )
@@ -1060,7 +1065,7 @@ async def review(  # code
             continue
         if not f.target_entities:
             applicable_func_ids.add(f.func_id)  # 无类型限制，对所有实体适用
-        elif _is_prereq_missing(f, entity_types):
+        elif _is_prereq_missing(f, entity_types, entities):
             # T1: EXIST 条件规则的前置实体类型缺失 → 本图不适用，不计入分母
             # （执行侧在作用域聚合前就跳过，旧口径却把它计入 applicable）
             continue
@@ -1571,7 +1576,7 @@ async def review_from_data(  # code
                     if not getattr(f, "requires_global_context", False)
                     and f.category.value != "exist"
                     and f.func_id not in _UNSUPPORTED_2D  # P5-1: unsupported_2d 规则不参与执行
-                    and not _is_prereq_missing(f, _entity_types_in_drawing)
+                    and not _is_prereq_missing(f, _entity_types_in_drawing, entities)
                 ],
                 # 本接口直接接收实体，无图幅信息 → 缺省按 plan（保持历史行为）
                 None,
@@ -1720,7 +1725,7 @@ async def review_from_data(  # code
                 continue
             if not f.target_entities:
                 applicable_func_ids.add(f.func_id)
-            elif _is_prereq_missing(f, entity_types):
+            elif _is_prereq_missing(f, entity_types, entities):
                 continue
             elif any(f.matches(e) for e in entities):
                 # P0-1: 用 matches()（含类型别名归并），与 /review 同口径
