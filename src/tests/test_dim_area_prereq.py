@@ -99,6 +99,19 @@ class TestDimAreaPrereq:
     def test_therm010_window_insul_prereq(self):
         self._check("THERM-010", ["window_insul", "insulation"])
 
+    # ── 候选 13 B1/B2：前室命名 + 场景前置 ──
+    def test_dim018_antechamber_prereq(self):
+        self._check("DIM-018", ["antechamber", "staircase_lobby", "smoke_proof_lobby"])
+
+    def test_dim019_antechamber_prereq(self):
+        self._check("DIM-019", ["antechamber", "staircase_lobby", "smoke_proof_lobby"])
+
+    def test_dim049_elevator_prereq(self):
+        self._check("DIM-049", ["elevator", "accessible_elevator", "elevator_door"])
+
+    def test_dist018_pump_room_prereq(self):
+        self._check("DIST-018", ["pump_room"])
+
 
 class TestPrereqMissingDimArea:
     """_is_prereq_missing 对 DIM/AREA 规则的行为"""
@@ -174,4 +187,29 @@ class TestPrereqMissingDimArea:
         """ATTR-017 有前置且图纸有 exterior_wall → False (适用)"""
         func = FuncRegistry().get("ATTR-017")
         entity_types = {"window", "opening", "wall", "exterior_wall"}
+        assert _is_prereq_missing(func, entity_types) is False
+
+    # ── 候选 13 B2：场景前置行为 ──
+    def test_dim049_prereq_missing(self):
+        """DIM-049 有前置且图纸无 elevator → True (不适用)"""
+        func = FuncRegistry().get("DIM-049")
+        entity_types = {"door", "room", "wall"}  # 无 elevator
+        assert _is_prereq_missing(func, entity_types) is True
+
+    def test_dim049_prereq_present(self):
+        """DIM-049 有前置且图纸有 elevator → False (适用)"""
+        func = FuncRegistry().get("DIM-049")
+        entity_types = {"door", "room", "wall", "elevator"}
+        assert _is_prereq_missing(func, entity_types) is False
+
+    def test_dist018_prereq_missing(self):
+        """DIST-018 有前置且图纸无 pump_room → True (不适用)"""
+        func = FuncRegistry().get("DIST-018")
+        entity_types = {"door", "room", "wall"}  # 无 pump_room
+        assert _is_prereq_missing(func, entity_types) is True
+
+    def test_dist018_prereq_present(self):
+        """DIST-018 有前置且图纸有 pump_room → False (适用)"""
+        func = FuncRegistry().get("DIST-018")
+        entity_types = {"door", "room", "wall", "pump_room"}
         assert _is_prereq_missing(func, entity_types) is False

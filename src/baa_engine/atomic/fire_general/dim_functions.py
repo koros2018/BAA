@@ -221,7 +221,10 @@ MODULE_FUNCS = [
         # STAIR_988/3176/7839 被判 7.99/9.0/9.0㎡），语义错误。
         # 别名组本身保留（其它规则仍需要 stair↔staircase 归并），
         # 在判据层用显式目标优先修正：DIM-018 只认前室类实体。
-        target_entities={"lobby", "anteroom"},
+        # 候选 13 B1：分类器产出 antechamber（非 anteroom），target 用
+        # 分类器产出的类型，避免无效 target 依赖别名组归并。
+        target_entities={"lobby", "antechamber"},
+        prerequisite_types={"antechamber", "staircase_lobby", "smoke_proof_lobby"},
         operator="ge",
         threshold=6.0,
         unit="sqm",
@@ -233,7 +236,10 @@ MODULE_FUNCS = [
         description="消防电梯与防烟楼梯间合用前室使用面积不应小于10.0sqm（GB50016-6.4.3）",
         category=FuncCategory.AREA,
         clause_id="GB50016-6.4.3",
-        target_entities={"lobby", "anteroom"},
+        # 候选 13 B1：分类器产出 antechamber（非 anteroom），target 用
+        # 分类器产出的类型，避免无效 target 依赖别名组归并。
+        target_entities={"lobby", "antechamber"},
+        prerequisite_types={"antechamber", "staircase_lobby", "smoke_proof_lobby"},
         operator="ge",
         threshold=10.0,
         unit="sqm",

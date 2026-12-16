@@ -143,6 +143,8 @@ MODULE_FUNCS = [  # module-level atomic function registry
         category=FuncCategory.DIMENSION,
         clause_id="GB50763-3.7.2",
         target_entities={"accessible_elevator", "elevator", "elevator_door"},
+        # 候选 13 B2：无电梯实体图纸假适用（18/19 张），加场景前置剔除。
+        prerequisite_types={"accessible_elevator", "elevator", "elevator_door"},
         operator="ge",
         threshold=0.9,
         unit="m",

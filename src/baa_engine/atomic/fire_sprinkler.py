@@ -521,6 +521,8 @@ MODULE_FUNCS = [  # module-level atomic function registry
         category=FuncCategory.DISTANCE,
         clause_id="GB50974-5.5.4",
         target_entities={"pump_room", "assembly_hall"},
+        # 候选 13 B2：无 pump_room 实体图纸假适用（14/15 张），加场景前置剔除。
+        prerequisite_types={"pump_room"},
         operator="ge",
         threshold=6.0,
         unit="m",
