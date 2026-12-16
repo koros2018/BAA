@@ -72,6 +72,7 @@ MODULE_FUNCS = [
         category=FuncCategory.DISTANCE,
         clause_id="GB50016-9.2.3",
         target_entities={"smoke_vent", "exit", "fire_door"},
+        prerequisite_types={"smoke_vent", "natural_vent"},
         operator="ge",
         threshold=1500.0,
         unit="mm",

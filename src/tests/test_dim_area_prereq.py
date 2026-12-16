@@ -77,6 +77,28 @@ class TestDimAreaPrereq:
     def test_dim092_accessible_door_prereq(self):
         self._check("DIM-092", ["accessible_door", "accessible_entrance"])
 
+    # ── 候选 13 A 类：泛化 target 规则加场景前置 ──
+    def test_attr006_fire_compartment_prereq(self):
+        self._check("ATTR-006", ["fire_compartment", "fire_zone", "compartment"])
+
+    def test_dist006_smoke_vent_prereq(self):
+        self._check("DIST-006", ["smoke_vent", "natural_vent"])
+
+    def test_dim084_exit_door_prereq(self):
+        self._check("DIM-084", ["exit_door", "evacuation_door", "external_door"])
+
+    def test_dim110_smoke_vent_prereq(self):
+        self._check("DIM-110", ["smoke_vent", "natural_vent"])
+
+    def test_attr017_exterior_wall_prereq(self):
+        self._check("ATTR-017", ["exterior_wall", "facade"])
+
+    def test_dim099_rescue_window_prereq(self):
+        self._check("DIM-099", ["rescue_window", "rescue_opening"])
+
+    def test_therm010_window_insul_prereq(self):
+        self._check("THERM-010", ["window_insul", "insulation"])
+
 
 class TestPrereqMissingDimArea:
     """_is_prereq_missing 对 DIM/AREA 规则的行为"""
@@ -115,4 +137,41 @@ class TestPrereqMissingDimArea:
         """DIM-048 有前置且图纸有 accessible_door → False (适用)"""
         func = FuncRegistry().get("DIM-048")
         entity_types = {"door", "entrance", "wall", "accessible_door"}
+        assert _is_prereq_missing(func, entity_types) is False
+
+    # ── 候选 13 A 类：泛化 target 规则前置行为 ──
+    def test_dim084_prereq_missing(self):
+        """DIM-084 有前置且图纸有 exit 但无 exit_door → True (不适用)"""
+        func = FuncRegistry().get("DIM-084")
+        entity_types = {"exit", "door", "wall"}  # 有 exit 无 exit_door
+        assert _is_prereq_missing(func, entity_types) is True
+
+    def test_dim084_prereq_present(self):
+        """DIM-084 有前置且图纸有 exit_door → False (适用)"""
+        func = FuncRegistry().get("DIM-084")
+        entity_types = {"exit", "door", "wall", "exit_door"}
+        assert _is_prereq_missing(func, entity_types) is False
+
+    def test_dim099_prereq_missing(self):
+        """DIM-099 有前置且图纸有 window 但无 rescue_window → True (不适用)"""
+        func = FuncRegistry().get("DIM-099")
+        entity_types = {"window", "wall", "room"}  # 有 window 无 rescue_window
+        assert _is_prereq_missing(func, entity_types) is True
+
+    def test_dim099_prereq_present(self):
+        """DIM-099 有前置且图纸有 rescue_window → False (适用)"""
+        func = FuncRegistry().get("DIM-099")
+        entity_types = {"window", "wall", "room", "rescue_window"}
+        assert _is_prereq_missing(func, entity_types) is False
+
+    def test_attr017_prereq_missing(self):
+        """ATTR-017 有前置且图纸有 window 但无 exterior_wall → True (不适用)"""
+        func = FuncRegistry().get("ATTR-017")
+        entity_types = {"window", "opening", "wall"}  # 无 exterior_wall
+        assert _is_prereq_missing(func, entity_types) is True
+
+    def test_attr017_prereq_present(self):
+        """ATTR-017 有前置且图纸有 exterior_wall → False (适用)"""
+        func = FuncRegistry().get("ATTR-017")
+        entity_types = {"window", "opening", "wall", "exterior_wall"}
         assert _is_prereq_missing(func, entity_types) is False
