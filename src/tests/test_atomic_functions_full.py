@@ -515,9 +515,26 @@ class TestDimWidthExtraction:
         assert self._val("DIM-072", ent) == pytest.approx(900.0)
 
     def test_dim084_exit_door_m(self):
-        """DIM-084 exit_door width=1.2m → 返回 1200（阈值 1.2m）"""
-        ent = self._entity("exit_door", width=1.2)
+        """DIM-084 exit_door width=1.2m + floor=F1 → 返回 1200（阈值 1.2m）"""
+        ent = self._entity("exit_door", width=1.2, floor="F1")
         assert self._val("DIM-084", ent) == pytest.approx(1200.0)
+
+    def test_dim084_no_floor_evidence_skipped(self):
+        """候选 13 B3：DIM-084 无 floor=F1 证据 → 不判定（首层疏散外门前提）"""
+        ent = self._entity("exit_door", width=1.2)
+        assert self._val("DIM-084", ent) is None
+
+    def test_dim084_plain_door_no_external_evidence_skipped(self):
+        """候选 13 B3：普通 door 无外门证据（楼梯间内门）→ DIM-084 不判。
+
+        与 DIM-021 同语义：首层疏散外门须有外门证据（exit/exit_door/
+        external_door 类型或 is_external 属性），普通 door 无外门证据拦截。
+        """
+        ent = self._entity("door", width=1.0, is_evacuation_door=True, floor="F1")
+        assert self._val("DIM-084", ent) is None
+        # 带 is_external 属性 → 按首层疏散外门判
+        ent = self._entity("door", width=1.0, is_evacuation_door=True, floor="F1", is_external=True)
+        assert self._val("DIM-084", ent) == pytest.approx(1000.0)
 
     def test_dim012_stair_width_mm(self):
         """DIM-020 stair width=1.1m → 返回 1100mm（阈值 1100mm）"""

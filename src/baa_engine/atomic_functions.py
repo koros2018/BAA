@@ -1469,7 +1469,7 @@ class AtomicFunction:  # class definition
             "DIM-078": ("width", "mm", None),         # corridor/hallway/passage（≥1.1m）
             "DIM-080": ("width", "mm", None),         # corridor/hallway/passage（≥1.1m）
             "DIM-083": ("width", "mm", ("external_stair", "outdoor_stair")),
-            "DIM-084": ("width", "mm", ("exit_door", "external_door")),
+            "DIM-084": ("width", "mm", ("exit_door", "external_door", "door")),
             "DIM-092": ("width", "mm", None),         # accessible_door/door
             # DIM-094 已从通用提取移除（2026-11-16）：袋形走道疏散距离 ≤15m 是
             # 疏散路径距离，不是房间 bbox 尺寸。room.width 是房间几何短边，
@@ -1717,6 +1717,16 @@ class AtomicFunction:  # class definition
             if etype in ("door", "doorway"):
                 explicit_evac = props.get("is_evacuation_door")
                 if not explicit_evac:
+                    return None
+            # 候选 13 B3（2026-12-16）: DIM-084 首层疏散外门语义区分（同 DIM-021）。
+            # 门须有外门证据（exit/exit_door/external_door 类型或 is_external 属性）
+            # + floor=F1 首层前提，普通 door 无外门证据/非首层拦截（楼梯间内门
+            # 误报治理）。DIM-084 阈值 1.2m（GB50016-6.4.7），与 DIM-021 同语义。
+            if func_id == "DIM-084":
+                if etype not in ("exit", "exit_door", "external_door") \
+                        and not props.get("is_external"):
+                    return None
+                if not _is_ground_floor(props.get("floor")):
                     return None
             # P6·v3：门宽物理下限守卫。DIM-033/DIM-034 阈值分别为 900/850mm；
             # 实测建筑疏散门最小可达 400mm（管井/设备间窄门）。低于 300mm 的门宽必为

@@ -712,7 +712,11 @@ MODULE_FUNCS = [
         description="首层疏散外门净宽度不应小于1.2m（GB50016-6.4.7）",
         category=FuncCategory.DIMENSION,
         clause_id="GB50016-6.4.7",
-        target_entities={"exit_door", "external_door"},
+        # 候选 13 B3（2026-12-16）: target 覆盖缺口——真实疏散门被分类为普通
+        # door（图层名无 EXIT_DOOR/疏散门），target 不含 door 导致 DIM-084
+        # 不可达。加 door 匹配普通疏散门，执行侧守卫（is_evacuation_door +
+        # 外门证据 + floor=F1，见 atomic_functions 通用分支）拦截无证据门。
+        target_entities={"exit_door", "external_door", "door"},
         prerequisite_types={"exit_door", "evacuation_door", "external_door"},
         operator=">=",
         threshold=1.2,
