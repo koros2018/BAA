@@ -185,6 +185,16 @@ IMPLEMENTATION_GATE_DEFECTS = {
 IMPLEMENTATION_GATES = {
     # Phase 87：path_topology 4 条解除门禁——execute() 生产路径已就绪（evacuation_path_length mm→m）
     # Phase 90：EVAC-002/003 解除门禁——真实疏散距离注入（evacuation_distance_m）
+    # ── 候选 13 B2（2026-12-16）：数据缺失型能力缺口 ──
+    # 94 张审计样本实证：无「转弯半径」标注文本（半径关键词 0 命中），
+    # TEXT/META 来源 fire_lane 无几何点（矩形车道尖角不可推导转弯半径）；
+    # 无「联动/手动」文本与系统形式载体（fire_alarm 仅 exists 存在性标记）。
+    # handler 保留（DIM-031/086 直调 execute 仍可读 radius），样本级
+    # 判定能力就绪（出现标注样本）后按 EVAC 先例解除门禁。
+    "DIM-031": "转弯半径判定能力缺失：需图纸半径标注或车辆轨迹分析，样本无标注载体（候选13 B2）",
+    "DIM-086": "转弯半径判定能力缺失：需图纸半径标注或车辆轨迹分析，样本无标注载体（候选13 B2）",
+    "ATTR-021": "联动控制方式判定能力缺失：需设计说明自动/手动文本证据，样本无联动文本载体（候选13 B2）",
+    "ATTR-022": "报警系统形式判定能力缺失：需建筑高度/用途与设计说明联合判定，样本仅有存在性标记（候选13 B2）",
 }
 
 for _func in ATOMIC_FUNCTIONS:

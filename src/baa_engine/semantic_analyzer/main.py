@@ -2165,6 +2165,15 @@ class SemanticAnalyzer:
             "fire_elevator": ("消防电梯", "FIRE_ELEV", "ELEVATOR"),
             "fire_hydrant": ("消火栓", "HYDRANT", "FIRE_HYDRANT"),
             "indoor_hydrant": ("消火栓", "HYDRANT", "INDOOR_HYDRANT"),
+            # 候选 13 B2（2026-12-16）：报警设备组（COUNT-029 文档宣称覆盖但
+            # 此前无语义组，fire_alarm 实体永不注入 count → 恒不判定）。
+            "fire_alarm": ("FIRE_ALARM", "ALARM", "火灾报警", "报警系统"),
+            "alarm_system": ("ALARM", "报警系统", "报警"),
+            "detector": ("探测器", "DETECTOR"),
+            "smoke_detector": ("感烟", "SMOKE_DETECTOR", "DETECTOR"),
+            "heat_detector": ("感温", "HEAT_DETECTOR", "DETECTOR"),
+            "alarm_device": ("报警设备", "ALARM"),
+            "control_panel": ("控制盘", "CONTROL_PANEL", "报警控制器", "控制器"),
         }
         # 聚合组：同一语义类别的设备类型共享计数（消火栓 = fire+indoor）
         _AGG_GROUPS = {
@@ -2173,33 +2182,44 @@ class SemanticAnalyzer:
             "fire_elevator": "fire_elevator",
             "fire_hydrant": "hydrant",
             "indoor_hydrant": "hydrant",
+            "fire_alarm": "alarm",
+            "alarm_system": "alarm",
+            "detector": "alarm",
+            "smoke_detector": "alarm",
+            "heat_detector": "alarm",
+            "alarm_device": "alarm",
+            "control_panel": "alarm",
         }
+
+        def _has_evidence(ent) -> bool:
+            props = ent.properties or {}
+            # META 夹具以 exists=1 显式断言设备存在，计为语义证据
+            if props.get("exists"):
+                return True
+            text = str(props.get("text") or "")
+            layer = str(ent.layer or "").upper()
+            keywords = _DEVICE_SEMANTICS[ent.type]
+            return any(kw.upper() in layer or kw in text for kw in keywords)
+
         # 第一遍：统计各聚合组中有明确语义证据的实体数
         group_total: Dict[str, int] = {}
         for ent in entities:
-            etype = ent.type
-            if etype not in _DEVICE_SEMANTICS:
+            if ent.type not in _DEVICE_SEMANTICS:
                 continue
-            props = ent.properties or {}
-            text = str(props.get("text") or "")
-            layer = str(ent.layer or "").upper()
-            keywords = _DEVICE_SEMANTICS[etype]
-            if any(kw.upper() in layer or kw in text for kw in keywords):
-                g = _AGG_GROUPS[etype]
+            if _has_evidence(ent):
+                g = _AGG_GROUPS[ent.type]
                 group_total[g] = group_total.get(g, 0) + 1
         # 第二遍：为有语义证据的实体注入聚合计数
         for ent in entities:
-            etype = ent.type
-            if etype not in _DEVICE_SEMANTICS:
+            if ent.type not in _DEVICE_SEMANTICS:
                 continue
-            props = ent.properties or {}
+            # 注意：空 dict properties 不能用 `or {}`（会新建 dict 丢失注入）
+            props = ent.properties if ent.properties is not None else {}
+            ent.properties = props
             if "count" in props:
                 continue
-            text = str(props.get("text") or "")
-            layer = str(ent.layer or "").upper()
-            keywords = _DEVICE_SEMANTICS[etype]
-            if any(kw.upper() in layer or kw in text for kw in keywords):
-                props["count"] = group_total.get(_AGG_GROUPS[etype], 0)
+            if _has_evidence(ent):
+                props["count"] = group_total.get(_AGG_GROUPS[ent.type], 0)
 
     def _inject_fire_resistance(self, entities) -> None:
         """Step 1.8d：防火墙耐火极限注入（GB50016-6.1.1 ATTR-004，Phase 27）。

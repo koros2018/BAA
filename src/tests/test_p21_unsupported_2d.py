@@ -132,7 +132,9 @@ class TestImplementationGate:
     """
 
     def test_gate_list(self):
-        assert set(IMPLEMENTATION_GATES) == set()
+        # 候选 13 B2（2026-12-16）：新增 4 条数据缺失型门禁（有实证：94 张样本
+        # 无半径标注/联动文本载体），EVAC-002/003 已于 Phase 90 解除。
+        assert set(IMPLEMENTATION_GATES) == {"DIM-031", "DIM-086", "ATTR-021", "ATTR-022"}
 
     def test_gate_flags_applied(self):
         registry = FuncRegistry()

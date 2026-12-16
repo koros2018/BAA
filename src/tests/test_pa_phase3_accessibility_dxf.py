@@ -8175,10 +8175,10 @@ class TestPhase86PathTopologyGates:
         assert "DIM-015" not in UNSUPPORTED_2D_REASONS
 
     def test_implementation_gates_size_is_0(self):
-        """IMPLEMENTATION_GATES 大小应为 0（Phase 90 EVAC-002/003 已解除）。"""
+        """IMPLEMENTATION_GATES：Phase 90 清零后候选 13 B2 新增 4 条（见 test_p21）。"""
         from src.baa_engine.atomic import IMPLEMENTATION_GATES
-        assert len(IMPLEMENTATION_GATES) == 0, (
-            f"IMPLEMENTATION_GATES size off: {len(IMPLEMENTATION_GATES)}（期望 0）"
+        assert set(IMPLEMENTATION_GATES) == {"DIM-031", "DIM-086", "ATTR-021", "ATTR-022"}, (
+            f"IMPLEMENTATION_GATES off: {sorted(IMPLEMENTATION_GATES)}"
         )
 
     def test_dist001_returns_none_without_evacuation_data(self):
@@ -8379,10 +8379,12 @@ class TestPhase90EvacDistanceBreakthrough:
     """
 
     def test_implementation_gates_empty_after_phase90(self):
-        """IMPLEMENTATION_GATES 应为空（EVAC-002/003 已解除门禁）。"""
+        """EVAC-002/003 已解除（Phase 90）；现仅候选 13 B2 的 4 条数据缺失门禁。"""
         from src.baa_engine.atomic import IMPLEMENTATION_GATES
-        assert len(IMPLEMENTATION_GATES) == 0, (
-            f"IMPLEMENTATION_GATES 应全清零，实际: {IMPLEMENTATION_GATES}"
+        assert "EVAC-002" not in IMPLEMENTATION_GATES
+        assert "EVAC-003" not in IMPLEMENTATION_GATES
+        assert set(IMPLEMENTATION_GATES) == {"DIM-031", "DIM-086", "ATTR-021", "ATTR-022"}, (
+            f"IMPLEMENTATION_GATES 应仅含 B2 四条，实际: {sorted(IMPLEMENTATION_GATES)}"
         )
 
     def test_evac002_passes_with_short_distance(self):
