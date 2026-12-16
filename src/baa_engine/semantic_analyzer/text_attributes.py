@@ -563,4 +563,16 @@ def _inject_text_attributes(
             if ent is not None:
                 _inject_occupancy_use(ent, occ, "text_occupancy")
 
+        # 8) 外门 TEXT 标注 → 就近门实体注入 is_external（候选 13 B3，2026-12-16）。
+        # 首层疏散外门（DIM-021/084）须有外门证据（exit/exit_door/external_door
+        # 类型或 is_external 属性）。真实图纸门图层名无 EXTERNAL_DOOR/外门，
+        # 外门证据只能来自 TEXT 标注（「外门」「直通室外」「EXTERNAL_DOOR」）。
+        # 就近门实体注入 is_external=True，供 DIM-021/084 守卫消费。
+        # 注意：仅当 TEXT 明确标注外门语义时才注入，避免把说明文字误注入。
+        if door_grid and any(kw in text for kw in ("外门", "直通室外", "EXTERNAL_DOOR", "疏散外门")):
+            ent = _grid_nearest(text_bbox, door_grid, _TEXT_ATTR_MAX_DIST)
+            if ent is not None:
+                ent.properties["is_external"] = True
+                ent.properties["_external_evidence"] = "text_external_door"
+
     return entities

@@ -1340,6 +1340,12 @@ def _classify_by_geometry(self, prim: RawPrimitive) -> str:
         if "电源" in text or "POWER_SUPPLY" in text_upper:
             return "power_supply"
         # ── P70 高频缺口 TEXT 识别（第2批） ──
+        # 候选 13 B3（2026-12-16）: 外门 TEXT 识别——「外门」「直通室外」
+        # 「EXTERNAL_DOOR」「疏散外门」→ external_door 类型。须在 exit（L1213）
+        # 之前检查，避免「外门」被误标为 exit。external_door 类型供
+        # DIM-021/084 外门证据守卫消费。
+        if any(kw in text for kw in ("外门", "直通室外", "疏散外门")) or "EXTERNAL_DOOR" in text_upper:
+            return "external_door"
         if "出口门" in text or "EXIT_DOOR" in text_upper or "安全出口门" in text:
             return "exit_door"
         if (

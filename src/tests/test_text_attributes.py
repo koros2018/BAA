@@ -233,3 +233,33 @@ def test_layer_fire_rating_chinese_only():
     assert _layer_fire_rating("B-DOOR") is None
     assert _layer_fire_rating("C-COLUMN") is None
     assert _layer_fire_rating("FIRE_DOOR") is None
+
+
+def test_inject_external_door_text_into_door():
+    """候选 13 B3：TEXT「外门」→ 就近 door 注入 is_external=True。
+
+    首层疏散外门（DIM-021/084）须有外门证据。真实图纸门图层名无
+    EXTERNAL_DOOR/外门，外门证据只能来自 TEXT 标注。
+    """
+    door = _ent("D1", "door", 0, 0, 900, 0)
+    prims = [_text("外门 M1524", 400, 100)]
+    out = _inject_text_attributes(None, [door], prims)
+    p = out[0].properties
+    assert p.get("is_external") is True
+    assert p.get("_external_evidence") == "text_external_door"
+
+
+def test_inject_external_door_zhitong_into_door():
+    """TEXT「直通室外」→ 就近 door 注入 is_external=True。"""
+    door = _ent("D1", "door", 0, 0, 900, 0)
+    prims = [_text("直通室外", 400, 100)]
+    out = _inject_text_attributes(None, [door], prims)
+    assert out[0].properties.get("is_external") is True
+
+
+def test_no_external_door_text_no_inject():
+    """无外门关键词 TEXT → 不注入 is_external。"""
+    door = _ent("D1", "door", 0, 0, 900, 0)
+    prims = [_text("M0921", 400, 100)]
+    out = _inject_text_attributes(None, [door], prims)
+    assert not out[0].properties.get("is_external")
