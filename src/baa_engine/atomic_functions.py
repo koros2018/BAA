@@ -1410,6 +1410,17 @@ class AtomicFunction:  # class definition
                     return None
                 if etype in ("door", "doorway") and not props.get("is_evacuation_door"):
                     return None
+                # 候选 13 B3（2026-12-16）: DIM-021 外门语义区分——首层疏散外门
+                # 须有外门证据（exit/exit_door/external_door 类型或 is_external 属性）。
+                # 普通 door 无外门证据不按外门判：楼梯间内门（与 stair/exit 相邻、
+                # is_evacuation_door=True）被误判为首层疏散外门（0.53~0.88m<1.1m
+                # → major FAIL，03d1f1d48d50 等 4 张 56 条误报）。库中无
+                # external_door/exit_door/exit 类型产出，故 DIM-021 保持不可达
+                # （宁可漏判不误报），待图纸提供外门图层/标注证据。
+                if func_id == "DIM-021":
+                    if etype not in ("exit", "exit_door", "external_door") \
+                            and not props.get("is_external"):
+                        return None
                 # T4: 前置证据门禁（缺证据不判定，见模块头注释）
                 assembly = _is_assembly_occupancy(props)
                 if func_id == "DIM-022":

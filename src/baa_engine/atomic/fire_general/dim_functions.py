@@ -263,7 +263,7 @@ MODULE_FUNCS = [
         description="首层疏散外门净宽度不应小于1.1m（GB50016-5.5.19）",
         category=FuncCategory.DIMENSION,
         clause_id="GB50016-5.5.19",
-        target_entities={"exit", "door", "fire_door"},
+        target_entities={"exit", "door", "fire_door", "external_door"},
         operator="ge",
         threshold=1100.0,
         unit="mm",
@@ -272,7 +272,10 @@ MODULE_FUNCS = [
         # 场景。此前无前置，target 含泛化 door 导致 72 张无 exit 图纸假适用
         # （0 判定）。执行侧守卫（is_evacuation_door/ground_floor）已拦截，
         # 加前置对齐。
-        prerequisite_types={"exit", "exit_door", "evacuation_door"},
+        # 候选 13 B3（2026-12-16）: 外门语义区分——首层疏散外门须有外门证据
+        # （exit/exit_door/external_door 类型或 is_external 属性），普通 door
+        # 无外门证据不按外门判（楼梯间内门误报治理，见 atomic_functions 守卫）。
+        prerequisite_types={"exit", "exit_door", "evacuation_door", "external_door"},
     ),
     AtomicFunction(
         func_id="DIM-022",

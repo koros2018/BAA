@@ -67,9 +67,26 @@ class TestDIM021GroundFloorPrereq:
         assert registry.get("DIM-022").execute(ent) is None
 
     def test_ground_floor_door_1200mm_passes(self, registry):
-        ent = {"type": "door", "properties": {"is_evacuation_door": True, "floor": "F1", "clear_width": 1.2}}
+        """首层疏散外门（exit_door 类型，有外门证据）1.2m → DIM-021 PASS。"""
+        ent = {"type": "exit_door", "properties": {"is_evacuation_door": True, "floor": "F1", "clear_width": 1.2}}
         r = registry.get("DIM-021").execute(ent)
         assert r is not None and r.result == "PASS"
+
+    def test_plain_door_no_external_evidence_skipped(self, registry):
+        """候选 13 B3：普通 door 无外门证据（楼梯间内门）不按首层疏散外门判。
+
+        楼梯间内门（与 stair/exit 相邻、is_evacuation_door=True）被误判为
+        首层疏散外门（0.53~0.88m<1.1m → major FAIL）。DIM-021 现要求外门
+        证据（exit/exit_door/external_door 类型或 is_external 属性）。
+        """
+        ent = {"type": "door", "properties": {"is_evacuation_door": True, "floor": "F1", "clear_width": 0.8}}
+        assert registry.get("DIM-021").execute(ent) is None
+
+    def test_is_external_door_judged(self, registry):
+        """带 is_external 属性的门按首层疏散外门判定。"""
+        ent = {"type": "door", "properties": {"is_evacuation_door": True, "floor": "F1", "is_external": True, "clear_width": 1.0}}
+        r = registry.get("DIM-021").execute(ent)
+        assert r is not None and r.result == "FAIL"
 
     def test_non_evac_door_still_skipped(self, registry):
         ent = {"type": "door", "properties": {"floor": "F1", "clear_width": 1.0}}

@@ -399,8 +399,16 @@ class TestDimWidthExtraction:
         assert self._val("DIM-021", ent) is None
 
     def test_dim021_evac_door(self):
-        """DIM-021 door + is_evacuation_door + floor=F1 → 提取"""
+        """DIM-021 door + is_evacuation_door + floor=F1 → 无外门证据不判（候选 13 B3）。
+
+        楼梯间内门（与 stair/exit 相邻、is_evacuation_door=True）被误判为
+        首层疏散外门。DIM-021 现要求外门证据（exit/exit_door/external_door
+        类型或 is_external 属性），普通 door 无外门证据 → 拦截。
+        """
         ent = self._entity("door", width=1.69, is_evacuation_door=True, floor="F1")
+        assert self._val("DIM-021", ent) is None
+        # 带 is_external 属性 → 按首层疏散外门判
+        ent = self._entity("door", width=1.69, is_evacuation_door=True, floor="F1", is_external=True)
         assert self._val("DIM-021", ent) == pytest.approx(1690.0)
 
     def test_dim022_plain_door_skipped(self):
@@ -411,11 +419,17 @@ class TestDimWidthExtraction:
     # ── 候选 10b：fire_door 净宽 <500mm 不可判定 ───────────────────
 
     def test_dim021_fire_door_symbol_skipped(self):
-        """候选 10b：fire_door 450mm（设备符号块 bbox）→ DIM-021 不判"""
+        """候选 10b：fire_door 450mm（设备符号块 bbox）→ DIM-021 不判。
+
+        候选 13 B3：fire_door 无外门证据，不按首层疏散外门判（保守口径）。
+        """
         ent = self._entity("fire_door", width=0.45, floor="F1")
         assert self._val("DIM-021", ent) is None
-        # 正常防火门 900mm 保留判定
+        # 正常防火门 900mm 无外门证据 → 同样拦截（DIM-021 仅认外门证据）
         ent = self._entity("fire_door", width=0.9, floor="F1")
+        assert self._val("DIM-021", ent) is None
+        # 带 is_external 属性 → 按首层疏散外门判
+        ent = self._entity("fire_door", width=0.9, floor="F1", is_external=True)
         assert self._val("DIM-021", ent) == pytest.approx(900.0)
 
     def test_dim033_034_fire_door_symbol_skipped(self):
