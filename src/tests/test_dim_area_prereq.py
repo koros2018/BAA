@@ -71,6 +71,13 @@ class TestDimAreaPrereq:
     def test_area022_control_room_prereq(self):
         self._check("AREA-022", ["control_room", "fire_control_room", "alarm_center"])
 
+    # ── 候选 13 C：AREA-004/016 控制室前置 ──
+    def test_area004_control_room_prereq(self):
+        self._check("AREA-004", ["control_room", "fire_control_room"])
+
+    def test_area016_control_room_prereq(self):
+        self._check("AREA-016", ["control_room", "fire_control_room"])
+
     def test_dim048_accessible_door_prereq(self):
         self._check("DIM-048", ["accessible_door", "accessible_entrance"])
 
@@ -138,6 +145,30 @@ class TestPrereqMissingDimArea:
         """AREA-005 有前置且图纸有 generator_room → False (适用)"""
         func = FuncRegistry().get("AREA-005")
         entity_types = {"room", "door", "wall", "generator_room"}
+        assert _is_prereq_missing(func, entity_types) is False
+
+    def test_area004_prereq_missing(self):
+        """AREA-004 有前置且图纸无 control_room → True (不适用)"""
+        func = FuncRegistry().get("AREA-004")
+        entity_types = {"room", "door", "wall"}  # 无 control_room
+        assert _is_prereq_missing(func, entity_types) is True
+
+    def test_area004_prereq_present(self):
+        """AREA-004 有前置且图纸有 control_room → False (适用)"""
+        func = FuncRegistry().get("AREA-004")
+        entity_types = {"room", "door", "wall", "control_room"}
+        assert _is_prereq_missing(func, entity_types) is False
+
+    def test_area016_prereq_missing(self):
+        """AREA-016 有前置且图纸无 control_room → True (不适用)"""
+        func = FuncRegistry().get("AREA-016")
+        entity_types = {"room", "door", "wall"}  # 无 control_room
+        assert _is_prereq_missing(func, entity_types) is True
+
+    def test_area016_prereq_present(self):
+        """AREA-016 有前置且图纸有 fire_control_room → False (适用)"""
+        func = FuncRegistry().get("AREA-016")
+        entity_types = {"room", "door", "wall", "fire_control_room"}
         assert _is_prereq_missing(func, entity_types) is False
 
     def test_dim048_prereq_missing(self):

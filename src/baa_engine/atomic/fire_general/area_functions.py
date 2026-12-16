@@ -54,6 +54,10 @@ MODULE_FUNCS = [
         threshold=30.0,
         unit="sqm",
         depends_on=[],
+        # 候选 13 C（2026-12-16）: 消防控制室面积规则（GB50016-8.1.7）需控制室
+        # 场景。此前无前置，target 含泛化 room 导致 66 张无 control_room
+        # 图纸假适用（0 判定）。执行侧守卫（_specialty）已拦截，加前置对齐。
+        prerequisite_types={"control_room", "fire_control_room"},
     ),
     AtomicFunction(
         func_id="AREA-005",
@@ -178,6 +182,10 @@ MODULE_FUNCS = [
         threshold=20.0,
         unit="㎡",
         depends_on=[],
+        # 候选 13 C（2026-12-16）: 消防控制室最小面积规则（GB50016-8.1.7）需
+        # 控制室场景。此前无前置，target 含泛化 room 导致 64 张无 control_room
+        # 图纸假适用（0 判定）。执行侧守卫（_specialty）已拦截，加前置对齐。
+        prerequisite_types={"control_room", "fire_control_room"},
     ),
     AtomicFunction(
         func_id="AREA-017",
