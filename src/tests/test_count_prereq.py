@@ -38,6 +38,54 @@ class TestCountPrereq:
         assert "fire_zone" in (f.prerequisite_types or [])
 
 
+class TestCountFireZoneJudgment:
+    """候选 13 D2（2026-12-17）: COUNT-015/025 的 fire_compartment vs fire_zone
+    不一致缺陷修复——语义层产出 fire_zone（fire_compartment 在 94 张样本中
+    0 产出），COUNT-001/019 均接受 fire_zone，COUNT-015/025 此前仅认
+    fire_compartment → 适用但 0 判定（6 条记录）。修复后同口径接受 fire_zone。
+    """
+
+    def setup_method(self):
+        self.reg = FuncRegistry()
+
+    def test_count015_judges_fire_zone(self):
+        """COUNT-015 在 fire_zone 容器上判定（此前仅认 fire_compartment）。"""
+        f = self.reg.get("COUNT-015")
+        assert f is not None
+        r = f.execute(
+            {"id": "FZ1", "type": "fire_zone", "properties": {"exit_count": 2}}
+        )
+        assert r is not None
+        assert r.result == "PASS"
+
+    def test_count015_fire_zone_fail(self):
+        """COUNT-015 fire_zone 出口数 <2 → FAIL（真实反映分区出口不足）。"""
+        f = self.reg.get("COUNT-015")
+        r = f.execute(
+            {"id": "FZ2", "type": "fire_zone", "properties": {"exit_count": 1}}
+        )
+        assert r is not None
+        assert r.result == "FAIL"
+
+    def test_count025_judges_fire_zone(self):
+        """COUNT-025 在 fire_zone 容器上判定（此前仅认 fire_compartment）。"""
+        f = self.reg.get("COUNT-025")
+        assert f is not None
+        r = f.execute(
+            {"id": "FZ3", "type": "fire_zone", "properties": {"exit_count": 2}}
+        )
+        assert r is not None
+        assert r.result == "PASS"
+
+    def test_count015_plain_exit_no_context_skipped(self):
+        """COUNT-015 独立 exit 实体无分区上下文 → 不判定（保持原守卫）。"""
+        f = self.reg.get("COUNT-015")
+        r = f.execute(
+            {"id": "EXIT_1", "type": "exit", "properties": {"exit_count": 2}}
+        )
+        assert r is None
+
+
 class TestPrereqMissingExtended:
     def test_count_prereq_missing(self):
         """COUNT-013 无 garage → 前置缺失（假适用剔除）。"""

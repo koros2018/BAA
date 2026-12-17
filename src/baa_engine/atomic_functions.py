@@ -2901,10 +2901,13 @@ class AtomicFunction:  # class definition
                     # 无 garage 上下文证据，跳过
                     return None
             # COUNT-015 疏散楼梯数量（每个防火分区安全出口 ≥2）：需防火分区证据。
-            # 只有 fire_compartment 容器或显式 fire_compartment 属性的实体适用。
+            # 语义层产出 fire_zone（fire_compartment 在 94 张样本中 0 产出），
+            # COUNT-001/019 均接受 fire_zone，此处同口径（fire_zone ∪ fire_compartment）。
             # 独立 exit 实体（如 2178c0dec99d EXIT_047/048）无分区上下文，不判定。
             if func_id == "COUNT-015":
-                if not props.get("fire_compartment") and entity.get("type") != "fire_compartment":
+                if not props.get("fire_compartment") and entity.get("type") not in (
+                    "fire_compartment", "fire_zone",
+                ):
                     return None
             # COUNT-017 住宅安全出口：需住宅语境证据（与 COUNT-021 同口径）。
             # 无住宅证据的 fire_zone/floor（如工业分区）不判定，避免非住宅
@@ -2986,9 +2989,13 @@ class AtomicFunction:  # class definition
                 if not high_rise:
                     return None
             # COUNT-025 公共建筑每个防火分区安全出口 ≥2：需防火分区证据。
+            # 语义层产出 fire_zone（fire_compartment 在 94 张样本中 0 产出），
+            # 与 COUNT-001/019 同口径接受 fire_zone。
             # 独立 exit 实体（如 2178c0dec99d EXIT_047/048）无分区上下文，不判定。
             if func_id == "COUNT-025":
-                if not props.get("fire_compartment") and entity.get("type") != "fire_compartment":
+                if not props.get("fire_compartment") and entity.get("type") not in (
+                    "fire_compartment", "fire_zone",
+                ):
                     return None
             val = props.get("count", props.get("exit_count", props.get("door_count")))
             if val is None:

@@ -90,7 +90,13 @@ MODULE_FUNCS = [
         description="公共建筑每个防火分区安全出口不应少于2个（GB50016-5.5.8）",
         category=FuncCategory.COUNT,
         clause_id="GB50016-5.5.8",
-        target_entities={"staircase", "exit", "safety_exit"},
+        # 候选 13 D2（2026-12-17）: 加 fire_zone 容器。COUNT-015 语义是
+        # 「每个防火分区安全出口 ≥2」，与 COUNT-001/019/025 同口径，判定
+        # 载体是 fire_zone 容器的 exit_count（语义层 _inject_zone_exit_counts
+        # 注入）。此前 target 仅 exit/safety_exit/staircase，fire_zone 容器
+        # 不匹配 → 适用但 0 判定（3 张 fire_zone 图纸）。加 fire_zone 与
+        # COUNT-025（target 含 fire_zone）对齐。
+        target_entities={"staircase", "exit", "safety_exit", "fire_zone"},
         operator="ge",
         threshold=2,
         unit="个",
