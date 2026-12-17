@@ -44,6 +44,22 @@ class TestDimAreaPrereq:
     def test_dim072_garage_prereq(self):
         self._check("DIM-072", ["garage", "parking_lot"])
 
+    # ── 候选 13 D：汽车库规则车库前置 ──
+    def test_dim068_garage_prereq(self):
+        self._check("DIM-068", ["garage", "parking_lot", "underground_garage"])
+
+    def test_dim069_garage_prereq(self):
+        self._check("DIM-069", ["garage", "parking_lot", "underground_garage"])
+
+    def test_dim071_garage_prereq(self):
+        self._check("DIM-071", ["garage", "parking_lot", "underground_garage"])
+
+    def test_exist063_garage_prereq(self):
+        self._check("EXIST-063", ["garage", "parking_lot", "underground_garage"])
+
+    def test_exist064_garage_prereq(self):
+        self._check("EXIST-064", ["garage", "parking_lot", "underground_garage"])
+
     def test_dim096_exit_prereq(self):
         self._check("DIM-096", ["exit", "exit_door", "evacuation_door"])
 
@@ -169,6 +185,18 @@ class TestPrereqMissingDimArea:
         """AREA-016 有前置且图纸有 fire_control_room → False (适用)"""
         func = FuncRegistry().get("AREA-016")
         entity_types = {"room", "door", "wall", "fire_control_room"}
+        assert _is_prereq_missing(func, entity_types) is False
+
+    def test_exist064_prereq_missing(self):
+        """EXIST-064 有前置且图纸无 garage → True (不适用)"""
+        func = FuncRegistry().get("EXIST-064")
+        entity_types = {"stair", "staircase", "door"}  # 无 garage
+        assert _is_prereq_missing(func, entity_types) is True
+
+    def test_exist064_prereq_present(self):
+        """EXIST-064 有前置且图纸有 garage → False (适用)"""
+        func = FuncRegistry().get("EXIST-064")
+        entity_types = {"stair", "staircase", "garage"}
         assert _is_prereq_missing(func, entity_types) is False
 
     def test_dim048_prereq_missing(self):

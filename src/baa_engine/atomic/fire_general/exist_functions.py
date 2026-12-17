@@ -537,6 +537,10 @@ MODULE_FUNCS = [
         threshold=0,
         unit="",
         depends_on=[],
+        # 候选 13 D（2026-12-17）: 汽车库防火卷帘规则（GB50067-5.1.2）需车库
+        # 场景。target 不含 garage（fire_curtain 是卷帘实体），无车库图纸也
+        # 适用 → 假适用 low 提示。与 EXIST-064 同源，加车库前置对齐。
+        prerequisite_types={"garage", "parking_lot", "underground_garage"},
     ),
     AtomicFunction(
         func_id="EXIST-064",
@@ -549,6 +553,11 @@ MODULE_FUNCS = [
         threshold=0,
         unit="",
         depends_on=[],
+        # 候选 13 D（2026-12-17）: 汽车库封闭楼梯间规则（GB50067-6.0.6）需
+        # 车库场景。target 不含 garage（staircase/stair 是楼梯实体），无车库
+        # 图纸也适用 → 41 张无车库图纸假适用（16 条 low partial 提示）。
+        # 与 EXIST-046/049（target 含 garage）同口径，加车库前置对齐。
+        prerequisite_types={"garage", "parking_lot", "underground_garage"},
     ),
     AtomicFunction(
         func_id="EXIST-065",

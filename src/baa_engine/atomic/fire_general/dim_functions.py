@@ -545,6 +545,10 @@ MODULE_FUNCS = [
         threshold=5.5,
         unit="m",
         depends_on=[],
+        # 候选 13 D（2026-12-17）: 汽车通道宽度规则（GB50067-4.1.6）需车库
+        # 场景。target 含通用 corridor/aisle（非车库专属），无车库图纸也适用
+        # → 24 张无车库图纸假适用分母（0 判定）。与 DIM-072 同源，加车库前置。
+        prerequisite_types={"garage", "parking_lot", "underground_garage"},
     ),
     AtomicFunction(
         func_id="DIM-069",
@@ -557,6 +561,10 @@ MODULE_FUNCS = [
         threshold=2000.0,
         unit="㎡",
         depends_on=[],
+        # 候选 13 D（2026-12-17）: 汽车库防火分区面积规则（GB50067-5.1.1）需
+        # 车库场景。target 含通用 fire_zone，无车库图纸也适用 → 假适用分母。
+        # 与 DIM-072 同源，加车库前置对齐。
+        prerequisite_types={"garage", "parking_lot", "underground_garage"},
     ),
     AtomicFunction(
         func_id="DIM-070",
@@ -581,6 +589,10 @@ MODULE_FUNCS = [
         threshold=1.1,
         unit="m",
         depends_on=[],
+        # 候选 13 D（2026-12-17）: 汽车库疏散楼梯宽度规则（GB50067-6.0.3）需
+        # 车库场景。target 含通用 stair/staircase，无车库图纸也适用 → 41 张
+        # 无车库图纸假适用分母（0 判定）。与 EXIST-064/DIM-072 同源，加车库前置。
+        prerequisite_types={"garage", "parking_lot", "underground_garage"},
     ),
     AtomicFunction(
         func_id="DIM-072",
