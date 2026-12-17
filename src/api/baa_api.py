@@ -1404,19 +1404,99 @@ async def generate_construction_review_report(
             detail={"status": "error", "message": "file_id 必填"},
         )
 
-    # 自动检查项
+    # 报告质量修复（2026-12-17）: 自动检查项实际执行原子函数判定，
+    # 而非仅凭 func_id 存在标 PASS（此前所有自动项虚高为 PASS）。
+    # 解析图纸 → 语义分析 → 对每个 CD 项对应 func_id 执行 execute_chained，
+    # 用真实结果标 status（有 FAIL → FAIL；有 PASS → PASS；否则 PENDING）。
+    if _drawing_parser is None:
+        raise HTTPException(
+            status_code=503,
+            detail={
+                "status": "error",
+                "error_code": "ENGINE_NOT_READY",
+                "message": "引擎正在预热中，请稍后重试",
+            },
+        )
+    file_path = get_file_path(file_id)
+    if file_path is None:
+        raise HTTPException(
+            status_code=404,
+            detail={"status": "error", "message": f"图纸不存在: {file_id}"},
+        )
+
+    # 解析 + 语义分析（CPU 密集型 → 线程池）
+    import asyncio as _asyncio
+
+    loop = _asyncio.get_running_loop()
+    try:
+        result = await loop.run_in_executor(
+            ENGINE_THREAD_POOL, _drawing_parser.parse, str(file_path), file_id
+        )
+        if not result.success:
+            raise HTTPException(
+                status_code=422,
+                detail={
+                    "status": "error",
+                    "message": f"图纸解析失败: {result.error}",
+                },
+            )
+        semantic = await loop.run_in_executor(
+            ENGINE_THREAD_POOL,
+            lambda: _semantic_analyzer.analyze(result.primitives, result.dimensions),
+        )
+    except HTTPException:
+        raise
+    except Exception as e:  # 解析/分析失败不应阻塞报告生成
+        logger.warning(
+            "[report-quality] 图纸解析/分析失败（返回 PENDING）: %s: %s",
+            type(e).__name__,
+            e,
+        )
+        semantic = {"entities": []}
+    entities = semantic.get("entities", [])
+
+    # 自动检查项：实际执行判定
     auto_items = get_construction_review_items(check_method="auto")
-    auto_result = [
-        {
-            "item_id": i["item_id"],
-            "title": i["title"],
-            "level": i["level"],
-            "check_method": i["check_method"],
-            "status": "PASS" if i["func_id"] else "PENDING",
-            "score": 100.0 if i["func_id"] else 0.0,
-        }
-        for i in auto_items
-    ]
+    auto_result = []
+    for i in auto_items:
+        fid = i.get("func_id")
+        status = "PENDING"
+        if fid:
+            has_fail = False
+            has_pass = False
+            try:
+                for e in entities:
+                    chained = _func_registry.execute_chained([fid], e)
+                    r = chained.get(fid)
+                    if r is None:
+                        continue
+                    if r.result == "FAIL":
+                        has_fail = True
+                        break
+                    if r.result == "PASS":
+                        has_pass = True
+            except Exception as e:  # 单函数执行失败 → PENDING
+                logger.warning(
+                    "[report-quality] 函数 %s 执行失败（PENDING）: %s: %s",
+                    fid,
+                    type(e).__name__,
+                    e,
+                )
+                has_fail = has_pass = False
+            if has_fail:
+                status = "FAIL"
+            elif has_pass:
+                status = "PASS"
+        auto_result.append(
+            {
+                "item_id": i["item_id"],
+                "title": i["title"],
+                "level": i["level"],
+                "check_method": i["check_method"],
+                "status": status,
+                "score": 100.0 if status == "PASS" else 0.0,
+            }
+        )
 
     # 人工检查项（全部标记为待检查）
     manual_items = get_construction_review_items(check_method="manual")
